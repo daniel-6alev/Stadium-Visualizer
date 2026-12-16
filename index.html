@@ -339,21 +339,57 @@ const seatPrice=(s,ri)=>Math.round(s.price*(1.1-.2*ri/Math.max(1,s.rows.length-1
 const secById={},pickSet=new Set();
 let picks=[];
 
-const secs=[],meshes=[],BDG=[];const aisleMat=new THREE.MeshLambertMaterial({color:D.aisle,side:THREE.DoubleSide,clippingPlanes:TUNCLIP,clipIntersection:true}),portalMat=new THREE.MeshLambertMaterial({color:0x14141A});
+// ---- spectator circulation: stepped aisles (every section edge, plus one every ~25 seats in wide sections)
+// and vomitories: a trench in rows VR0..VR1 on an aisle, then a tunnel under the seats down to the concourse ----
+const T0=D.tiers[0],NR=T0.rows||8,RISE=T0.h/NR,dRow=r=>T0.d0+(T0.d1-T0.d0)*r/NR,wXZ=(t,d)=>{const p=se(t,d);return[p[0],-p[1]]};
+const VW=2.4,VR0=4,VR1=7,VYF=RISE*(VR0-1),VYC=RISE*VR1,VTH=VYC-VYF,AIS=[],VOMS=[],MAXV=32;
+{const ST0=D.seatStep||.6,rowLen=(t0,t1,d)=>{let L=0,pv=se(t0,d);for(let q=1;q<=16;q++){const p=se(t0+(t1-t0)*q/16,d);L+=Math.hypot(p[0]-pv[0],p[1]-pv[1]);pv=p}return L},
+  tAtLen=(t0,t1,d,f)=>{const M=64,c=[0];let pv=se(t0,d);for(let q=1;q<=M;q++){const p=se(t0+(t1-t0)*q/M,d);c.push(c[q-1]+Math.hypot(p[0]-pv[0],p[1]-pv[1]));pv=p}
+    const L=c[M]*f;let q=1;while(q<M&&c[q]<L)q++;return t0+(t1-t0)*(q-1+(L-c[q-1])/(c[q]-c[q-1]))/M};
+  const addVom=(t,lab)=>{const P=wXZ(t,dRow(VR0-1)),Q=wXZ(t,T0.d1),L=Math.hypot(Q[0]-P[0],Q[1]-P[1]),ux=(Q[0]-P[0])/L,uz=(Q[1]-P[1])/L;
+    for(let d=dRow(VR0-1);d<=T0.d1;d+=.5){const p=wXZ(t,d);if(Math.abs(-(p[0]-P[0])*uz+(p[1]-P[1])*ux)>.3)return false}   // only where the aisle runs straight
+    if(P[1]>0&&Math.abs(P[0])<TUN_X+VW+1)return false;                                                                  // not over the players' tunnel
+    const s7=(wXZ(t,dRow(VR1))[0]-P[0])*ux+(wXZ(t,dRow(VR1))[1]-P[1])*uz;
+    VOMS.push({t,ox:P[0],oz:P[1],ux,uz,s7,s21:L,lab});return true};
+  regions.forEach(([k,a,b])=>{const n=(k==='e'||k==='w')?D.per.end:D.per.side,st=D.stands[k],id=i=>st.code+'-'+T0.s+(i+1);
+    for(let i=0;i<n;i++){const tb=a+(b-a)*i/n,A={t:tb,gap:true,vom:false};AIS.push(A);if(i>=2&&i<=n-2)A.vom=addVom(tb,id(i-1)+' · '+id(i));
+      const t0=tb+.012,t1=a+(b-a)*(i+1)/n-.012,nA=Math.max(0,Math.ceil(rowLen(t0,t1,dRow(NR-.5))/ST0/25)-1);
+      for(let j=1;j<=nA;j++){const ta=tAtLen(t0,t1,(T0.d0+T0.d1)/2,j/(nA+1)),B={t:ta,gap:false,vom:false};AIS.push(B);B.vom=addVom(ta,id(i))}}})}
+// where an aisle or a vomitory runs there is no seat (and no flag)
+const vomAt=(x,z)=>{for(const v of VOMS){const dx=x-v.ox,dz=z-v.oz,s=dx*v.ux+dz*v.uz,w=-dx*v.uz+dz*v.ux;if(s>-1.5&&s<v.s21+.5&&Math.abs(w)<VW/2+2)return{v,s,w}}return null};
+const aisleHW=(A,d)=>{if(!A.gap)return .6;const p=wXZ(A.t-.012,d),q=wXZ(A.t+.012,d);return Math.hypot(q[0]-p[0],q[1]-p[1])/2};
+const inAisle=(x,z,d,pad)=>AIS.some(A=>{const p=wXZ(A.t,d);return Math.hypot(x-p[0],z-p[1])<aisleHW(A,d)+pad});
+const inVom=(x,z,r,pad)=>{if(r<VR0||r>VR1)return false;const o=vomAt(x,z);return !!o&&o.s<o.v.s21&&Math.abs(o.w)<VW/2+pad};
+const seatCut=(x,z,d,r)=>{for(const A of AIS)if(!A.gap){const p=wXZ(A.t,d);if(Math.hypot(x-p[0],z-p[1])<.82)return true}return inVom(x,z,r,.5)};
+// the stand surface is cut open where a vomitory trench or its concourse portal is (fragment discard, up to MAXV vomitories)
+const VU={uVA:{value:VOMS.slice(0,MAXV).map(v=>new THREE.Vector4(v.ox,v.oz,v.ux,v.uz))},uVB:{value:VOMS.slice(0,MAXV).map(v=>new THREE.Vector4(v.s7,v.s21,VW/2,0))},uVN:{value:Math.min(MAXV,VOMS.length)}};
+while(VU.uVA.value.length<MAXV){VU.uVA.value.push(new THREE.Vector4());VU.uVB.value.push(new THREE.Vector4())}
+const f3=v=>v.toFixed(3);
+function vomCut(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,VU);
+  s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vWP;uniform vec4 uVA['+MAXV+'];uniform vec4 uVB['+MAXV+'];uniform int uVN;\n'+s.fragmentShader.replace('void main() {',`void main() {
+  for(int i=0;i<${MAXV};i++){if(i>=uVN)break;vec4 A=uVA[i],B=uVB[i];vec2 q=vWP.xz-A.xy;float s=dot(q,A.zw),w=abs(-q.x*A.w+q.y*A.z);
+    if(w<B.z){if(s>-.06&&s<B.x-.03&&vWP.y>${f3(VYF+.015)}&&vWP.y<${f3(VYC+.02)})discard;if(abs(s-B.y)<.6&&vWP.y<${f3(VTH)})discard;}}`)};
+  m.customProgramCacheKey=()=>'vomcut';return m}
+const secs=[],meshes=[],BDG=[];const aisleMat=vomCut(new THREE.MeshLambertMaterial({color:D.aisle,side:THREE.DoubleSide,clippingPlanes:TUNCLIP,clipIntersection:true}));
 D.tiers.forEach((t,ti)=>regions.forEach(([k,a,b])=>{
   const st=D.stands[k],n=(k==='e'||k==='w')?D.per.end:D.per.side;
   for(let i=0;i<n;i++){
     const t0=a+(b-a)*i/n+.012,t1=a+(b-a)*(i+1)/n-.012,am=(t0+t1)/2;
     const mesh=new THREE.Mesh(stepped(t0,t1,t.d0,t.d1,t.y0,t.h,t.rows||8),
-      new THREE.MeshLambertMaterial({color:st.col||t.col,vertexColors:true,map:seatTex,side:THREE.DoubleSide,clippingPlanes:TUNCLIP,clipIntersection:true}));
+      vomCut(new THREE.MeshLambertMaterial({color:st.col||t.col,vertexColors:true,map:seatTex,side:THREE.DoubleSide,clippingPlanes:TUNCLIP,clipIntersection:true})));
     mesh.castShadow=mesh.receiveShadow=true;bowl.add(mesh);
     const ce=1-Math.abs((i+.5)/n-.5)*2,mult=(k==='n'||k==='s')?1+.4*ce:1+.1*ce;
-    const sold=rnd()<.14,idx=secs.length,[sx,sy]=se(am,(t.d0+t.d1)/2),rw=t.rows||8,ST=D.seatStep||.6,rows=[];
+    const sold=rnd()<.14,idx=secs.length,[sx,sy]=se(am,(t.d0+t.d1)/2),rw=t.rows||8,ST=D.seatStep||.6,rows=[];let cutN=0;
     for(let r=0;r<rw;r++){
       const dd=t.d0+(t.d1-t.d0)*(r+.5)/rw,yy=t.y0+t.h*(r+1)/rw;
       let len=0;for(let q=0;q<4;q++){const a2=se(t0+(t1-t0)*q/4,dd),b2=se(t0+(t1-t0)*(q+1)/4,dd);len+=Math.hypot(b2[0]-a2[0],b2[1]-a2[1])}
       const nn=Math.max(4,Math.floor(len/ST)),seats=[];
-      for(let q=0;q<nn;q++){const p=se(t0+(t1-t0)*(q+.5)/nn,dd),rot=Math.atan2(-p[0],p[1]);if(inTun(p[0],yy,-p[1]))continue;seats.push([p[0],yy,-p[1],rot]);BDG.push([p[0],yy,-p[1],rot])}
+      // seats cut by the players' tunnel, an aisle or a vomitory are left out; blk counts the runs of seats with no gap between them
+      let blk=0,gap=false;
+      for(let q=0;q<nn;q++){const p=se(t0+(t1-t0)*(q+.5)/nn,dd),rot=Math.atan2(-p[0],p[1]);
+        if(inTun(p[0],yy,-p[1])||seatCut(p[0],-p[1],dd,r+1)){if(!inTun(p[0],yy,-p[1]))cutN++;gap=true;continue}
+        if(gap&&seats.length)blk++;gap=false;seats.push([p[0],yy,-p[1],rot,blk]);BDG.push([p[0],yy,-p[1],rot])}
       rows.push({y:yy,seats});
     }
     const s={id:st.code+'-'+t.s+(i+1),idx,k,ti,t,st,mesh,sold,fill:sold?1:.4+rnd()*.5,col:st.col||t.col,rows,ce,price:Math.round(t.base*mult/5)*5,wx:sx,wz:-sy,a0:t0,a1:t1,free:0,pmin:0,pmax:0};
@@ -363,11 +399,26 @@ D.tiers.forEach((t,ti)=>regions.forEach(([k,a,b])=>{
      const ns=flat.length,sm=new THREE.MeshLambertMaterial({color:s.col}),cu=new THREE.InstancedMesh(U1,sm,ns),bk=new THREE.InstancedMesh(U1,sm,ns),SW=Math.min(.46,ST*.8);
      flat.forEach((q,j)=>{PAR.position.set(q[0],q[1],q[2]);PAR.rotation.y=q[3];PAR.scale.setScalar(1);PAR.updateMatrix();setPart(cu,j,PAR,0,.42,0,SW,.07,.4);setPart(bk,j,PAR,0,.7,-.19,SW,.5,.06);const v=.82+rnd()*.18,cc=new THREE.Color(v,v,v);cu.setColorAt(j,cc);bk.setColorAt(j,cc)});
      s.seatMat=sm;bowl.add(cu,bk)}
+     for(let z=0;z<cutN;z++)rnd();   // keep the random sequence of the later sections (sold/fill, flags) as it was before the aisles
   }
   for(let i=0;i<=n;i++){const tb=a+(b-a)*i/n,m=new THREE.Mesh(stepped(tb-.012,tb+.012,t.d0,t.d1,t.y0,t.h,t.rows||8),aisleMat);m.receiveShadow=true;bowl.add(m)}
-  if(D.portals&&k==='n')for(let i=1;i<n;i+=2){const bx=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.4,1.4),portalMat);put(bx,a+(b-a)*i/n,(t.d0+t.d1)*.5+1,t.y0+t.h*.56+1.3);scene.add(bx)}
 }));
 function recount(){secs.forEach(s=>{let f=0;s.rows.forEach((row,ri)=>row.seats.forEach((q,qi)=>{if(!Seats.taken(s,ri+1,qi+1))f++}));s.free=f;s.sold=f===0;s.pmin=seatPrice(s,s.rows.length-1);s.pmax=seatPrice(s,0)})}
+// aisle stairs (a half step on every seat row, yellow nosings) with a handrail up the middle
+{const tread=[],nose=[],post=[],rail=[],o=new THREE.Object3D();
+  const at=(L,x,y,z,ry,w,h,len)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(w,h,len);o.updateMatrix();L.push(o.matrix.clone())};
+  AIS.forEach(A=>{let prev=null;
+    for(let r=1;r<=NR;r++){const dA=dRow(r-1),dB=dRow(r),dm=(dA+dB)/2,y=RISE*r,pA=wXZ(A.t,dA),pB=wXZ(A.t,dB),pm=wXZ(A.t,dm),len=Math.hypot(pB[0]-pA[0],pB[1]-pA[1]),ry=Math.atan2(pB[0]-pA[0],pB[1]-pA[1]),w=aisleHW(A,dm)*2-.06;
+      const skip=inTun(pm[0],y-.2,pm[1])||inTun(pA[0],y-.2,pA[1])||(A.vom&&r>=VR0&&r<=VR1);
+      if(skip){prev=null;continue}
+      at(tread,pm[0],y+.012,pm[1],ry,w,.024,len);{const ux=(pB[0]-pA[0])/len,uz=(pB[1]-pA[1])/len,hh=r===1||!prev?RISE:RISE/2;at(tread,pA[0]-ux*.012,y-hh/2,pA[1]-uz*.012,ry,w,hh,.024)}at(nose,pA[0]+(pB[0]-pA[0])*.03,y+.02,pA[1]+(pB[1]-pA[1])*.03,ry,w,.03,.07);
+      if(r<NR&&!(A.vom&&r===VR0-1)){const h0=wXZ(A.t,dm+(dB-dm)/2);at(tread,h0[0],y+RISE/4,h0[1],ry,w,RISE/2,len/2);at(nose,pm[0]+(pB[0]-pA[0])*.03,y+RISE/2+.006,pm[1]+(pB[1]-pA[1])*.03,ry,w,.03,.07)}
+      const top=[pm[0],y+.95,pm[1]];at(post,pm[0],y+.475,pm[1],0,.05,.95,.05);
+      if(prev){o.position.set((prev[0]+top[0])/2,(prev[1]+top[1])/2,(prev[2]+top[2])/2);o.lookAt(top[0],top[1],top[2]);o.scale.set(.05,.05,Math.hypot(top[0]-prev[0],top[1]-prev[1],top[2]-prev[2]));o.updateMatrix();rail.push(o.matrix.clone())}
+      prev=top}});
+  const inst=(L,mat)=>{const m=new THREE.InstancedMesh(U1,mat,L.length);L.forEach((x,i)=>m.setMatrixAt(i,x));m.receiveShadow=true;bowl.add(m);return m};
+  inst(tread,new THREE.MeshLambertMaterial({color:0xC9C6BE}));inst(nose,new THREE.MeshLambertMaterial({color:0xF2C230}));
+  const rm=new THREE.MeshLambertMaterial({color:0xD0D5DA});inst(post,rm);inst(rail,rm)}
 recount();
 const PMIN=Math.min(...secs.map(s=>s.pmin)),PMAX=Math.max(...secs.map(s=>s.pmax));
 
@@ -410,8 +461,8 @@ $('bench').onchange=e=>{benchG.visible=e.target.checked};
 function put(m,t,d,y){const p=se(t,d),q=se(t+.01,d);m.position.set(p[0],y,-p[1]);m.rotation.y=-Math.atan2(-(q[1]-p[1]),q[0]-p[0])}
 const rmat=new THREE.MeshLambertMaterial({color:D.roofCol,side:THREE.DoubleSide});
 const coverMat=new THREE.MeshLambertMaterial({color:0xCBD2DC,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
-function ringMesh(dOut,dIn,depth,y,mat){
-  const a=[],b=[];for(let i=0;i<64;i++){const t=TAU*i/64;a.push(new THREE.Vector2(...se(t,dOut)));b.push(new THREE.Vector2(...se(t,dIn)))}
+function ringMesh(dOut,dIn,depth,y,mat,N=64){
+  const a=[],b=[];for(let i=0;i<N;i++){const t=TAU*i/N;a.push(new THREE.Vector2(...se(t,dOut)));b.push(new THREE.Vector2(...se(t,dIn)))}
   const sh=new THREE.Shape(a);sh.holes.push(new THREE.Path(b));
   const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false}),mat);m.rotation.x=-Math.PI/2;m.position.y=y;return m}
 const SK=D.skylight||0,roof=ringMesh(D.roof.d1,D.roof.d0+SK,1.2,D.roof.y,rmat);scene.add(roof);
@@ -668,7 +719,10 @@ if(D.ultras){
   const isEnd=s=>s.st===D.stands.e||s.st===D.stands.w,ends=secs.filter(isEnd),sides=secs.filter(s=>!isEnd(s));
   for(let i=0;i<D.ultras.flags;i++){const pool=rnd()<.65?ends:sides,s=pool[(rnd()*pool.length)|0],t=s.t,rw=t.rows||8,rmax=Math.max(1,Math.min(rw,Math.floor(rw*(D.roof.d0-1.5-t.d0)/(t.d1-t.d0)))),r=Math.max(rmax>1?1:0,(rnd()*rmax)|0);// no flags in the front row: they would swing into the fence
     const tx=rnd()<.78?EM[(rnd()*EM.length)|0]:FT[(rnd()*FT.length)|0],fw=4.2+rnd()*2.4;
-    putFlag(tx,fw,fw*.66,6+rnd()*2.5,s.a0+(s.a1-s.a0)*rnd(),t.d0+(t.d1-t.d0)*(r+.5)/rw,t.y0+t.h*(r+1)/rw)}
+    const fd=t.d0+(t.d1-t.d0)*(r+.5)/rw,ph2=6+rnd()*2.5;let fa=s.a0+(s.a1-s.a0)*rnd();
+    // keep the pole out of the aisles and vomitories: slide it along the row towards the middle of the section
+    for(let k=0;k<60;k++){const p=wXZ(fa,fd);if(!inAisle(p[0],p[1],fd,.5)&&!inVom(p[0],p[1],r+1,.8))break;fa+=(fa<(s.a0+s.a1)/2?1:-1)*.002}
+    putFlag(tx,fw,fw*.66,ph2,fa,fd,t.y0+t.h*(r+1)/rw)}
   
   // inscriptions along the front of the end stands
   const strip=(tc,w,d,y0,h,tex)=>{
@@ -986,6 +1040,96 @@ function gateStep(now){
   Object.values(M).forEach(m=>m.instanceMatrix.needsUpdate=true)}
 
 hooks.push(()=>{choDirty=true});
+// ---- concourse under the stands: tiled floor, ceiling with lights, lined walls, vomitory tunnels and the ticket office ----
+const CONC=new THREE.Group(),CONC_IN=new THREE.Group(),CONC_OUT=new THREE.Group();scene.add(CONC);CONC.add(CONC_IN,CONC_OUT);
+const CD0=T0.d1,CD1=D.roof.d1,CH=4.6;
+let concCeil=null,TIX=null;
+// standing people (queue, clerks): legs, torso, arms, head, hair; they face +z before rotation
+function standFolk(list,grp){const n=list.length;if(!n)return;
+  const M=g=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x222222}),n);grp.add(m);return m},o=new THREE.Object3D(),c=new THREE.Color();
+  const leg=new THREE.CylinderGeometry(.075,.06,.86,7),tor=new THREE.CylinderGeometry(.18,.15,.62,9),arm=new THREE.CylinderGeometry(.048,.04,.58,6),hd=new THREE.SphereGeometry(.112,9,7),hr=new THREE.SphereGeometry(.118,9,6,0,TAU,0,Math.PI*.55),sh=new THREE.BoxGeometry(.11,.07,.27);
+  tor.scale(1,1,.62);const K={l1:M(leg),l2:M(leg),t:M(tor),a1:M(arm),a2:M(arm),h:M(hd),r:M(hr),s1:M(sh),s2:M(sh)};
+  list.forEach((p,i)=>{const [x,z,ry,jk,pa,sk,ha,sc]=p,part=(m,lx,ly,lz,col)=>{o.position.set(x,0,z);o.rotation.set(0,ry,0);o.scale.setScalar(sc||1);o.updateMatrix();
+      const l=new THREE.Matrix4().makeTranslation(lx,ly,lz);m.setMatrixAt(i,o.matrix.clone().multiply(l));m.setColorAt(i,c.setHex(col))};
+    part(K.l1,-.09,.43,0,pa);part(K.l2,.09,.43,0,pa);part(K.t,0,1.17,0,jk);part(K.a1,-.235,1.15,0,jk);part(K.a2,.235,1.15,0,jk);
+    part(K.h,0,1.6,.01,sk);part(K.r,0,1.62,-.005,ha);part(K.s1,-.09,.035,.05,0x1A1A1A);part(K.s2,.09,.035,.05,0x1A1A1A)})}
+// indoor look: mostly self-lit, so the floodlights and the red night glow outside do not tint the concourse
+{const cM=(c,e=.35,ds)=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).multiplyScalar(.4),emissive:c,emissiveIntensity:.42+e*.6,side:ds?THREE.DoubleSide:THREE.FrontSide});
+  // floor: large grey tiles
+  const tc=document.createElement('canvas');tc.width=tc.height=128;
+  {const x=tc.getContext('2d');x.fillStyle='#ABA69D';x.fillRect(0,0,128,128);for(let i=0;i<500;i++){x.fillStyle='rgba(0,0,0,'+Math.random()*.05+')';x.fillRect(Math.random()*128,Math.random()*128,2,2)}
+   x.strokeStyle='#8F8B84';x.lineWidth=2;[[1,1],[65,1],[1,65],[65,65]].forEach(([a,b])=>x.strokeRect(a,b,62,62))}
+  const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(.5,.5);tt.anisotropy=8;
+  CONC.add(ringMesh(CD1,CD0-.3,.06,-.02,new THREE.MeshLambertMaterial({map:tt,color:0x6A6A6A,emissive:0x8A8A8A,emissiveMap:tt}),256));
+  concCeil=ringMesh(CD1-.05,CD0,.3,CH,cM(0xD3CFC7,.3),256);CONC.add(concCeil);
+  // walls: the stand's back wall (open at every vomitory) and the inside of the facade
+  const portalAt=(x,z)=>VOMS.some(v=>{const dx=x-v.ox,dz=z-v.oz,s=dx*v.ux+dz*v.uz,w=-dx*v.uz+dz*v.ux;return Math.abs(s-v.s21)<1.2&&Math.abs(w)<VW/2+.15});
+  const ringWall=(d,y0,y1,mat,skip,grp)=>{const N=1600,pos=[];let pv=wXZ(0,d);
+    for(let i=1;i<=N;i++){const p=wXZ(TAU*i/N,d);if(!skip||!skip((p[0]+pv[0])/2,(p[1]+pv[1])/2))pos.push(pv[0],y0,pv[1],p[0],y0,p[1],p[0],y1,p[1],pv[0],y0,pv[1],p[0],y1,p[1],pv[0],y1,pv[1]);pv=p}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();grp.add(new THREE.Mesh(g,mat))};
+  ringWall(CD0+.04,0,CH,cM(0xCFC8BB,.22,true),portalAt,CONC_IN);
+  ringWall(CD1-.12,0,CH,cM(0xDCD8D0,.22,true),null,CONC_OUT);
+  {const wb=cM(0x9EA3A8,.3,true);ringWall(CD0+.05,0,.25,wb,portalAt,CONC_IN);ringWall(CD1-.13,0,.25,wb,null,CONC_OUT)}   // skirting
+  // ceiling light panels every ~6 m along the middle of the concourse
+  {const lm=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF4DA,emissiveIntensity:1}),o=new THREE.Object3D(),L=[],dm=(CD0+CD1)/2;let pv=wXZ(0,dm),acc=0;
+   for(let i=1;i<=2000;i++){const p=wXZ(TAU*i/2000,dm);acc+=Math.hypot(p[0]-pv[0],p[1]-pv[1]);if(acc>6){acc=0;o.position.set(p[0],CH-.03,p[1]);o.rotation.set(0,Math.atan2(p[0]-pv[0],p[1]-pv[1]),0);o.scale.set(.5,.05,2.6);o.updateMatrix();L.push(o.matrix.clone())}pv=p}
+   const m=new THREE.InstancedMesh(U1,lm,L.length);L.forEach((x,i)=>m.setMatrixAt(i,x));CONC.add(m)}
+  // lit doorways inside the facade where the entrance gates are
+  {const A=HW+CD1,B=HH+CD1,gm=new THREE.MeshLambertMaterial({color:0xDDEBF5,emissive:0xFFF1D6,emissiveIntensity:.7}),fm=cM(0xC8102E,.3),pts=[];
+   if(D.env.type==='forest'){[.35,1.95,3.45,5.1].forEach(a=>{const c=Math.cos(a),s=Math.sin(a),r=1/Math.pow(Math.pow(c/A,4)+Math.pow(s/B,4),.25);pts.push([r*c,r*s])});[17,29].forEach(x=>pts.push([x,B*Math.pow(1-Math.pow(x/A,4),.25)]))}
+   pts.forEach(([x,z])=>{let nx=Math.pow(Math.abs(x)/A,3)*Math.sign(x)/A,nz=Math.pow(Math.abs(z)/B,3)*Math.sign(z)/B;const nl=Math.hypot(nx,nz);nx/=nl;nz/=nl;
+     const g=new THREE.Group();g.position.set(x-nx*.2,0,z-nz*.2);g.rotation.y=Math.atan2(-nx,-nz);
+     const b=(w,h,d,m,px,py)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(px,py,0);g.add(q)};
+     b(4.6,3.1,.06,gm,0,1.55);b(.3,3.3,.2,fm,-2.45,1.65);b(.3,3.3,.2,fm,2.45,1.65);b(5.2,.3,.2,fm,0,3.3);CONC_OUT.add(g)})}
+  // vomitories: open trench through rows VR0..VR1 with parapets, then a tunnel under the seats down to the concourse
+  {const wall=[],dark=[],flr=[],rails=[],lights=[],frame=[],o=new THREE.Object3D();
+   VOMS.forEach(v=>{const ry=Math.atan2(v.ux,v.uz),P=(s,w)=>[v.ox+s*v.ux-w*v.uz,v.oz+s*v.uz+w*v.ux],sOf=d=>{const p=wXZ(v.t,d);return (p[0]-v.ox)*v.ux+(p[1]-v.oz)*v.uz};
+     const box=(L,s,w,y,ls,lw,h)=>{const p=P(s,w);o.position.set(p[0],y,p[1]);o.rotation.set(0,ry,0);o.scale.set(lw,h,ls);o.updateMatrix();L.push(o.matrix.clone())};
+     const seg=(L,s1,y1,s2,y2,wd,th,w=0)=>{const a=P(s1,w),b=P(s2,w);o.rotation.set(0,0,0);o.position.set((a[0]+b[0])/2,(y1+y2)/2,(a[1]+b[1])/2);o.lookAt(b[0],y2,b[1]);o.scale.set(wd,th,Math.hypot(b[0]-a[0],y2-y1,b[1]-a[1]));o.updateMatrix();L.push(o.matrix.clone())};
+     const s7=v.s7,s21=v.s21;
+     box(flr,s7/2,0,VYF-.045,s7+.04,VW+.1,.1);                                                   // trench floor, level with row VR0-1
+     [-1,1].forEach(sg=>{for(let r=VR0;r<=VR1;r++){const sA=sOf(dRow(r-1)),sB=sOf(dRow(r)),top=RISE*r+1;box(wall,(sA+sB)/2,sg*(VW/2+.12),(VYF+top)/2,sB-sA+.02,.24,top-VYF)}
+       seg(rails,0,RISE*VR0+1.1,sOf(dRow(VR1-1)),RISE*VR1+1.1,.06,.06,sg*(VW/2+.12));
+       box(dark,(s7+s21)/2,sg*(VW/2+.1),VYC/2,s21-s7,.2,VYC-.01)});                                // tunnel walls
+     seg(dark,s7,VYC+.06,s21+.05,VTH+.06,VW+.4,.12);                                              // tunnel ceiling, sloping down to the concourse
+     seg(lights,s7+1,VYC-.01,s21-1,VTH-.01,.3,.04);
+     {const N=12,L=s21-.3-s7;for(let i=0;i<N;i++){const top=VYF*(N-i)/N;box(flr,s7+L*(i+.5)/N,0,top/2,L/N+.01,VW,top)}box(flr,s21-.15,0,.02,.4,VW,.04)}   // steps up from the concourse
+     [-1,1].forEach(sg=>box(frame,s21+.12,sg*(VW/2+.2),(VTH+.3)/2,.22,.4,VTH+.3));box(frame,s21+.12,0,VTH+.5,.22,VW+.8,.4);  // portal frame
+     // signs: over the portal in the concourse, and on the riser above the trench mouth facing the pitch
+     const sc=document.createElement('canvas');sc.width=512;sc.height=128;{const x=sc.getContext('2d');x.fillStyle='#1E232B';x.fillRect(0,0,512,128);x.fillStyle='#C8102E';x.fillRect(0,0,16,128);x.fillStyle='#fff';x.font='bold 64px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(v.lab,264,68,470)}
+     const st=new THREE.CanvasTexture(sc),pm=new THREE.MeshBasicMaterial({map:st});
+     {const p=P(s21+.25,0),m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),pm);m.position.set(p[0],VTH+1.15,p[1]);m.rotation.y=ry;CONC_IN.add(m)}
+     {const p=P(s7-.03,0),m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),pm);m.position.set(p[0],VYC+RISE/2,p[1]);m.rotation.y=ry+Math.PI;bowl.add(m)}});
+   const inst=(L,mat,grp)=>{if(!L.length)return;const m=new THREE.InstancedMesh(U1,mat,L.length);L.forEach((x,i)=>m.setMatrixAt(i,x));m.receiveShadow=true;grp.add(m)};
+   inst(wall,cM(0xC9C4BA,.15),bowl);inst(rails,new THREE.MeshLambertMaterial({color:0xD0D5DA}),bowl);inst(flr,cM(0xA9A59E,.25),bowl);
+   inst(dark,cM(0x6B6F75,.3,true),bowl);inst(lights,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF4DA,emissiveIntensity:1}),bowl);inst(frame,cM(0xC8102E,.3),CONC_IN)}
+  // ticket office ("Каси"): five windows against the facade wall on the south side, queue barriers and people queueing (a model: no prices, no sales)
+  {const A=HW+CD1,B=HH+CD1,WW=2.6,NW=5,X0=-16,X1=X0+WW*NW,xc=(X0+X1)/2,zf=x=>B*Math.pow(1-Math.pow(Math.abs(x)/A,4),.25)-.14,zb=Math.min(zf(X0),zf(X1)),g=new THREE.Group();
+   const b=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q};
+   const red=cM(0xC8102E,.3),dk=cM(0x2B2F36,.25),warm=cM(0xF1E6CC,.55),wh=cM(0xE4E4E2,.3);
+   b(X1-X0+.4,CH,1.5,warm,xc,CH/2,zb-.75);                                                        // lit back office behind the glass
+   [X0-.2,X1+.2].forEach(x=>b(.4,CH,2.9,red,x,CH/2,zb-1.45));                                     // end walls
+   for(let j=1;j<NW;j++)b(.14,2.5,1,dk,X0+j*WW,1.25,zb-2);                                         // booth dividers
+   b(X1-X0,1.05,.36,wh,xc,.525,zb-2.55);b(X1-X0+.1,.06,.55,dk,xc,1.08,zb-2.5);                      // counter
+   {const q=b(X1-X0,1.4,.03,new THREE.MeshLambertMaterial({color:0xBFD9EC,transparent:true,opacity:.28,depthWrite:false}),xc,1.8,zb-2.42);q.renderOrder=3}
+   for(let j=0;j<=NW;j++)b(.12,1.4,.1,dk,X0+j*WW,1.8,zb-2.44);                                      // mullions
+   b(X1-X0+.4,CH-2.5,1.2,red,xc,2.5+(CH-2.5)/2,zb-2.1);                                             // fascia up to the ceiling
+   const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)};
+   {const m=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0-.4,1.25),new THREE.MeshBasicMaterial({map:cv(2048,196,x=>{x.fillStyle='#C8102E';x.fillRect(0,0,2048,196);x.fillStyle='#fff';x.font='bold 120px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('КАСИ  ·  TICKETS',1024,104,1900)})}));
+    m.position.set(xc,3.5,zb-2.72);m.rotation.y=Math.PI;g.add(m)}
+   for(let j=0;j<NW;j++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.32),new THREE.MeshBasicMaterial({map:cv(128,96,x=>{x.fillStyle='#16202E';x.fillRect(0,0,128,96);x.fillStyle='#FFD84D';x.font='bold 72px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(String(j+1),64,52)})}));
+     m.position.set(X0+WW*(j+.5),2.3,zb-2.46);m.rotation.y=Math.PI;g.add(m)}
+   // queue barriers: posts with red belts between the windows
+   const pm=cM(0x3A3F47,.2),bm=cM(0xC8102E,.35);
+   for(let j=0;j<=NW;j++){const x=X0+j*WW;for(let k=0;k<3;k++){const z=zb-3.1-k*1.35;b(.07,.95,.07,pm,x,.475,z);b(.3,.03,.3,pm,x,.015,z);if(k)b(.03,.06,1.35,bm,x,.9,z+.675)}}
+   // people: clerks behind the glass and fans queueing at each window
+   const R=prng(31),pk=a=>a[(R()*a.length)|0],skins=[0xE8B99A,0xD9A27E,0xF0C9AE,0xB98262,0xC48E6A],hairs=[0x1B1410,0x2B2018,0x4A3320,0x8A6A3C,0x2A2A2A,0xD9D9D9],
+     jk=[0xC8102E,0xC8102E,0xA30E24,0xE8E8E8,0x1B1B1B,0x2D3B4A,0x5E6670],pa=[0x1E2A3A,0x23272D,0x34495E,0x4A4F57,0x1B1B1B],ppl=[];
+   for(let j=0;j<NW;j++){const x=X0+WW*(j+.5);ppl.push([x,zb-1.85,Math.PI,0xC8102E,0x23272D,pk(skins),pk(hairs),.98]);
+     const q=[2,3,1,3,2][j];for(let k=0;k<q;k++)ppl.push([x+(R()-.5)*.3,zb-3.05-k*.85,(R()-.5)*.3,pk(jk),pk(pa),pk(skins),pk(hairs),.93+R()*.14])}
+   standFolk(ppl,g);CONC.add(g);TIX={x0:X0,x1:X1,zb}}
+}
+
 // ---- fan choreography: card mosaic on the stands, tifo cloth, flares and smoke ----
 const CHO=['off','auto','wave','star','text','crest','tifo','pyro'];
 const CP=D.choreo||{cols:['#D4142E','#F4F4F4','#1A0F14','#E8B923'],textEnd:'ЦСКА',textSide:'ЦСКА СОФИЯ',tifoL:'ЦСКА',tifoR:'СОФИЯ'};
@@ -1131,9 +1275,9 @@ $('crowd').onchange=e=>{crowdG.visible=e.target.checked};
 const cover=new THREE.Mesh(new THREE.PlaneGeometry((HW+D.roof.d0)*2,(HH+D.roof.d0)*2),coverMat);
 cover.rotation.x=-Math.PI/2;cover.position.y=D.roof.y;cover.visible=false;scene.add(cover);
 if(D.roof.retract)$('coverl').hidden=false;
-$('roof').onchange=e=>{roof.visible=truss.visible=beam.visible=roofTop.visible=e.target.checked;cover.visible=e.target.checked&&$('cover').checked};
+$('roof').onchange=e=>{roof.visible=truss.visible=beam.visible=roofTop.visible=concCeil.visible=e.target.checked;cover.visible=e.target.checked&&$('cover').checked};
 $('cover').onchange=e=>{cover.visible=e.target.checked&&$('roof').checked};
-$('facade').onchange=e=>{facade.visible=e.target.checked};
+$('facade').onchange=e=>{facade.visible=CONC_OUT.visible=e.target.checked};
 // ---- crowd sound: ambient bed, synthesized rhythmic chants, optional user-supplied song recordings ----
 // Song recordings live in songs/ (listed in songs/songs.json) and are fetched on demand.
 const AUDIO={},SONG_TITLES={},LOCAL={},ANTHEMS=new Set();let upN=0;   // LOCAL: recordings added in this browser session only
@@ -1375,7 +1519,8 @@ function autoPick(){
     const sc0=s.ce*40+(s.k==='n'||s.k==='s'?10:0);
     s.rows.forEach((row,ri)=>{const pr=seatPrice(s,ri);if(pr>maxP)return;const L=row.seats.length,rowSc=sc0+(1-ri/s.rows.length)*30-pr/PMAX*15;
       const ok=q=>!Seats.taken(s,ri+1,q+1)&&!pickSet.has(skey(s,ri+1,q+1));
-      if(tog){for(let a=0;a+n<=L;a++){let g=true;for(let b=0;b<n;b++)if(!ok(a+b)){g=false;break}if(!g)continue;
+      if(tog){for(let a=0;a+n<=L;a++){if(row.seats[a][4]!==row.seats[a+n-1][4])continue;   // never across an aisle, a vomitory or the tunnel
+        let g=true;for(let b=0;b<n;b++)if(!ok(a+b)){g=false;break}if(!g)continue;
         const sc=rowSc-Math.abs(a+n/2-L/2)/L*15;if(!best||sc>best.sc)best={sc,s,ri,a,list:Array.from({length:n},(_,b)=>[ri+1,a+b+1])}}}
     })});
   if(!tog){const cand=[];secs.forEach(s=>{if(s.sold||s.pmin>maxP)return;const sc0=s.ce*40+(s.k==='n'||s.k==='s'?10:0);s.rows.forEach((row,ri)=>{const pr=seatPrice(s,ri);if(pr>maxP)return;row.seats.forEach((_,q)=>{if(Seats.taken(s,ri+1,q+1)||pickSet.has(skey(s,ri+1,q+1)))return;cand.push({sc:sc0+(1-ri/s.rows.length)*30-pr/PMAX*15-Math.abs(q-row.seats.length/2)/row.seats.length*15,s,ri,q})})});

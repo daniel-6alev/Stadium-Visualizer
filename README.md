@@ -15,7 +15,7 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 | `scraper/scrape.py` | Crawls the site's index and event pages, reads every seat's status, and writes the static API |
 | `scraper/tests/` | Parser unit tests that run against saved HTML fixtures |
 | `api/v1/events/` | The generated "REST API" (static JSON served by GitHub Pages) |
-| `.github/workflows/scrape.yml` | Every 5 hours: start the mock site, run the tests, scrape, and commit any changed `api/` files |
+| `.github/workflows/scrape.yml` | Every 5 hours: start the mock site, run the tests, scrape, commit any changed `api/` files, and optionally email a summary |
 
 ## How it fits together
 
@@ -59,6 +59,18 @@ python -m http.server 8000
 ```
 
 Then open http://localhost:8000/. To test how availability changes nearer to kickoff, set `MOCK_NOW` before starting the mock site, for example `$env:MOCK_NOW="2027-02-19T12:00:00Z"`.
+
+## Email after each scrape
+
+After every successful run, the workflow can send a short email: the run time, number of events, seats taken (reserved + held), whether the data changed and the commit, plus links to the run and the live site. Add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `MAIL_USERNAME` | The Gmail address that sends the email |
+| `MAIL_PASSWORD` | A Gmail app password for that account, made at https://myaccount.google.com/apppasswords (needs 2-Step Verification). Not your normal password. |
+| `MAIL_TO` | The address that receives the email |
+
+If `MAIL_USERNAME` isn't set, the email step is skipped and the run still succeeds.
 
 ## Pointing the scraper at a real source
 

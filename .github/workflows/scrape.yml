@@ -16,6 +16,8 @@ jobs:
   scrape:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}   # empty when not set; the email step is then skipped
     steps:
       - uses: actions/checkout@v7
 
@@ -36,11 +38,66 @@ jobs:
         run: python scraper/scrape.py --base http://127.0.0.1:8790/ --out api/v1 --delay 0.5
 
       - name: Commit changed data
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A api
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          if git diff --cached --quiet; then
+            echo "No changes"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git commit -m "Update mock seat data $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*5)); done
+          for i in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((i*5))
+          done
           exit 1
+
+      - name: Summarise scraped data
+        id: summary
+        shell: python
+        run: |
+          import glob, json, os
+          from datetime import datetime, timezone
+          files = sorted(glob.glob("api/v1/events/*/taken.json"))
+          taken = 0
+          for f in files:
+              with open(f, encoding="utf-8") as fh:
+                  d = json.load(fh)
+              taken += len(d.get("reserved", [])) + len(d.get("held", []))
+          now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"events={len(files)}\n")
+              out.write(f"taken={taken}\n")
+              out.write(f"time={now}\n")
+          print(f"{len(files)} events, {taken} seats reserved or held, {now}")
+
+      - name: Email summary
+        if: success() && env.MAIL_USERNAME != ''
+        uses: dawidd6/action-send-mail@v24
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          to: ${{ secrets.MAIL_TO }}
+          from: Stadium Visualizer scraper <${{ secrets.MAIL_USERNAME }}>
+          subject: "Seat scrape OK – ${{ steps.summary.outputs.time }}"
+          body: |
+            The seat scraper finished successfully.
+
+            Run time: ${{ steps.summary.outputs.time }}
+            Events: ${{ steps.summary.outputs.events }}
+            Seats taken (reserved + held): ${{ steps.summary.outputs.taken }}
+            Data changed: ${{ steps.commit.outputs.changed }} (commit ${{ steps.commit.outputs.sha }})
+
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Live site: https://daniel-6alev.github.io/Stadium-Visualizer/

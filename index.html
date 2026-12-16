@@ -665,7 +665,7 @@ if(D.ultras){
     const dr=()=>{x.fillStyle=bg;x.fillRect(0,0,256,170);if(fimg.naturalWidth){const W=fimg.naturalWidth;if(mode==='full')x.drawImage(fimg,0,(W-W*2/3)/2,W,W*2/3,0,0,256,170);else{const s=mode==='small'?150:170;x.drawImage(fimg,128-s/2,85-s/2,s,s)}}tx.needsUpdate=true};dr();fh.push(dr);return tx};
   const EM=[emblem('#8B0E1E','full'),emblem('#14141A','small'),emblem('#C8102E','small'),emblem('#8B0E1E','full')];
   const isEnd=s=>s.st===D.stands.e||s.st===D.stands.w,ends=secs.filter(isEnd),sides=secs.filter(s=>!isEnd(s));
-  for(let i=0;i<D.ultras.flags;i++){const pool=rnd()<.65?ends:sides,s=pool[(rnd()*pool.length)|0],t=s.t,rw=t.rows||8,rmax=Math.max(1,Math.min(rw,Math.floor(rw*(D.roof.d0-1.5-t.d0)/(t.d1-t.d0)))),r=(rnd()*rmax)|0;
+  for(let i=0;i<D.ultras.flags;i++){const pool=rnd()<.65?ends:sides,s=pool[(rnd()*pool.length)|0],t=s.t,rw=t.rows||8,rmax=Math.max(1,Math.min(rw,Math.floor(rw*(D.roof.d0-1.5-t.d0)/(t.d1-t.d0)))),r=Math.max(rmax>1?1:0,(rnd()*rmax)|0);// no flags in the front row: they would swing into the fence
     const tx=rnd()<.78?EM[(rnd()*EM.length)|0]:FT[(rnd()*FT.length)|0],fw=4.2+rnd()*2.4;
     putFlag(tx,fw,fw*.66,6+rnd()*2.5,s.a0+(s.a1-s.a0)*rnd(),t.d0+(t.d1-t.d0)*(r+.5)/rw,t.y0+t.h*(r+1)/rw)}
   
@@ -731,19 +731,33 @@ const gm=new THREE.MeshLambertMaterial({color:0xffffff});
       scene.add(new THREE.Mesh(new THREE.TubeGeometry(cp,40,.04,6,false),tubeM))});
     const gb=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,W,6),tubeM);gb.rotation.x=Math.PI/2;gb.position.set(X(DB),.04,0);scene.add(gb)})}
 
-// ---- perimeter fence in front of the stands (with a gate for the tunnel) and the players' tunnel ----
-{const FD=D.tiers[0].d0-.9,N=2400,pts=[],cum=[0];
-  for(let i=0;i<=N;i++){const p=se(TAU*i/N,FD);pts.push([p[0],-p[1]]);if(i)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))}
-  const tot=cum[N],STEP=.5,n=Math.floor(tot/STEP),samp=[];let j=0;
-  for(let k=0;k<n;k++){const s=k*STEP;while(cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]);
-    const x=pts[j][0]+(pts[j+1][0]-pts[j][0])*f,z=pts[j][1]+(pts[j+1][1]-pts[j][1])*f,tx=pts[j+1][0]-pts[j][0],tz=pts[j+1][1]-pts[j][1];
-    samp.push({x,z,a:-Math.atan2(tz,tx),gate:z>HH&&Math.abs(x)<TUN_W+1.4})}
-  const mat=new THREE.MeshLambertMaterial({color:0x2B3038}),ok=samp.filter(s=>!s.gate),
-    bars=new THREE.InstancedMesh(U1,mat,ok.length),rails=new THREE.InstancedMesh(U1,mat,ok.length*2),o=new THREE.Object3D();
-  ok.forEach((s,i)=>{o.position.set(s.x,1.2,s.z);o.rotation.set(0,s.a,0);o.scale.set(.05,2.4,.05);o.updateMatrix();bars.setMatrixAt(i,o.matrix);
-    [[.5,0],[1.5,1]].forEach(([y,q])=>{o.position.set(s.x,y,s.z);o.scale.set(STEP*1.02,.05,.05);o.updateMatrix();rails.setMatrixAt(i*2+q,o.matrix)});
-    });
-  [bars,rails].forEach(m=>{m.castShadow=false;scene.add(m)});
+// ---- perimeter net fence right at the front of the stands (dugouts and tunnel canopy stay on the pitch side; open where the tunnel passes) ----
+{const FD=D.tiers[0].d0-.15,FH=2.8,YB=.08,N=4800,GAP=TUN_X+.4,pts=[];
+  for(let i=0;i<N;i++){const p=se(TAU*i/N,FD);pts.push([p[0],-p[1]])}
+  // rotate the outline so it starts just after the tunnel gap and ends just before it: one open run all the way round
+  const inGap=p=>p[1]>HH&&Math.abs(p[0])<GAP;let g0=pts.findIndex(inGap);while(inGap(pts[(g0+1)%N]))g0=(g0+1)%N;
+  const run=[];for(let k=1;k<=N;k++){const p=pts[(g0+k)%N];if(inGap(p))break;run.push(p)}
+  const cum=[0];for(let i=1;i<run.length;i++)cum.push(cum[i-1]+Math.hypot(run[i][0]-run[i-1][0],run[i][1]-run[i-1][1]));
+  const tot=cum[cum.length-1],ns=Math.round(tot/2.5);let j=0;
+  const at=s=>{while(j<cum.length-2&&cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]||1);return[run[j][0]+(run[j+1][0]-run[j][0])*f,run[j][1]+(run[j+1][1]-run[j][1])*f]};
+  const posts=[];for(let i=0;i<=ns;i++)posts.push(at(tot*i/ns));
+  const pm=new THREE.MeshLambertMaterial({color:0x30353B}),o=new THREE.Object3D(),
+    pole=new THREE.InstancedMesh(U1,pm,posts.length),rail=new THREE.InstancedMesh(U1,pm,ns*2),v=[],CELL=.1;
+  posts.forEach((p,i)=>{o.position.set(p[0],FH/2,p[1]);o.rotation.set(0,0,0);o.scale.set(.08,FH,.08);o.updateMatrix();pole.setMatrixAt(i,o.matrix)});
+  for(let i=0;i<ns;i++){const a=posts[i],b=posts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ang=-Math.atan2(dz,dx);
+    [[FH-.02,0],[YB,1]].forEach(([y,q])=>{o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.set(0,ang,0);o.scale.set(L,.05,.05);o.updateMatrix();rail.setMatrixAt(i*2+q,o.matrix)});
+    // diamond mesh between the rails, in the plane of the span
+    const P=(u,y)=>[a[0]+dx*u/L,y,a[1]+dz*u/L],y0=YB,y1=FH-.02,seg=(u0,yA,u1,yB2)=>v.push(...P(u0,yA),...P(u1,yB2));
+    for(let c=y0;c<L+y1;c+=CELL){const ua=Math.max(0,c-y1),ub=Math.min(L,c-y0);if(ub>ua)seg(ua,c-ua,ub,c-ub)}
+    for(let c=-y1;c<L-y0;c+=CELL){const ua=Math.max(0,c+y0),ub=Math.min(L,c+y1);if(ub>ua)seg(ua,ua-c,ub,ub-c)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  // fade the mesh with distance so the many thin strands stay see-through from afar instead of merging into a wall
+  const nm=new THREE.LineBasicMaterial({color:0x1A1D21,transparent:true,opacity:.75,depthWrite:false});
+  nm.onBeforeCompile=sh=>{sh.vertexShader='varying float vFd;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFd=-mvPosition.z;');
+    sh.fragmentShader='varying float vFd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=clamp(30./vFd,.22,1.);')};
+  nm.customProgramCacheKey=()=>'fencenet';
+  const net=new THREE.LineSegments(g,nm);net.renderOrder=2;
+  [pole,rail,net].forEach(m=>{m.castShadow=false;m.frustumCulled=false;scene.add(m)});
 }
 const tunnelG=new THREE.Group();
 {const z0=TUN_Z0-.3,z1=TUN_Z1,len=z1-z0,IH=2.8,mk2=c=>new THREE.MeshLambertMaterial({color:c}),wall=mk2(0x3A3F49),red=mk2(0xC8102E),white=mk2(0xF4F5F6),rub=mk2(0x22262C),

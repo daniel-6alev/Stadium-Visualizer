@@ -1,0 +1,311 @@
+{
+  "team": "CSKA Sofia",
+  "season": "2026-27",
+  "source": "footballdatabase.eu (retrieved 2026-12-16)",
+  "updated": "2026-12-16",
+  "games": [
+    {
+      "date": "2026-07-09",
+      "comp": "Europa League Q1",
+      "home": "CSKA Sofia",
+      "away": "Derry City",
+      "score": "3-2"
+    },
+    {
+      "date": "2026-07-16",
+      "comp": "Europa League Q1",
+      "home": "Derry City",
+      "away": "CSKA Sofia",
+      "score": "1-2"
+    },
+    {
+      "date": "2026-07-20",
+      "comp": "efbet League MD1",
+      "home": "Slavia Sofia",
+      "away": "CSKA Sofia",
+      "score": "0-0"
+    },
+    {
+      "date": "2026-07-23",
+      "comp": "Europa League Q2",
+      "home": "Qarabag",
+      "away": "CSKA Sofia",
+      "score": "0-0"
+    },
+    {
+      "date": "2026-07-27",
+      "comp": "efbet League MD2",
+      "home": "CSKA Sofia",
+      "away": "Botev Plovdiv",
+      "score": "3-2"
+    },
+    {
+      "date": "2026-07-30",
+      "comp": "Europa League Q2",
+      "home": "CSKA Sofia",
+      "away": "Qarabag",
+      "score": "0-0",
+      "note": "5-4 pens"
+    },
+    {
+      "date": "2026-08-02",
+      "comp": "efbet League MD3",
+      "home": "CSKA Sofia",
+      "away": "Dunav Ruse",
+      "score": "2-1"
+    },
+    {
+      "date": "2026-08-06",
+      "comp": "Europa League Q3",
+      "home": "Maccabi Tel Aviv",
+      "away": "CSKA Sofia",
+      "score": "0-3"
+    },
+    {
+      "date": "2026-08-09",
+      "comp": "efbet League MD4",
+      "home": "Septemvri Sofia",
+      "away": "CSKA Sofia",
+      "score": "0-3"
+    },
+    {
+      "date": "2026-08-13",
+      "comp": "Europa League Q3",
+      "home": "CSKA Sofia",
+      "away": "Maccabi Tel Aviv",
+      "score": "1-3"
+    },
+    {
+      "date": "2026-08-16",
+      "comp": "efbet League MD5",
+      "home": "CSKA Sofia",
+      "away": "Botev Vratsa",
+      "score": "5-0"
+    },
+    {
+      "date": "2026-08-20",
+      "comp": "Europa League play-off",
+      "home": "OFI Crete",
+      "away": "CSKA Sofia",
+      "score": "3-0"
+    },
+    {
+      "date": "2026-08-27",
+      "comp": "Europa League play-off",
+      "home": "CSKA Sofia",
+      "away": "OFI Crete",
+      "score": "0-2"
+    },
+    {
+      "date": "2026-08-30",
+      "comp": "efbet League MD7",
+      "home": "CSKA Sofia",
+      "away": "Cherno More Varna",
+      "score": "3-1"
+    },
+    {
+      "date": "2026-09-05",
+      "comp": "efbet League MD8",
+      "home": "Spartak Varna",
+      "away": "CSKA Sofia",
+      "score": "1-1"
+    },
+    {
+      "date": "2026-09-09",
+      "comp": "Bulgarian Super Cup final",
+      "home": "Levski Sofia",
+      "away": "CSKA Sofia",
+      "score": "2-4"
+    },
+    {
+      "date": "2026-09-12",
+      "comp": "efbet League MD9",
+      "home": "CSKA Sofia",
+      "away": "Arda Kardzhali",
+      "score": "4-1"
+    },
+    {
+      "date": "2026-09-16",
+      "comp": "efbet League MD6",
+      "home": "Lokomotiv Sofia",
+      "away": "CSKA Sofia",
+      "score": "0-2"
+    },
+    {
+      "date": "2026-09-20",
+      "comp": "efbet League MD10",
+      "home": "Lokomotiv Plovdiv",
+      "away": "CSKA Sofia",
+      "score": "1-1"
+    },
+    {
+      "date": "2026-10-11",
+      "comp": "efbet League MD11",
+      "home": "CSKA 1948",
+      "away": "CSKA Sofia",
+      "score": "2-3"
+    },
+    {
+      "date": "2026-10-15",
+      "comp": "Conference League MD1",
+      "home": "CSKA Sofia",
+      "away": "Monaco",
+      "score": "1-2"
+    },
+    {
+      "date": "2026-10-18",
+      "comp": "Bulgarian Cup R1",
+      "home": "Nessebar",
+      "away": "CSKA Sofia",
+      "score": "0-2"
+    },
+    {
+      "date": "2026-10-22",
+      "comp": "Conference League MD2",
+      "home": "Nordsjaelland",
+      "away": "CSKA Sofia",
+      "score": "2-2"
+    },
+    {
+      "date": "2026-10-26",
+      "comp": "efbet League MD12",
+      "home": "CSKA Sofia",
+      "away": "Ludogorets Razgrad",
+      "score": "2-0"
+    },
+    {
+      "date": "2026-10-31",
+      "comp": "efbet League MD14",
+      "home": "CSKA Sofia",
+      "away": "Slavia Sofia",
+      "score": "0-0"
+    },
+    {
+      "date": "2026-11-05",
+      "comp": "Conference League MD3",
+      "home": "Panathinaikos",
+      "away": "CSKA Sofia",
+      "score": "2-1"
+    },
+    {
+      "date": "2026-11-08",
+      "comp": "efbet League MD13",
+      "home": "Levski Sofia",
+      "away": "CSKA Sofia",
+      "score": "0-3"
+    },
+    {
+      "date": "2026-11-22",
+      "comp": "efbet League MD15",
+      "home": "Botev Plovdiv",
+      "away": "CSKA Sofia",
+      "score": "3-3"
+    },
+    {
+      "date": "2026-11-26",
+      "comp": "Conference League MD4",
+      "home": "CSKA Sofia",
+      "away": "Trabzonspor",
+      "score": "1-2"
+    },
+    {
+      "date": "2026-12-05",
+      "comp": "efbet League MD17",
+      "home": "CSKA Sofia",
+      "away": "Septemvri Sofia",
+      "score": "1-0"
+    },
+    {
+      "date": "2026-12-10",
+      "comp": "Conference League MD5",
+      "home": "KuPS",
+      "away": "CSKA Sofia",
+      "score": "0-1"
+    },
+    {
+      "date": "2026-12-14",
+      "comp": "Bulgarian Cup R16",
+      "home": "Slavia Sofia",
+      "away": "CSKA Sofia",
+      "score": "0-4"
+    },
+    {
+      "date": "2026-12-17",
+      "comp": "Conference League MD6",
+      "home": "CSKA Sofia",
+      "away": "FC Thun",
+      "score": null
+    },
+    {
+      "date": null,
+      "comp": "efbet League MD16",
+      "home": "Dunav Ruse",
+      "away": "CSKA Sofia",
+      "score": null,
+      "note": "postponed, date TBC"
+    },
+    {
+      "date": "2027-02-13",
+      "comp": "efbet League MD18",
+      "home": "Botev Vratsa",
+      "away": "CSKA Sofia",
+      "score": null
+    },
+    {
+      "date": "2027-02-20",
+      "comp": "efbet League MD19",
+      "home": "CSKA Sofia",
+      "away": "Lokomotiv Sofia",
+      "score": null
+    },
+    {
+      "date": "2027-02-27",
+      "comp": "efbet League MD20",
+      "home": "Cherno More Varna",
+      "away": "CSKA Sofia",
+      "score": null
+    },
+    {
+      "date": "2027-03-06",
+      "comp": "efbet League MD21",
+      "home": "CSKA Sofia",
+      "away": "Spartak Varna",
+      "score": null
+    },
+    {
+      "date": "2027-03-13",
+      "comp": "efbet League MD22",
+      "home": "Arda Kardzhali",
+      "away": "CSKA Sofia",
+      "score": null
+    },
+    {
+      "date": "2027-03-20",
+      "comp": "efbet League MD23",
+      "home": "CSKA Sofia",
+      "away": "Lokomotiv Plovdiv",
+      "score": null
+    },
+    {
+      "date": "2027-04-03",
+      "comp": "efbet League MD24",
+      "home": "CSKA Sofia",
+      "away": "CSKA 1948",
+      "score": null
+    },
+    {
+      "date": "2027-04-10",
+      "comp": "efbet League MD25",
+      "home": "Ludogorets Razgrad",
+      "away": "CSKA Sofia",
+      "score": null
+    },
+    {
+      "date": "2027-04-17",
+      "comp": "efbet League MD26",
+      "home": "CSKA Sofia",
+      "away": "Levski Sofia",
+      "score": null
+    }
+  ]
+}

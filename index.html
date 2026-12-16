@@ -192,14 +192,15 @@ const gc=document.createElement('canvas');gc.width=gc.height=256;
 {const x=gc.getContext('2d'),g=x.createRadialGradient(128,128,40,128,128,128);g.addColorStop(0,D.ground);g.addColorStop(.6,D.ground);g.addColorStop(1,D.ground+'00');x.fillStyle=g;x.fillRect(0,0,256,256);if(D.env.type==='forest')for(let i=0;i<1500;i++){x.fillStyle='rgba('+(40+Math.random()*50|0)+','+(70+Math.random()*60|0)+',40,.25)';x.fillRect(Math.random()*256,Math.random()*256,3,3)}}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(EXT*7,EXT*7),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(gc),transparent:true}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;scene.add(ground);
-const apron=new THREE.Mesh(new THREE.PlaneGeometry(D.pitch[0]+16,D.pitch[1]+16),new THREE.MeshLambertMaterial({color:0x4A4F57}));
-apron.rotation.x=-Math.PI/2;apron.position.y=.005;apron.receiveShadow=true;scene.add(apron);
-// turf with mowing stripes, noise and full markings
-const pc=document.createElement('canvas');pc.width=1024;pc.height=640;const c=pc.getContext('2d');
-for(let i=0;i<16;i++){c.fillStyle=D.turf[i%2];c.fillRect(i*64,0,64,640)}
-for(let i=0;i<9000;i++){c.fillStyle=`rgba(${20+Math.random()*30|0},${80+Math.random()*50|0},40,.12)`;c.fillRect(Math.random()*1024,Math.random()*640,2,2)}
-c.strokeStyle='rgba(255,255,255,.9)';c.fillStyle='#fff';c.lineWidth=4;
+// turf with mowing stripes, noise and full markings; the grass runs on past the lines right up to the stands
+const RUN=7,TGPX=10,TGW=D.pitch[0]+RUN*2,TGH=D.pitch[1]+RUN*2;
+const pc=document.createElement('canvas');pc.width=TGW*TGPX;pc.height=TGH*TGPX;const c=pc.getContext('2d');
+{const sw=D.pitch[0]/16;for(let i=-2;i<18;i++){c.fillStyle=D.turf[(i+32)%2];c.fillRect((RUN+i*sw)*TGPX,0,sw*TGPX+1,pc.height)}}
+for(let i=0;i<14000;i++){c.fillStyle=`rgba(${20+Math.random()*30|0},${80+Math.random()*50|0},40,.12)`;c.fillRect(Math.random()*pc.width,Math.random()*pc.height,2,2)}
+c.strokeStyle='rgba(255,255,255,.9)';c.fillStyle='#fff';c.lineWidth=4;c.translate(RUN*TGPX,RUN*TGPX);
 const X=v=>v*1024/105,Y=v=>v*640/68;
+// keep the old 1024x640 marking code: scale it onto the pitch area
+c.scale(D.pitch[0]*TGPX/1024,D.pitch[1]*TGPX/640);
 c.strokeRect(2,2,1020,636);c.beginPath();c.moveTo(512,0);c.lineTo(512,640);c.stroke();
 c.beginPath();c.arc(512,320,X(9.15),0,7);c.stroke();c.beginPath();c.arc(512,320,4,0,7);c.fill();
 for(const s of [0,1]){const x0=s?1024:0,dr=s?-1:1;
@@ -207,14 +208,9 @@ for(const s of [0,1]){const x0=s?1024:0,dr=s?-1:1;
   c.strokeRect(s?1024-X(5.5):0,Y(34-9.16),X(5.5),Y(18.32));
   c.beginPath();c.arc(x0+dr*X(11),320,4,0,7);c.fill();
   c.beginPath();c.arc(x0+dr*X(11),320,X(9.15),s?Math.PI-.93:-.93,s?Math.PI+.93:.93);c.stroke()}
+c.setTransform(1,0,0,1,0,0);
 const pt=new THREE.CanvasTexture(pc);pt.anisotropy=8;
-const pitch=new THREE.Mesh(new THREE.PlaneGeometry(D.pitch[0],D.pitch[1]),new THREE.MeshLambertMaterial({map:pt}));
-pitch.rotation.x=-Math.PI/2;pitch.position.y=.02;pitch.receiveShadow=true;scene.add(pitch);
-// advertising boards and dugouts
-const bm=new THREE.MeshLambertMaterial({color:new THREE.Color(D.accent),emissive:new THREE.Color(D.accent),emissiveIntensity:.35});
-// end boards sit 3 m behind the goal line, clear of the goal nets
-[[HW*2+6,.25,0,-(HH+1.2)],[HW*2+6,.25,0,HH+1.2],[.25,HH*2+2.4,-(HW+3),0],[.25,HH*2+2.4,HW+3,0]].forEach(([w,d,x,z])=>{
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,.9,d),bm);m.position.set(x,.45,z);scene.add(m)});
+// dugouts
 [-12,12].forEach(x=>{const z=HH+3.8,L=c=>new THREE.MeshLambertMaterial({color:c}),G=c=>new THREE.MeshLambertMaterial({color:0xBFD6E6,transparent:true,opacity:c});
   const add=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=true;scene.add(b)};
   add(9,2,.12,x,1,z+.75,L(0x1E232C));add(9.4,.1,2,x,2.1,z,G(.45));add(.1,2,1.8,x-4.6,1,z,G(.35));add(.1,2,1.8,x+4.6,1,z,G(.35))});
@@ -227,10 +223,19 @@ const sk=document.createElement('canvas');sk.width=256;sk.height=64;
 const seatTex=new THREE.CanvasTexture(sk);seatTex.wrapS=THREE.RepeatWrapping;seatTex.anisotropy=4;
 
 // rounded-rectangle outline: point at angle t, offset d from the pitch edge
-const se=(t,d)=>[Math.sign(Math.cos(t))*(HW+d)*Math.sqrt(Math.abs(Math.cos(t))),Math.sign(Math.sin(t))*(HH+d)*Math.sqrt(Math.abs(Math.sin(t)))];
+// near the pitch the outline is almost rectangular (superellipse power 12), easing back to the
+// original rounded bowl (power 4) by 17 m out, so the roof, facade and gates keep their shape.
+const seN=d=>d<=7?12:d>=17?4:12-8*(d-7)/10;
+const se=(t,d)=>{const c=Math.cos(t),s=Math.sin(t),A=HW+d,B=HH+d,x=Math.sign(c)*A*Math.sqrt(Math.abs(c)),z=Math.sign(s)*B*Math.sqrt(Math.abs(s)),n=seN(d);
+  if(n<=4)return[x,z];const r=Math.hypot(x,z),ux=Math.abs(x)/r,uz=Math.abs(z)/r,R=1/Math.pow(Math.pow(ux/A,n)+Math.pow(uz/B,n),1/n);return[x/r*R,z/r*R]};
+// one grass surface: the marked 105x68 pitch plus grass run-off filling the floor out under the first row of seats
+const pitch=(()=>{const pts=[];for(let i=0;i<256;i++)pts.push(new THREE.Vector2(...se(TAU*i/256,D.tiers[0].d0+1.5)));
+  const g=new THREE.ShapeGeometry(new THREE.Shape(pts)),P=g.attributes.position,uv=g.attributes.uv;
+  for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+TGW/2)/TGW,(P.getY(i)+TGH/2)/TGH);
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:pt}));m.rotation.x=-Math.PI/2;m.position.y=.02;m.receiveShadow=true;scene.add(m);return m})();
 const W=(p,y)=>[p[0],y,-p[1]];
 function stepped(t0,t1,d0,d1,y0,h,rows){
-  const K=6,pos=[],col=[],uv=[];
+  const K=10,pos=[],col=[],uv=[];
   const ring=d=>Array.from({length:K+1},(_,j)=>se(t0+(t1-t0)*j/K,d));
   const lens=r=>{const L=[0];for(let j=0;j<K;j++)L.push(L[j]+Math.hypot(r[j+1][0]-r[j][0],r[j+1][1]-r[j][1]));return L.map(v=>v/8.8)};
   const quad=(a,b,c,d,s,u0,u1,v0,v1)=>{[a,b,c,a,c,d].forEach(v=>{pos.push(...v);col.push(s,s,s)});[[u0,v0],[u1,v0],[u1,v1],[u0,v0],[u1,v1],[u0,v1]].forEach(q=>uv.push(...q))};
@@ -727,13 +732,12 @@ const TUN_W=2.5,TUN_D0=D.tiers[0].d0-2.8;
   for(let k=0;k<n;k++){const s=k*STEP;while(cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]);
     const x=pts[j][0]+(pts[j+1][0]-pts[j][0])*f,z=pts[j][1]+(pts[j+1][1]-pts[j][1])*f,tx=pts[j+1][0]-pts[j][0],tz=pts[j+1][1]-pts[j][1];
     samp.push({x,z,a:-Math.atan2(tz,tx),gate:z>HH&&Math.abs(x)<TUN_W+1.4})}
-  const mat=new THREE.MeshLambertMaterial({color:0x2B3038}),redM=new THREE.MeshLambertMaterial({color:0xC8102E}),ok=samp.filter(s=>!s.gate),
-    bars=new THREE.InstancedMesh(U1,mat,ok.length),rails=new THREE.InstancedMesh(U1,mat,ok.length*2),top=new THREE.InstancedMesh(U1,redM,ok.length),o=new THREE.Object3D();
+  const mat=new THREE.MeshLambertMaterial({color:0x2B3038}),ok=samp.filter(s=>!s.gate),
+    bars=new THREE.InstancedMesh(U1,mat,ok.length),rails=new THREE.InstancedMesh(U1,mat,ok.length*2),o=new THREE.Object3D();
   ok.forEach((s,i)=>{o.position.set(s.x,1.2,s.z);o.rotation.set(0,s.a,0);o.scale.set(.05,2.4,.05);o.updateMatrix();bars.setMatrixAt(i,o.matrix);
     [[.5,0],[1.5,1]].forEach(([y,q])=>{o.position.set(s.x,y,s.z);o.scale.set(STEP*1.02,.05,.05);o.updateMatrix();rails.setMatrixAt(i*2+q,o.matrix)});
-    o.position.set(s.x,2.42,s.z);o.scale.set(STEP*1.02,.09,.09);o.updateMatrix();top.setMatrixAt(i,o.matrix)});
-  [bars,rails,top].forEach(m=>{m.castShadow=false;scene.add(m)});
-  const ring=ringMesh(D.tiers[0].d0+.5,0,.02,.015,new THREE.MeshLambertMaterial({color:0x4A4F57}));scene.add(ring);
+    });
+  [bars,rails].forEach(m=>{m.castShadow=false;scene.add(m)});
 }
 const tunnelG=new THREE.Group();
 {const z0=HH+TUN_D0,len=6.2,mk2=c=>new THREE.MeshLambertMaterial({color:c}),dark=mk2(0x1B1E24),wall=mk2(0x3A3F49),red=mk2(0xC8102E),white=mk2(0xF2F2F2),lit=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.2});busLights.push(lit);

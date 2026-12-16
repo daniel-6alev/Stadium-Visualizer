@@ -212,7 +212,8 @@ const pitch=new THREE.Mesh(new THREE.PlaneGeometry(D.pitch[0],D.pitch[1]),new TH
 pitch.rotation.x=-Math.PI/2;pitch.position.y=.02;pitch.receiveShadow=true;scene.add(pitch);
 // advertising boards and dugouts
 const bm=new THREE.MeshLambertMaterial({color:new THREE.Color(D.accent),emissive:new THREE.Color(D.accent),emissiveIntensity:.35});
-[[HW*2+2.4,.25,0,-(HH+1.2)],[HW*2+2.4,.25,0,HH+1.2],[.25,HH*2+2.4,-(HW+1.2),0],[.25,HH*2+2.4,HW+1.2,0]].forEach(([w,d,x,z])=>{
+// end boards sit 3 m behind the goal line, clear of the goal nets
+[[HW*2+6,.25,0,-(HH+1.2)],[HW*2+6,.25,0,HH+1.2],[.25,HH*2+2.4,-(HW+3),0],[.25,HH*2+2.4,HW+3,0]].forEach(([w,d,x,z])=>{
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,.9,d),bm);m.position.set(x,.45,z);scene.add(m)});
 [-12,12].forEach(x=>{const z=HH+3.8,L=c=>new THREE.MeshLambertMaterial({color:c}),G=c=>new THREE.MeshLambertMaterial({color:0xBFD6E6,transparent:true,opacity:c});
   const add=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=true;scene.add(b)};
@@ -471,7 +472,9 @@ function buildPark(){
   if(!PARKP.length)return;
   const pm=new THREE.MeshLambertMaterial({color:0xB8B2A4}),o2=new THREE.Object3D(),R=D.roof.d1+HW*.5;
   const bn=[],lm=[];
-  PARKP.forEach((a,k)=>{const L=190,m=new THREE.Mesh(new THREE.PlaneGeometry(L,5),pm);m.rotation.x=-Math.PI/2;m.rotation.z=-a;m.position.set(Math.cos(a)*(R+L/2-10),.03,Math.sin(a)*(R+L/2-10));m.receiveShadow=true;scene.add(m);
+  PARKP.forEach((a,k)=>{// path starts at the outer facade, so it never pokes through the stands onto the pitch
+    const fd=Math.max(maxD+3.4,D.roof.d1),r0=1/Math.pow(Math.pow(Math.abs(Math.cos(a))/(HW+fd),4)+Math.pow(Math.abs(Math.sin(a))/(HH+fd),4),.25)-1,r1=R+180,L=r1-r0;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(L,5),pm);m.rotation.x=-Math.PI/2;m.rotation.z=-a;m.position.set(Math.cos(a)*(r0+L/2),.03,Math.sin(a)*(r0+L/2));m.receiveShadow=true;scene.add(m);
     for(let r=R+14;r<R+170;r+=22){const side=((r/22)|0)%2?1:-1,px=Math.cos(a)*r-Math.sin(a)*side*3.4,pz=Math.sin(a)*r+Math.cos(a)*side*3.4;lm.push([px,pz])}
     for(let r=R+30;r<R+170;r+=38){const side=((r/38)|0)%2?-1:1,px=Math.cos(a)*r-Math.sin(a)*side*3.2,pz=Math.sin(a)*r+Math.cos(a)*side*3.2;bn.push([px,pz,a+(side>0?Math.PI/2:-Math.PI/2)])}});
   const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.1,4.2,6),new THREE.MeshLambertMaterial({color:0x2F353C}),lm.length),
@@ -677,13 +680,44 @@ if(D.suites){const sm=new THREE.MeshLambertMaterial({color:0xFFD9A0,emissive:0xF
 const gm=new THREE.MeshLambertMaterial({color:0xffffff});
 [-1,1].forEach(s=>{[-3.7,3.7].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.4),gm);p.position.set(s*HW,1.2,z);scene.add(p)});
   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,7.4),gm);bar.rotation.x=Math.PI/2;bar.position.set(s*HW,2.4,0);scene.add(bar)});
-{const nc=document.createElement('canvas');nc.width=nc.height=32;{const x=nc.getContext('2d');x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.strokeRect(0,0,32,32)}
- const nt=new THREE.CanvasTexture(nc);nt.wrapS=nt.wrapT=THREE.RepeatWrapping;
- const nm=(u,v)=>{const t2=nt.clone();t2.repeat.set(u,v);t2.needsUpdate=true;return new THREE.MeshBasicMaterial({map:t2,transparent:true,side:THREE.DoubleSide,depthWrite:false})};
- [-1,1].forEach(s=>{const dep=2.2,W2=7.4,H2=2.44,x0=s*(HW+dep/2);
-   const back=new THREE.Mesh(new THREE.PlaneGeometry(W2,H2),nm(W2/.12,H2/.12)),top=new THREE.Mesh(new THREE.PlaneGeometry(dep,W2),nm(dep/.12,W2/.12)),sA=new THREE.Mesh(new THREE.PlaneGeometry(dep,H2),nm(dep/.12,H2/.12)),sB=new THREE.Mesh(new THREE.PlaneGeometry(dep,H2),nm(dep/.12,H2/.12));
-   back.rotation.y=Math.PI/2;back.position.set(s*(HW+dep),H2/2,0);top.rotation.x=-Math.PI/2;top.position.set(x0,H2,0);
-   sA.position.set(x0,H2/2,W2/2);sB.position.set(x0,H2/2,-W2/2);scene.add(back,top,sA,sB)})}
+// goal nets: real mesh (line grid) on the classic box profile, with back stanchions
+{const W=7.4,H=2.44,D0=.1,DR=1.0,DB=2.0,CELL=.13,
+  bz=t=>[(1-t)*(1-t)*DR+2*(1-t)*t*1.95+t*t*DB,(1-t)*(1-t)*H+2*(1-t)*t*1.9],          // back profile: roof edge -> ground, bowed outward
+  prof=[];for(let i=0;i<=200;i++)prof.push(bz(i/200));
+  const backD=y=>{for(let i=1;i<prof.length;i++)if(prof[i][1]<=y){const a=prof[i-1],b=prof[i],f=(a[1]-y)/(a[1]-b[1]||1);return a[0]+(b[0]-a[0])*f}return DB},
+    topY=d=>{if(d<=DR)return H;for(let i=1;i<prof.length;i++)if(prof[i][0]>=d){const a=prof[i-1],b=prof[i],f=(d-a[0])/(b[0]-a[0]||1);return a[1]+(b[1]-a[1])*f}return 0},
+    arc=[0];for(let i=1;i<prof.length;i++)arc.push(arc[i-1]+Math.hypot(prof[i][0]-prof[i-1][0],prof[i][1]-prof[i-1][1]));
+  const L=arc[arc.length-1],atArc=s=>{let i=1;while(i<arc.length-1&&arc[i]<s)i++;const f=(s-arc[i-1])/(arc[i]-arc[i-1]||1);return[prof[i-1][0]+(prof[i][0]-prof[i-1][0])*f,prof[i-1][1]+(prof[i][1]-prof[i-1][1])*f]};
+  const nM=new THREE.LineBasicMaterial({color:0xEDEDED,transparent:true,opacity:.5,depthWrite:false});
+  nM.onBeforeCompile=sh=>{const FU=window.FU;if(!FU)return;sh.uniforms.uT=FU.t;sh.uniforms.uW=FU.wind;sh.uniforms.uHW={value:HW};
+    sh.vertexShader='uniform float uT,uW,uHW;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+      `vec3 transformed=position;float dd=abs(position.x)-uHW;float w=clamp(dd-.15,0.,1.)*clamp(position.y/.6,0.,1.)*clamp((3.7-abs(position.z))/.8,0.,1.);
+       transformed.x+=sign(position.x)*w*(.012+.035*uW)*(sin(position.z*1.9-uT*(1.8+uW*1.6))+.5*sin(position.y*3.3+position.z*.7-uT*2.9));`)};
+  nM.customProgramCacheKey=()=>'goalnet';
+  const tubeM=new THREE.MeshLambertMaterial({color:0xC9CED3});
+  [-1,1].forEach(s=>{const v=[],X=d=>s*(HW+d);
+    const seg=(a,b)=>v.push(a[0],a[1],a[2],b[0],b[1],b[2]);
+    const grid=(nu,nv,P)=>{for(let j=0;j<=nv;j++)for(let i=0;i<nu;i++)seg(P(i/nu,j/nv),P((i+1)/nu,j/nv));
+      for(let i=0;i<=nu;i++)for(let j=0;j<nv;j++)seg(P(i/nu,j/nv),P(i/nu,(j+1)/nv))};
+    const nz=Math.round(W/CELL),sag=(u,w)=>Math.sin(Math.PI*u)*Math.sin(Math.PI*w);
+    // roof: crossbar -> top of back frame, sagging in the middle
+    grid(nz,Math.round((DR-D0)/CELL),(u,w)=>{const d=D0+(DR-D0)*w;return[X(d),H-.07*sag(u,w),(u-.5)*W]});
+    // back: follows the bowed profile, bellies out a little
+    grid(nz,Math.round(L/CELL),(u,w)=>{const p=atArc(L*w),k=.09*sag(u,w);return[X(p[0]+k*.8),p[1]-k*.35,(u-.5)*W]});
+    // sides: square mesh clipped to the profile, slight inward sag
+    [-1,1].forEach(zs=>{const zz=(d,y)=>zs*(W/2-.04*Math.sin(Math.PI*Math.min(1,(d-D0)/(DB-D0)))*Math.sin(Math.PI*Math.min(1,y/H)));
+      const ny=Math.round(H/CELL);for(let j=0;j<=ny;j++){const y=H*j/ny,d1=backD(y),n=Math.max(1,Math.round((d1-D0)/CELL));
+        for(let i=0;i<n;i++){const a=D0+(d1-D0)*i/n,b=D0+(d1-D0)*(i+1)/n;seg([X(a),y,zz(a,y)],[X(b),y,zz(b,y)])}}
+      const nd=Math.round((DB-D0)/CELL);for(let i=0;i<=nd;i++){const d=D0+(DB-D0)*i/nd,t1=topY(d),n=Math.max(1,Math.round(t1/CELL));
+        for(let j=0;j<n;j++){const a=t1*j/n,b=t1*(j+1)/n;seg([X(d),a,zz(d,a)],[X(d),b,zz(d,b)])}}});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+    const net=new THREE.LineSegments(g,nM);net.renderOrder=2;scene.add(net);
+    // back stanchions: bent tube from the crossbar end back along the roof and down the profile, plus a ground bar
+    [-1,1].forEach(zs=>{const z=zs*W/2,cp=new THREE.CurvePath();
+      cp.add(new THREE.LineCurve3(new THREE.Vector3(X(.05),H,z),new THREE.Vector3(X(DR),H,z)));
+      cp.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(X(DR),H,z),new THREE.Vector3(X(1.95),1.9,z),new THREE.Vector3(X(DB),0,z)));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(cp,40,.04,6,false),tubeM))});
+    const gb=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,W,6),tubeM);gb.rotation.x=Math.PI/2;gb.position.set(X(DB),.04,0);scene.add(gb)})}
 
 // ---- perimeter fence in front of the stands (with a gate for the tunnel) and the players' tunnel ----
 const TUN_W=2.5,TUN_D0=D.tiers[0].d0-2.8;

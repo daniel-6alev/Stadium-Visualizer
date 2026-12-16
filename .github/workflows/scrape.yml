@@ -1,0 +1,46 @@
+name: Scrape seat data (mock site)
+
+on:
+  schedule:
+    - cron: "0 */5 * * *"   # every 5 hours (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape-seats
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Parser tests
+        run: python -m unittest discover -s scraper/tests -v
+
+      - name: Start mock ticket site
+        run: |
+          python mock-ticket-site/server.py --port 8790 > mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8790/ > /dev/null && exit 0; sleep 1; done
+          cat mock.log; exit 1
+
+      - name: Scrape into api/v1
+        run: python scraper/scrape.py --base http://127.0.0.1:8790/ --out api/v1 --delay 0.5
+
+      - name: Commit changed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A api
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update mock seat data $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*5)); done
+          exit 1

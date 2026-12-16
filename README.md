@@ -1,0 +1,67 @@
+# Stadium Visualizer: 3D seat picker for the Balgarska Armiya stadium
+
+Live page: https://daniel-6alev.github.io/Stadium-Visualizer/
+
+This is an unofficial fan and learning project. It sells no tickets and takes no payment. All seat availability is **mock data**.
+
+## What's in the repo
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app in one file: 3D stadium (three.js), seat picker, game timetable, and seat-data loader |
+| `data/games.json` | CSKA Sofia games for the 2026-27 season: past results and upcoming fixtures. The page also has a copy built in, so it works from `file://` |
+| `mock-ticket-site/` | A small **mock** ticket site (Python standard library only) that serves seat maps as HTML |
+| `mock-ticket-site/layout.json` | The seat layout of the 3D model: sections, rows and seats per row. The mock site uses the same IDs as `index.html` |
+| `scraper/scrape.py` | Crawls the site's index and event pages, reads every seat's status, and writes the static API |
+| `scraper/tests/` | Parser unit tests that run against saved HTML fixtures |
+| `api/v1/events/` | The generated "REST API" (static JSON served by GitHub Pages) |
+| `.github/workflows/scrape.yml` | Every 5 hours: start the mock site, run the tests, scrape, and commit any changed `api/` files |
+
+## How it fits together
+
+```
+mock-ticket-site (HTML seat maps)
+        │  scraper/scrape.py  (every 5 h, GitHub Actions)
+        ▼
+api/v1/events/index.json                 list of events, seat counts, fetchedAt
+api/v1/events/<event-id>/taken.json      {"event","fetchedAt","source","reserved":[...],"held":[...]}
+        │  fetch() from the page (same origin on GitHub Pages)
+        ▼
+index.html  → match selector, "Seat data: mock · updated …", taken seats greyed out
+```
+
+Seat keys are `"<section>|<row>|<seat>"`, for example `"А-4|1|12"`, with Cyrillic section letters, the same keys `index.html` uses. Row 1 is nearest the pitch.
+
+The mock site's statuses are deterministic for each event and 5-hour time window. More seats sell as kickoff gets closer, so each scrape shows a change.
+
+If `api/v1` is missing (for example when the page is opened from a downloaded file), the page falls back to its built-in demo data. Adding `?api=http://host:port` still connects the page to a live seat server with holds (the earlier Node API). Adding `?event=<id>` preselects a match.
+
+## Run it locally
+
+Requires Python 3.9 or newer. Nothing needs installing.
+
+```powershell
+python mock-ticket-site/server.py --port 8790
+```
+
+In a second terminal:
+
+```powershell
+python -m unittest discover -s scraper/tests -v
+```
+
+```powershell
+python scraper/scrape.py --base http://127.0.0.1:8790/
+```
+
+```powershell
+python -m http.server 8000
+```
+
+Then open http://localhost:8000/. To test how availability changes nearer to kickoff, set `MOCK_NOW` before starting the mock site, for example `$env:MOCK_NOW="2027-02-19T12:00:00Z"`.
+
+## Pointing the scraper at a real source
+
+The base URL is configurable: pass `--base https://example.org/` or set `SCRAPER_BASE_URL`. A real site needs a matching parser: `parse_index` and `parse_event` in `scrape.py` are the only site-specific parts.
+
+**Only do this with the site operator's written permission.** Most ticket platforms forbid automated access in their terms. tickets.cska.bg, for example, explicitly forbids bots, scrapers and crawlers without CSKA's prior written consent. It also uses bot protection, which must not be bypassed. If you get permission, ask the operator for an official feed or API, or for your scraper to be allowlisted. Keep the polite defaults: an identifying User-Agent, a delay between requests, retries with backoff, and a schedule no more often than every few hours.

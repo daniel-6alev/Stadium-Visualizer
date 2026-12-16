@@ -91,6 +91,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <div class="top"><h1 id="ttl"></h1><button id="lang" class="ghost sm" type="button"></button></div>
     <p class="muted" id="subt"></p>
     <p class="muted" id="evt"></p>
+    <div id="feedbox" hidden><label for="evsel" class="small muted" id="evpickl"></label><select id="evsel"></select><p class="small muted" id="feedst"></p></div>
     <p class="note" data-i="demoNote"></p>
     <section id="finder">
       <h2 data-i="findSeats"></h2>
@@ -259,16 +260,25 @@ const PAR=new THREE.Object3D(),_c=new THREE.Object3D(),_m=new THREE.Matrix4(),U1
 function setPart(mesh,i,par,lx,ly,lz,sx,sy,sz,rx=0,rz=0){_c.position.set(lx,ly,lz);_c.scale.set(sx,sy,sz);_c.rotation.set(rx,0,rz);_c.updateMatrix();_m.multiplyMatrices(par.matrix,_c.matrix);mesh.setMatrixAt(i,_m)}
 // ---- seat availability: demo data + optional live API ----
 const prng=sd=>()=>(sd=sd*16807%2147483647)/2147483647;
-const HOLD_MS=600000,LKEY='seat-demo:'+D.eventId;
+const HOLD_MS=600000;
 const hash3=(a,b,c)=>{let h=2166136261>>>0;for(const v of [a,b,c]){h=Math.imul(h^(v|0),16777619);h^=h>>>15;h=Math.imul(h,0x85ebca6b);h^=h>>>13}return (h>>>0)/4294967296};
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const skey=(s,r,q)=>s.id+'|'+r+'|'+q;
 const Seats={
   url:null,overlay:new Set(),mine:new Set(),held:null,
-  baseTaken(s,r,q){return hash3(s.idx*977+13,r,q)<s.fill},
+  // feed: seat statuses from the static API (api/v1/events/<ev>/taken.json, written by the scraper); null = demo data
+  ev:null,feed:null,feedAt:null,
+  _key(){return 'seat-demo:'+(this.ev||D.eventId)},
+  baseTaken(s,r,q){if(this.feed&&!this.url)return this.feed.has(skey(s,r,q));return hash3(s.idx*977+13,r,q)<s.fill},
+  async loadFeed(ev,base){
+    const r=await fetch((base||'api/v1')+'/events/'+encodeURIComponent(ev)+'/taken.json',{cache:'no-cache'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();this.ev=ev;this.feed=new Set([...(j.reserved||[]),...(j.held||[])]);this.feedAt=j.fetchedAt||null;
+    const o=this._ld();this.mine=new Set(o.mine||[]);this.held=null;
+  },
   taken(s,r,q){return this.baseTaken(s,r,q)||this.overlay.has(skey(s,r,q))},
-  _ld(){try{return JSON.parse(LS.get(LKEY)||'{}')||{}}catch(e){return {}}},
-  _sv(o){LS.set(LKEY,JSON.stringify(o))},
+  _ld(){try{return JSON.parse(LS.get(this._key())||'{}')||{}}catch(e){return {}}},
+  _sv(o){LS.set(this._key(),JSON.stringify(o))},
   async load(){
     if(this.url){
       const r=await fetch(this.url+'/api/v1/events/'+encodeURIComponent(D.eventId)+'/taken');
@@ -1245,6 +1255,44 @@ const al=applyLang;applyLang=function(){al.apply(this,arguments);renderGames()};
 renderGames();
 fetch('data/games.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{if(j&&Array.isArray(j.games)){G=j;renderGames()}}).catch(()=>{});
 setInterval(renderGames,600000);
+})();
+</script>
+<script>
+// ---- seat data feed: static JSON in api/v1 written every 5 hours by scraper/ from the MOCK ticket site ----
+(()=>{
+const FT={en:{evPick:'Match',feedSt:'Seat data: mock · updated {0}',feedOff:'Seat data: demo (no feed found)'},
+          bg:{evPick:'Мач',feedSt:'Данни за местата: mock · обновено {0}',feedOff:'Данни за местата: демо (няма фийд)'}};
+const ft=(k,...a)=>{let s=(FT[lang]||FT.en)[k]??FT.en[k];a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s};
+let EV=[],cur=null,busy=false;
+const fmtD=d=>new Date(d+'T12:00:00Z').toLocaleDateString(lang==='bg'?'bg-BG':'en-GB',{timeZone:'Europe/Sofia',day:'numeric',month:'short',year:'numeric'});
+const fmtT=s=>{try{return new Date(s).toLocaleString(lang==='bg'?'bg-BG':'en-GB',{timeZone:'Europe/Sofia',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return s}};
+function label(){
+  const box=$('feedbox');if(!box)return;
+  $('evpickl').textContent=ft('evPick');
+  if(!cur){box.hidden=!EV.length;$('feedst').textContent=ft('feedOff');return}
+  box.hidden=false;
+  $('evsel').innerHTML=EV.map(e=>`<option value="${esc(e.id)}">${esc(fmtD(e.date))} · ${esc(e.home)} – ${esc(e.away)}</option>`).join('');$('evsel').value=cur.id;
+  $('evt').textContent=`${cur.home} – ${cur.away} · ${fmtD(cur.date)} · ${cur.comp||''}`;
+  $('feedst').textContent=ft('feedSt',fmtT(Seats.feedAt||''));
+}
+async function pick(id){
+  if(busy)return;busy=true;
+  try{
+    if(Seats.held)await Seats.release();
+    picks=[];pickSet.clear();
+    await Seats.loadFeed(id);cur=EV.find(e=>e.id===id)||null;
+    await refreshAll();applyLang();
+  }catch(e){Seats.feed=null;Seats.ev=null;cur=null;console.warn('seat feed unavailable:',e.message);await refreshAll();label()}
+  finally{busy=false}
+}
+const al=applyLang;applyLang=function(){al.apply(this,arguments);label()};
+if(new URLSearchParams(location.search).get('api'))return; // ?api= (live seat server) takes over
+fetch('api/v1/events/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(j=>{
+  EV=(j.events||[]).filter(e=>e&&e.id);if(!EV.length)return;
+  $('evsel').onchange=e=>pick(e.target.value);
+  const want=new URLSearchParams(location.search).get('event');
+  return pick(EV.some(e=>e.id===want)?want:EV[0].id);
+}).catch(()=>{label()});
 })();
 </script>
 </body>

@@ -10,6 +10,7 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 |---|---|
 | `index.html` | The whole app in one file: 3D stadium (three.js), seat picker, game timetable, and seat-data loader |
 | `songs/` | Crowd song recordings and `songs.json`, the list the page loads them from (see [Songs](#songs)) |
+| `scripts/build_songs_manifest.py` | Rebuilds `songs/songs.json` from the audio files in `songs/`. The **Update song list** workflow runs it on every push that touches `songs/` |
 | `data/games.json` | CSKA Sofia games for the 2026-27 season: past results and upcoming fixtures. The page also has a copy built in, so it works from `file://` |
 | `mock-ticket-site/` | A small **mock** ticket site (Python standard library only) that serves seat maps as HTML |
 | `mock-ticket-site/layout.json` | The seat layout of the 3D model: sections, rows and seats per row. The mock site uses the same IDs as `index.html` |
@@ -65,22 +66,27 @@ Then open http://localhost:8000/. To test how availability changes nearer to kic
 
 The crowd songs in the Songs dropdown come from the `songs/` folder. The page reads `songs/songs.json` when it starts and downloads a recording only when you press Play.
 
-To add a song:
+To add a song to the live site:
 
-1. Put the audio file (for example `.m4a` or `.mp3`) in `songs/`.
-2. Add an entry to the `songs` list in `songs/songs.json`:
+1. On GitHub, open the `songs/` folder and choose **Add file → Upload files**. Supported: `.m4a` `.mp3` `.ogg` `.oga` `.wav` `.aac` `.flac` `.webm`.
+2. Commit the upload to `main`.
 
-   ```json
-   { "id": "s5", "title": "Song title", "file": "my-song.m4a", "bpm": 96, "pat": "A" }
-   ```
+The **Update song list** workflow (`.github/workflows/songs.yml`) then runs `scripts/build_songs_manifest.py`, which updates `songs/songs.json` and commits it. GitHub Pages publishes the song a minute or two later. To remove a song, delete its file from `songs/` the same way and the list updates itself.
 
-   - `id`: a unique key for the song
-   - `title`: the name shown in the dropdown
-   - `file`: the file name inside `songs/`
-   - `bpm` and `pat` (optional): tempo and chant pattern (`A`, `B` or `C`) for the synthesized chant used if the recording can't be played
-3. Commit and push. GitHub Pages serves the new song with the page.
+New songs are titled from the file name, with `_` and `-` turned into spaces, and the list is sorted by title. To change a title, edit that song's entry in `songs/songs.json`. The script keeps whatever you set there:
 
-Songs appear in the dropdown in the order they are listed. If `songs/songs.json` is missing, only the generic chant is offered. The folder is fetched over HTTP, so songs don't load when `index.html` is opened from `file://`.
+```json
+{ "id": "my-song", "title": "Song title", "file": "my-song.m4a", "bpm": 96, "pat": "A" }
+```
+
+- `id`: a unique key for the song (made from the file name; names in Cyrillic get `song-<hash>`)
+- `title`: the name shown in the dropdown
+- `file`: the file name inside `songs/`
+- `bpm` and `pat` (optional): tempo and chant pattern (`A`, `B` or `C`) for the synthesized chant used if the recording can't be played
+
+To update the list locally, run `python scripts/build_songs_manifest.py`. The tests are in `scripts/tests`: `python -m unittest discover -s scripts/tests -v`.
+
+The page's **Add your own recording** button plays a file only in that browser and doesn't upload it anywhere. If `songs/songs.json` is missing or empty, only the generic chant is offered. The folder is fetched over HTTP, so songs don't load when `index.html` is opened from `file://`.
 
 ## Notification after each scrape
 

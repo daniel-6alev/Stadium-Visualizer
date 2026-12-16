@@ -1,0 +1,54 @@
+name: Update song list
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "songs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: songs-manifest
+  cancel-in-progress: false
+
+jobs:
+  songs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Script tests
+        run: python -m unittest discover -s scripts/tests -v
+
+      - name: Rebuild songs/songs.json
+        run: python scripts/build_songs_manifest.py
+
+      # Pushes made with GITHUB_TOKEN don't start other workflow runs, so this commit can't loop.
+      # GitHub Pages still rebuilds the site from it.
+      - name: Commit changed song list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add songs/songs.json
+          if git diff --cached --quiet; then
+            echo "No changes"
+            echo "## Song list: no changes" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "Update song list"
+          for i in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "## Song list updated ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep $((i*5))
+          done
+          exit 1

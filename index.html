@@ -821,7 +821,7 @@ const mkPath=pts=>{const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+
 const mkRoute=(lane,sx,sz)=>mkPath([[lane,TUN_Z1-.8],[lane,HH-4],[sx*.55+lane*.45,sz+(HH-4-sz)*.45],[sx,sz+3],[sx,sz]]);
 function routeAt(r,s){if(s>=r.len){const b=r.pts[r.pts.length-1];return{x:b[0],z:b[1],a:0,end:true}}let i=1;while(r.cum[i]<s)i++;const f=(s-r.cum[i-1])/(r.cum[i]-r.cum[i-1]),a=r.pts[i-1],b=r.pts[i];return{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,a:Math.atan2(b[0]-a[0],b[1]-a[1]),end:false}}
 // anthem ceremony: line-up along the halfway area facing the main stand, then kick-off positions, then the referee's whistle
-const REFKIT=0x1C1F24,ANTH_Z=HH-10,JOG=4.2,
+const REFKIT=0x1C1F24,ANTH_Z=HH-10,JOG=4.2,AVOID=1.15,
   KO_HOME=[[-49,0],[-33,-20],[-35,-7],[-35,7],[-33,20],[-18,-22],[-20,-8],[-20,8],[-18,22],[-.55,.15],[-1.8,-8]],
   KO_AWAY=KO_HOME.map(([x,z],i)=>i===9?[11,-4]:i===10?[11,4]:[-x,z]),
   KO_REFS=[[5,-12],[-17,-HH-.6],[17,HH+.6]];
@@ -843,7 +843,8 @@ function entrStart(anth){
   if(anth&&!entr.ars)entr.ars=[mkPlayer(REFKIT,0x111214,1),mkPlayer(REFKIT,0x111214,3)];
   const sz=anth?ANTH_Z:LROW,x0=anth?2:1.1,gap=anth?1:1.4;
   entr.walk=players.map((p,idx)=>{const home=idx%2===0,i=idx>>1,lane=home?-.9:.9,sx=(home?-1:1)*(x0+i*gap);return{o:p,r:mkRoute(lane,sx,sz),delay:1.5+i*.8}});
-  if(anth){entr.walk.push({o:entr.ref,r:mkRoute(0,0,sz),delay:0});entr.ars.forEach((o,k)=>entr.walk.push({o,r:mkRoute(k?.35:-.35,k?1:-1,sz),delay:.5+k*.5}))}
+  // the referee leads in the middle with an assistant on each side (in the teams' lanes), well ahead of the two files
+  if(anth){entr.walk.push({o:entr.ref,r:mkRoute(0,0,sz),delay:0});entr.ars.forEach((o,k)=>entr.walk.push({o,r:mkRoute(k?.9:-.9,k?1:-1,sz),delay:.3}))}
   else entr.walk.push({o:entr.ref,r:entr.refRoute,delay:0});
   entr.walk.forEach(w=>{w.o.g.visible=false;still(w.o)});
   ball.visible=false;
@@ -871,16 +872,26 @@ function entrStep(now,dt){
 // the anthem is over (it ended, or Stop was pressed): everybody jogs to the kick-off positions
 function cerKickoff(){const C=entr.cer;if(!C||(C.phase!=='walk'&&C.phase!=='line'))return;
   C.phase='jog';C.t=0;
-  C.jog=entr.walk.map(w=>{const o=w.o,out=(entr.t-w.delay)*SPD>0,x=out?o.x:w.r.pts[0][0],z=out?o.z:w.r.pts[0][1],tg=koPos(o),pts=[[x,z]];
-    if(z>HH-2)pts.push([clamp(x,-1.2,1.2),HH-4]);pts.push(tg.p);return{o,r:mkPath(pts),ry:tg.ry}});
+  // players still inside the tunnel come out one by one in file order (not all at once from the same spot)
+  C.jog=entr.walk.map(w=>{const o=w.o,left=w.delay-entr.t,out=left<0,x=out?o.x:w.r.pts[0][0],z=out?o.z:w.r.pts[0][1],tg=koPos(o),pts=[];
+    if(z>HH-2)pts.push([out?clamp(x,-1.2,1.2):w.r.pts[0][0],HH-4]);pts.push(tg.p);
+    return{o,x,z,pts,k:0,wait:out?0:left*SPD/JOG,done:false,ry:tg.ry}});
   bx=0;bz=0;ball.position.set(0,.24,0);ball.visible=$('players').checked;
   wantFocus.set(0,1,0);wantRad=EXT*1.05;ph=.9;
   cerMsg('cerJog');anthLabel()}
 function cerStep(now,dt){const C=entr.cer;C.t+=dt;
-  if(C.phase==='jog'){let arr=0;
-    C.jog.forEach(j=>{const o=j.o,q=routeAt(j.r,C.t*JOG);o.x=q.x;o.z=q.z;o.g.position.set(q.x,.02,q.z);o.g.rotation.z=0;o.g.visible=isRef(o)||$('players').checked;
-      if(q.end){o.g.rotation.y=j.ry;still(o);arr++}
-      else{o.g.rotation.y=q.a;const sw=Math.sin(now*11+o.ph)*.85;o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw;o.arms[0].rotation.x=-sw;o.arms[1].rotation.x=sw}});
+  if(C.phase==='jog'){let arr=0;const live=C.jog.filter(j=>C.t>=j.wait);
+    // steer to the waypoints, keeping clear of everyone else (they pass each other on the same side instead of running through)
+    live.forEach(j=>{if(j.done)return;const w=j.pts[j.k],dx=w[0]-j.x,dz=w[1]-j.z,L=Math.hypot(dx,dz)||1e-6;
+      let vx=dx/L*JOG,vz=dz/L*JOG,push=0;
+      live.forEach(n=>{if(n===j)return;const ex=j.x-n.x,ez=j.z-n.z,d=Math.hypot(ex,ez);
+        if(d<AVOID&&d>1e-4){const f=JOG*2.6*(AVOID-d)/(AVOID-.55);push+=f;vx+=(ex-ez*.6)/d*f;vz+=(ez+ex*.6)/d*f}});
+      const v=Math.hypot(vx,vz),vm=JOG*1.25;if(v>vm){vx*=vm/v;vz*=vm/v}
+      if(L<=JOG*dt*1.5&&push<JOG*.5){j.x=w[0];j.z=w[1];if(++j.k>=j.pts.length)j.done=true;else j.k=Math.min(j.k,j.pts.length-1)}
+      else{j.x+=vx*dt;j.z+=vz*dt;j.a=Math.atan2(vx,vz)}});
+    C.jog.forEach(j=>{const o=j.o,on=C.t>=j.wait;o.x=j.x;o.z=j.z;o.g.position.set(j.x,.02,j.z);o.g.rotation.z=0;o.g.visible=on&&(isRef(o)||$('players').checked);
+      if(j.done){o.g.rotation.y=j.ry;still(o);arr++}
+      else if(on){o.g.rotation.y=j.a??o.g.rotation.y;const sw=Math.sin(now*11+o.ph)*.85;o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw;o.arms[0].rotation.x=-sw;o.arms[1].rotation.x=sw}});
     if(arr===C.jog.length){C.phase='wait';C.t=0;cerMsg('cerWait')}}
   else if(C.phase==='wait'){if(C.t>2.2){C.phase='whistle';C.t=0;entr.ref.arms[1].rotation.x=Math.PI*.96;whistle();cerMsg('cerGo')}}
   else if(C.phase==='whistle'&&C.t>1.1)cerGo()}

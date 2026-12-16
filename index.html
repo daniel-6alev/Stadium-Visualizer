@@ -437,7 +437,7 @@ const facade=new THREE.Group();scene.add(facade);const fMat=new THREE.MeshLamber
 const hooks=[],crestImg=new Image(),crestTex=new THREE.Texture(crestImg);hooks.push(()=>{crestTex.needsUpdate=true});
 if(D.crestImg){crestImg.onload=()=>hooks.forEach(f=>f());crestImg.src=D.crestImg;
   const tx=crestTex;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(6,6*466/358),new THREE.MeshBasicMaterial({map:tx,transparent:true}));m.position.set(0,6.8,HH+D.roof.d1+.15);facade.add(m)}
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(6,6*466/358),new THREE.MeshBasicMaterial({map:tx,transparent:true}));m.position.set(0,9.8,HH+D.roof.d1+.15);facade.add(m)}
 // seat badges, dugout bucket seats, skylight, roof beams, floodlights, screens
 if(D.crestImg){const bg=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:crestTex,transparent:true,alphaTest:.3}),BDG.length);
   BDG.forEach((q,i)=>{PAR.position.set(q[0],q[1],q[2]);PAR.rotation.y=q[3];PAR.scale.setScalar(1);PAR.updateMatrix();setPart(bg,i,PAR,0,.86,-.155,.16,.21,1)});bowl.add(bg)}

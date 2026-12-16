@@ -127,6 +127,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
       <label class="small muted" for="songvol" data-i="songVol"></label>
       <input type="range" id="songvol" min="0" max="1" step="0.05" value="0.55">
       <p class="small muted msg" id="songst" role="status"></p>
+      <div class="row"><span data-i="anthem"></span></div>
+      <div class="acts"><button id="anthgo" type="button"></button></div>
+      <p class="small muted msg" id="anthst" role="status"></p>
+      <p class="note" data-i="anthemNote"></p>
       <p class="note" data-i="songNote"></p>
     </details>
     <details id="apid"><summary data-i="apiSum"></summary>
@@ -156,7 +160,7 @@ order:'Your order',none:'No tickets yet.',fee:'Service fee (12%)',total:'Total',
 maxSeats:'You can pick up to 8 seats.',holdMsg:'Seats held for {0}. Confirm to reserve (demo, no payment).',holdExpired:'The hold expired. Pick the seats again.',confirmed:'Reserved (demo). These seats now show as taken.',conflict:'Just taken by someone else: {0}. Pick other seats.',apiErr:'API error: {0}',locked:'Release the held seats first.',mineTitle:'Reserved by you',
 viewOpts:'View options',roof:'Show roof',facade:'Show facade',crowd:'Show spectators',sound:'Crowd ambience (synthesized)',byprice:'Color sections by price',players:'Show players',bench:'Show people on the benches',fans:'Show flags, banners and seat badges',cover:'Close the roof over the pitch',
 ch_off:'Choreography: off',ch_auto:'Choreography: auto show',ch_wave:'Wave',ch_star:'Stars',ch_text:'Lettering',ch_crest:'Crest',ch_tifo:'Tifo',ch_pyro:'Flares',
-songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',sg_chant:'Generic chant (no song)',songChantInfo:'Rhythmic crowd chant with clapping and a drum. Not a specific song.',songNone:'No recording added: a generic rhythmic chant plays, not the song itself.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub. Without a recording you hear a generic rhythmic chant.',ent:'Players walk out',skipEnt:'Skip',kick:'Kick off',day:'Day',night:'Night',tunnel:'TUNNEL',bus:'Parking and team bus',
+songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',sg_chant:'Generic chant (no song)',songChantInfo:'Rhythmic crowd chant with clapping and a drum. Not a specific song.',songNone:'No recording added: a generic rhythmic chant plays, not the song itself.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub. Without a recording you hear a generic rhythmic chant.',ent:'Players walk out',anthem:'Anthem',anthemPlay:'Play anthem',anthemStop:'Stop anthem',anthemNote:'Plays the song picked above. The teams and referees walk out and line up facing the main stand; when the song ends (or you press Stop) the players take their kick-off positions and the match starts on the referee\'s whistle.',anthemChant:'No recording picked: a 45-second chant stands in for the anthem.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',skipEnt:'Skip',kick:'Kick off',day:'Day',night:'Night',tunnel:'TUNNEL',bus:'Parking and team bus',
 apiSum:'Seat availability API',apiLocal:'Availability: demo data kept in this browser. Reserved seats survive a reload.',apiRemote:'Availability: live API at {0}.',apiUrl:'API address',apiConnect:'Connect',apiDisc:'Use demo data',apiOk:'Connected.',apiBlocked:'Could not reach the API ({0}). Using demo data. Pages opened inside claude.ai cannot call outside servers; open the downloaded HTML file instead.',
 aboutSum:'What is real and what is estimated',aboutReal:'From public sources',aboutEst:'Estimated by me',aboutSample:'Made-up sample data'},
 bg:{back:'Обратно към общия изглед',hint:'Влачи за въртене, скрол или щипване за мащаб, натисни сектор. Махни покрива и фасадата, за да видиш всички сектори.',hintSeat:'Влачи, за да се огледаш. Намираш се на {0}.',
@@ -169,7 +173,7 @@ order:'Твоята поръчка',none:'Още няма билети.',fee:'Т
 maxSeats:'Можеш да избереш до 8 места.',holdMsg:'Местата са задържани за {0}. Потвърди за резервация (демо, без плащане).',holdExpired:'Задържането изтече. Избери местата отново.',confirmed:'Резервирано (демо). Тези места вече са заети.',conflict:'Току-що заети от друг: {0}. Избери други места.',apiErr:'Грешка в API: {0}',locked:'Първо освободи задържаните места.',mineTitle:'Резервирани от теб',
 viewOpts:'Настройки на изгледа',roof:'Покажи покрива',facade:'Покажи фасадата',crowd:'Покажи зрителите',sound:'Фонов шум на публиката (синтезиран)',byprice:'Оцвети секторите по цена',players:'Покажи играчите',bench:'Покажи хората на скамейките',fans:'Покажи знамена, банери и емблеми на седалките',cover:'Затвори покрива над терена',
 ch_off:'Хореография: изключена',ch_auto:'Хореография: автоматично шоу',ch_wave:'Вълна',ch_star:'Звезди',ch_text:'Надпис',ch_crest:'Емблема',ch_tifo:'Тифо',ch_pyro:'Факли',
-songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',sg_chant:'Общо скандиране (без песен)',songChantInfo:'Ритмично скандиране на публиката с ръкопляскане и барабан. Не е конкретна песен.',songNone:'Няма качен запис: свири общо скандиране в ритъма, не самата песен.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub. Без запис чуваш общо ритмично скандиране.',ent:'Излизане на играчите',skipEnt:'Пропусни',kick:'Започни мача',day:'Ден',night:'Нощ',bus:'Паркинг и автобус',
+songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',sg_chant:'Общо скандиране (без песен)',songChantInfo:'Ритмично скандиране на публиката с ръкопляскане и барабан. Не е конкретна песен.',songNone:'Няма качен запис: свири общо скандиране в ритъма, не самата песен.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub. Без запис чуваш общо ритмично скандиране.',ent:'Излизане на играчите',anthem:'Химн',anthemPlay:'Пусни химна',anthemStop:'Спри химна',anthemNote:'Пуска избраната горе песен. Отборите и съдиите излизат и се нареждат в линия с лице към централната трибуна; когато песента свърши (или натиснеш Спри), играчите заемат позиции за началния удар и мачът започва със сигнала на съдията.',anthemChant:'Няма избран запис: вместо химна звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',skipEnt:'Пропусни',kick:'Започни мача',day:'Ден',night:'Нощ',bus:'Паркинг и автобус',
 apiSum:'API за свободни места',apiLocal:'Наличност: демо данни, пазени в този браузър. Резервираните места се пазят при презареждане.',apiRemote:'Наличност: API на живо на {0}.',apiUrl:'Адрес на API',apiConnect:'Свържи',apiDisc:'Ползвай демо данни',apiOk:'Свързано.',apiBlocked:'API не се достига ({0}). Ползвам демо данни. Страници, отворени в claude.ai, не могат да викат външни сървъри; отвори изтегления HTML файл.',
 aboutSum:'Кое е реално и кое е оценка',aboutReal:'От публични източници',aboutEst:'Оценка от мен',aboutSample:'Примерни данни'}};
 let lang=D.lang||'en';
@@ -813,35 +817,82 @@ const flagStep=now=>{
     if(seat){_fa.copy(seatPos);out:for(const P of FPTS){_fb.copy(P).sub(_fa);const L=_fb.length();_fb.multiplyScalar(1/L);
       for(const c of b.cs){_fv.copy(c).sub(_fa);const tt=_fv.dot(_fb);if(tt>0&&tt<L&&_fv.addScaledVector(_fb,-tt).length()<b.r){tgt=.06;break out}}}}
     b.op+=(tgt-b.op)*.12;if(Math.abs(b.mat.opacity-b.op)>.004)b.mat.opacity=b.op})};
-const mkRoute=(lane,sx,sz)=>{const pts=[[lane,TUN_Z1-.8],[lane,HH-4],[sx*.55+lane*.45,sz+(HH-4-sz)*.45],[sx,sz+3],[sx,sz]],cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}};
+const mkPath=pts=>{const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}};
+const mkRoute=(lane,sx,sz)=>mkPath([[lane,TUN_Z1-.8],[lane,HH-4],[sx*.55+lane*.45,sz+(HH-4-sz)*.45],[sx,sz+3],[sx,sz]]);
 function routeAt(r,s){if(s>=r.len){const b=r.pts[r.pts.length-1];return{x:b[0],z:b[1],a:0,end:true}}let i=1;while(r.cum[i]<s)i++;const f=(s-r.cum[i-1])/(r.cum[i]-r.cum[i-1]),a=r.pts[i-1],b=r.pts[i];return{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,a:Math.atan2(b[0]-a[0],b[1]-a[1]),end:false}}
-function entrStart(){
-  entr.on=true;entr.t=0;entr.done=false;
-  if(!entr.ref){entr.ref=mkPlayer(0xD7E21A,0x161616,2);entr.refRoute=mkRoute(0,0,LROW)}
-  entr.walk=players.map((p,idx)=>{const home=idx%2===0,i=idx>>1,lane=home?-.9:.9,sx=(home?-1:1)*(1.1+i*1.4);return{o:p,r:mkRoute(lane,sx,LROW),delay:1.5+i*.8}});
-  entr.walk.push({o:entr.ref,r:entr.refRoute,delay:0});
-  entr.walk.forEach(w=>{w.o.g.visible=false});
+// anthem ceremony: line-up along the halfway area facing the main stand, then kick-off positions, then the referee's whistle
+const REFKIT=0x1C1F24,ANTH_Z=HH-10,JOG=4.2,
+  KO_HOME=[[-49,0],[-33,-20],[-35,-7],[-35,7],[-33,20],[-18,-22],[-20,-8],[-20,8],[-18,22],[-.55,.15],[-1.8,-8]],
+  KO_AWAY=KO_HOME.map(([x,z],i)=>i===9?[11,-4]:i===10?[11,4]:[-x,z]),
+  KO_REFS=[[5,-12],[-17,-HH-.6],[17,HH+.6]];
+const isRef=o=>o===entr.ref||(entr.ars||[]).includes(o);
+const still=o=>{o.legs[0].rotation.x=o.legs[1].rotation.x=0;o.arms[0].rotation.x=o.arms[1].rotation.x=0;o.g.rotation.z=0};
+function koPos(o){const idx=players.indexOf(o);
+  if(idx<0){const p=KO_REFS[o===entr.ref?0:1+entr.ars.indexOf(o)];return{p,ry:o===entr.ref?Math.atan2(-p[0],-p[1]):p[1]<0?0:Math.PI}}
+  const i=idx>>1,home=idx%2===0;return{p:(home?KO_HOME:KO_AWAY)[i],ry:home?Math.PI/2:-Math.PI/2}}
+const cerMsg=k=>{$('anthst').textContent=k?t(k):''};
+function anthLabel(){const C=entr.cer;$('anthgo').textContent=C&&(C.phase==='walk'||C.phase==='line')?t('anthemStop'):t('anthemPlay')}
+function entrStart(anth){
+  entr.on=true;entr.t=0;entr.done=false;entr.cer=anth?{phase:'walk',t:0}:null;
+  if(!entr.ref){entr.ref=mkPlayer(REFKIT,0x111214,2);entr.refRoute=mkRoute(0,0,LROW)}
+  if(anth&&!entr.ars)entr.ars=[mkPlayer(REFKIT,0x111214,1),mkPlayer(REFKIT,0x111214,3)];
+  const sz=anth?ANTH_Z:LROW,x0=anth?2:1.1,gap=anth?1:1.4;
+  entr.walk=players.map((p,idx)=>{const home=idx%2===0,i=idx>>1,lane=home?-.9:.9,sx=(home?-1:1)*(x0+i*gap);return{o:p,r:mkRoute(lane,sx,sz),delay:1.5+i*.8}});
+  if(anth){entr.walk.push({o:entr.ref,r:mkRoute(0,0,sz),delay:0});entr.ars.forEach((o,k)=>entr.walk.push({o,r:mkRoute(k?.35:-.35,k?1:-1,sz),delay:.5+k*.5}))}
+  else entr.walk.push({o:entr.ref,r:entr.refRoute,delay:0});
+  entr.walk.forEach(w=>{w.o.g.visible=false;still(w.o)});
   ball.visible=false;
-  th=0;ph=.92;wantRad=EXT*1.15;wantFocus.set(0,2,12);mode='orbit';$('back').hidden=true;
+  if(anth){th=0;ph=.88;wantRad=EXT*.62;wantFocus.set(0,1,ANTH_Z-2)}else{th=0;ph=.92;wantRad=EXT*1.15;wantFocus.set(0,2,12)}
+  mode='orbit';$('back').hidden=true;
   entr.prevCho=choSel;const c=$('choreo');c.value='auto';c.dispatchEvent(new Event('change'));
-  entLabel()}
+  if(anth)cerMsg('cerWalk');
+  entLabel();anthLabel()}
 function entrEnd(){
-  entr.on=false;entr.done=false;if(entr.ref)entr.ref.g.visible=false;
-  players.forEach(p=>{p.g.visible=$('players').checked});wantFocus.set(0,2,0);wantRad=EXT*1.7;
-  const c=$('choreo');c.value=entr.prevCho||'off';c.dispatchEvent(new Event('change'));entLabel()}
+  entr.on=false;entr.done=false;entr.cer=null;[entr.ref,...(entr.ars||[])].forEach(o=>{if(o){o.g.visible=false;still(o)}});
+  players.forEach(p=>{p.g.visible=$('players').checked;p.g.rotation.z=0});wantFocus.set(0,2,0);wantRad=EXT*1.7;
+  const c=$('choreo');c.value=entr.prevCho||'off';c.dispatchEvent(new Event('change'));entLabel();anthLabel()}
 function entrStep(now,dt){
-  entr.t+=dt;let arrived=0;
+  entr.t+=dt;const C=entr.cer;
+  if(C&&C.phase!=='walk'&&C.phase!=='line'){cerStep(now,dt);flagStep(now);return}
+  let arrived=0;
   entr.walk.forEach(w=>{const s=(entr.t-w.delay)*SPD,o=w.o;
     if(s<=0){o.g.visible=false;return}
-    o.g.visible=o===entr.ref||$('players').checked;
+    o.g.visible=isRef(o)||$('players').checked;
     const q=routeAt(w.r,s);o.x=q.x;o.z=q.z;o.g.position.set(q.x,.02,q.z);
-    if(q.end){o.g.rotation.y=0;o.legs[0].rotation.x=o.legs[1].rotation.x=0;o.arms[0].rotation.x=o.arms[1].rotation.x=0;arrived++}
+    if(q.end){o.g.rotation.y=0;still(o);if(C)o.g.rotation.z=Math.sin(now*1.2+o.ph)*.018;arrived++}
     else{o.g.rotation.y=q.a;const sw=Math.sin(now*7+o.ph)*.7;o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw;o.arms[0].rotation.x=-sw*.8;o.arms[1].rotation.x=sw*.8}});
-  if(!entr.done&&arrived===entr.walk.length){entr.done=true;entLabel()}
+  if(!entr.done&&arrived===entr.walk.length){entr.done=true;if(C){C.phase='line';cerMsg('cerLine')}entLabel()}
   flagStep(now)}
+// the anthem is over (it ended, or Stop was pressed): everybody jogs to the kick-off positions
+function cerKickoff(){const C=entr.cer;if(!C||(C.phase!=='walk'&&C.phase!=='line'))return;
+  C.phase='jog';C.t=0;
+  C.jog=entr.walk.map(w=>{const o=w.o,out=(entr.t-w.delay)*SPD>0,x=out?o.x:w.r.pts[0][0],z=out?o.z:w.r.pts[0][1],tg=koPos(o),pts=[[x,z]];
+    if(z>HH-2)pts.push([clamp(x,-1.2,1.2),HH-4]);pts.push(tg.p);return{o,r:mkPath(pts),ry:tg.ry}});
+  bx=0;bz=0;ball.position.set(0,.24,0);ball.visible=$('players').checked;
+  wantFocus.set(0,1,0);wantRad=EXT*1.05;ph=.9;
+  cerMsg('cerJog');entLabel();anthLabel()}
+function cerStep(now,dt){const C=entr.cer;C.t+=dt;
+  if(C.phase==='jog'){let arr=0;
+    C.jog.forEach(j=>{const o=j.o,q=routeAt(j.r,C.t*JOG);o.x=q.x;o.z=q.z;o.g.position.set(q.x,.02,q.z);o.g.rotation.z=0;o.g.visible=isRef(o)||$('players').checked;
+      if(q.end){o.g.rotation.y=j.ry;still(o);arr++}
+      else{o.g.rotation.y=q.a;const sw=Math.sin(now*11+o.ph)*.85;o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw;o.arms[0].rotation.x=-sw;o.arms[1].rotation.x=sw}});
+    if(arr===C.jog.length){C.phase='wait';C.t=0;cerMsg('cerWait')}}
+  else if(C.phase==='wait'){if(C.t>2.2){C.phase='whistle';C.t=0;entr.ref.arms[1].rotation.x=Math.PI*.96;whistle();cerMsg('cerGo')}}
+  else if(C.phase==='whistle'&&C.t>1.1)cerGo()}
+function cerGo(){bx=0;bz=0;bt=12;entrEnd();cerMsg('cerGo')}   // play starts exactly as with Kick off: a pass back from the centre spot
+function cerSkip(){const C=entr.cer;
+  if(C.phase==='walk'||C.phase==='line'){AUD.endHook=null;if(AUD.playing)songStop();cerKickoff();C.t=1e4}
+  else if(C.phase==='jog')C.t=1e4;
+  else cerGo()}
+// referee's whistle: a short and a longer pea-whistle trill
+function whistle(){if(!audInit())return;const c=AUD.ctx,t0=c.currentTime+.03,out=c.createGain();out.gain.value=AUD.vol*1.3;out.connect(c.destination);
+  const blast=(t,len)=>{const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();lfo.type='square';lfo.frequency.value=27;lg.gain.value=170;lfo.connect(lg);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.025);g.gain.setValueAtTime(.3,t+len-.06);g.gain.linearRampToValueAtTime(0,t+len);g.connect(out);
+    [2850,3020].forEach(f=>{const o=c.createOscillator();o.frequency.value=f;lg.connect(o.frequency);o.connect(g);o.start(t);o.stop(t+len+.05)});lfo.start(t);lfo.stop(t+len+.05)};
+  blast(t0,.2);blast(t0+.3,.6)}
 function animateAll(now,dt){if(entr.on)entrStep(now,dt);else animateGame(now,dt)}
-function entLabel(){$('entbtn').textContent=!entr.on?t('ent'):entr.done?t('kick'):t('skipEnt')}
-$('entbtn').onclick=()=>{if(!entr.on)entrStart();else if(entr.done)entrEnd();else{entr.t+=60}};
+function entLabel(){$('entbtn').textContent=!entr.on?t('ent'):entr.cer?t('skipEnt'):entr.done?t('kick'):t('skipEnt')}
+$('entbtn').onclick=()=>{if(!entr.on)entrStart();else if(entr.cer)cerSkip();else if(entr.done)entrEnd();else{entr.t+=60}};
 
 // ---- stadium entrance gates with fans walking in (CSKA page only) ----
 let GATES=null,GW=null,_gT=0;
@@ -1079,7 +1130,7 @@ $('cover').onchange=e=>{cover.visible=e.target.checked&&$('roof').checked};
 $('facade').onchange=e=>{facade.visible=e.target.checked};
 // ---- crowd sound: ambient bed, synthesized rhythmic chants, optional user-supplied song recordings ----
 // Song recordings live in songs/ (listed in songs/songs.json) and are fetched on demand.
-const AUDIO={},SONG_TITLES={},LOCAL={};let upN=0;   // LOCAL: recordings added in this browser session only
+const AUDIO={},SONG_TITLES={},LOCAL={},ANTHEMS=new Set();let upN=0;   // LOCAL: recordings added in this browser session only
 const AUD={ctx:null,bus:null,master:null,amb:null,inO:null,inA:null,timer:0,ambTimer:0,src:null,songG:null,files:{},names:{},playing:false,token:0,src_nodes:[],nextT:0,bar:0,vol:.55};
 const SONGS={chant:{bpm:100,pat:'A'},s1:{bpm:104,pat:'A'},s2:{bpm:84,pat:'B'},s3:{bpm:72,pat:'C'},s4:{bpm:92,pat:'B'}};
 // rhythm only: [beat, length in beats, vowel, semitone]. These are generic shouts, not the songs' words or tunes.
@@ -1133,14 +1184,16 @@ let songKey='chant',songPicked=false;
 async function loadSongs(){
   try{const r=await fetch('songs/songs.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();(j.songs||[]).forEach(s=>{if(!s||!s.id||!s.file)return;AUDIO[s.id]='songs/'+encodeURIComponent(s.file);SONG_TITLES[s.id]=s.title||s.id;
+      if(s.anthem===true||/химн|anthem|hymn/i.test((s.title||'')+' '+s.file))ANTHEMS.add(s.id);
       if(s.bpm||s.pat)SONGS[s.id]={bpm:+s.bpm||(SONGS[s.id]||SONGS.chant).bpm,pat:s.pat||(SONGS[s.id]||SONGS.chant).pat}});
-    if(!songPicked){const first=Object.keys(AUDIO)[0];if(first)songKey=first}
+    if(!songPicked){const first=Object.keys(AUDIO).find(k=>ANTHEMS.has(k))||Object.keys(AUDIO)[0];if(first)songKey=first}
   }catch(e){console.warn('songs/songs.json not loaded, using the generic chant only',e)}
   songLabels()}
 function songStop(){
   clearInterval(AUD.timer);AUD.playing=false;
   AUD.token++;if(AUD.src){try{AUD.src.onended=null;AUD.src.stop()}catch(e){}AUD.src=null}(AUD.src_nodes||[]).forEach(l=>{try{l.stop()}catch(e){}});AUD.src_nodes=[];
-  $('songgo').textContent=t('songPlay');}
+  $('songgo').textContent=t('songPlay');
+  clearTimeout(AUD.anthT);const h=AUD.endHook;AUD.endHook=null;if(h)h()}   // the anthem ceremony waits for the song to end (or Stop)
 async function songBuf(k){
   if(AUD.files[k])return AUD.files[k];
   if(AUDIO[k]){const r=await fetch(AUDIO[k]);if(!r.ok)throw new Error('HTTP '+r.status);AUD.files[k]=await AUD.ctx.decodeAudioData(await r.arrayBuffer());return AUD.files[k]}
@@ -1161,6 +1214,18 @@ function songLabels(){
 function songInfo(){const n=AUD.names[songKey];$('songst').textContent=songKey==='chant'?t('songChantInfo'):n?t('songLoaded',n):AUDIO[songKey]?t('songBuilt'):t('songNone')}
 $('songsel').onchange=e=>{songKey=e.target.value;songPicked=true;songInfo();if(AUD.playing)songStart()};
 $('songgo').onclick=()=>{AUD.playing?songStop():songStart()};
+// anthem: play the picked song while the teams walk out and line up; when it ends they go to kick-off positions
+async function anthemStart(){
+  if(!audInit())return;AUD.endHook=null;if(AUD.playing)songStop();
+  if(entr.on)entrEnd();
+  entrStart(true);
+  await songStart();
+  if(!entr.cer||(entr.cer.phase!=='walk'&&entr.cer.phase!=='line'))return;
+  if(!AUD.playing){cerKickoff();return}
+  AUD.endHook=cerKickoff;
+  // only the generic chant (no recording): a 45-second ceremonial version stands in for the anthem
+  if(!AUD.src){$('anthst').textContent=t('cerWalk')+' '+t('anthemChant');AUD.anthT=setTimeout(()=>{if(AUD.endHook===cerKickoff)songStop()},45000)}}
+$('anthgo').onclick=()=>{const C=entr.cer;if(C&&(C.phase==='walk'||C.phase==='line')){if(AUD.playing)songStop();else cerKickoff()}else anthemStart()};
 loadSongs();
 $('songvol').oninput=e=>{AUD.vol=+e.target.value;if(AUD.master)AUD.master.gain.value=AUD.vol;if(AUD.songG)AUD.songG.gain.value=AUD.vol*1.4};
 $('songup').onclick=()=>$('songfile').click();
@@ -1351,7 +1416,7 @@ function applyLang(){
   const sv=$('secsel').value;$('secsel').innerHTML='<option value="">'+t('chooseSection')+'</option>'+secs.map(s=>`<option value="${s.id}">${esc(s.st.name)}, ${s.id}, ${s.sold?t('soldOut'):money(s.pmin)+'–'+money(s.pmax)}</option>`).join('');$('secsel').value=sv;
   $('legend').innerHTML=D.tiers.map(tt=>{const p=Math.min(...secs.filter(s=>s.t===tt).map(s=>s.pmin));return `<span class="chip"><i style="background:#${tt.col.toString(16).padStart(6,'0')}"></i>${esc(tierN(tt))} ${lang==='bg'?'от':'from'} ${money(p)}</span>`}).join('')+`<span class="chip"><i style="background:#6B7280"></i>${t('soldOut')}</span>`;
   const ab=(tx.real?tx:D);$('about').innerHTML=[[t('aboutReal'),ab.real],[t('aboutEst'),ab.est],[t('aboutSample'),ab.sample]].map(([h,l])=>`<p><b>${h}</b></p><ul>${(Array.isArray(l)?l:[l]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('');
-  dnLabel();entLabel();songLabels();$('songgo').textContent=AUD.playing?t('songStop'):t('songPlay');$('busbtn').textContent=t('bus');apiStatus();showSel();showOrder();updateMarkers();
+  dnLabel();entLabel();anthLabel();songLabels();$('songgo').textContent=AUD.playing?t('songStop'):t('songPlay');$('busbtn').textContent=t('bus');apiStatus();showSel();showOrder();updateMarkers();
 }
 $('aq').onchange=e=>{e.target.dataset.v=e.target.value};
 $('lang').onclick=()=>{lang=lang==='bg'?'en':'bg';applyLang()};

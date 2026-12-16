@@ -1,0 +1,25 @@
+{
+  "songs": [
+    {
+      "id": "s4",
+      "title": "Да запеем дружно песента",
+      "file": "da-zapeem-druzhno-pesenta.m4a",
+      "bpm": 92,
+      "pat": "B"
+    },
+    {
+      "id": "s2",
+      "title": "Още от дете",
+      "file": "oshte-ot-dete.m4a",
+      "bpm": 84,
+      "pat": "B"
+    },
+    {
+      "id": "s1",
+      "title": "В село Подуяне",
+      "file": "v-selo-poduyane.m4a",
+      "bpm": 104,
+      "pat": "A"
+    }
+  ]
+}

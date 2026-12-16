@@ -9,6 +9,7 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 | Path | What it is |
 |---|---|
 | `index.html` | The whole app in one file: 3D stadium (three.js), seat picker, game timetable, and seat-data loader |
+| `songs/` | Crowd song recordings and `songs.json`, the list the page loads them from (see [Songs](#songs)) |
 | `data/games.json` | CSKA Sofia games for the 2026-27 season: past results and upcoming fixtures. The page also has a copy built in, so it works from `file://` |
 | `mock-ticket-site/` | A small **mock** ticket site (Python standard library only) that serves seat maps as HTML |
 | `mock-ticket-site/layout.json` | The seat layout of the 3D model: sections, rows and seats per row. The mock site uses the same IDs as `index.html` |
@@ -59,6 +60,27 @@ python -m http.server 8000
 ```
 
 Then open http://localhost:8000/. To test how availability changes nearer to kickoff, set `MOCK_NOW` before starting the mock site, for example `$env:MOCK_NOW="2027-02-19T12:00:00Z"`.
+
+## Songs
+
+The crowd songs in the Songs dropdown come from the `songs/` folder. The page reads `songs/songs.json` when it starts and downloads a recording only when you press Play.
+
+To add a song:
+
+1. Put the audio file (for example `.m4a` or `.mp3`) in `songs/`.
+2. Add an entry to the `songs` list in `songs/songs.json`:
+
+   ```json
+   { "id": "s5", "title": "Song title", "file": "my-song.m4a", "bpm": 96, "pat": "A" }
+   ```
+
+   - `id`: a unique key for the song
+   - `title`: the name shown in the dropdown
+   - `file`: the file name inside `songs/`
+   - `bpm` and `pat` (optional): tempo and chant pattern (`A`, `B` or `C`) for the synthesized chant used if the recording can't be played
+3. Commit and push. GitHub Pages serves the new song with the page.
+
+Songs appear in the dropdown in the order they are listed. If `songs/songs.json` is missing, only the generic chant is offered. The folder is fetched over HTTP, so songs don't load when `index.html` is opened from `file://`.
 
 ## Notification after each scrape
 

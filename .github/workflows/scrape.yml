@@ -16,8 +16,6 @@ jobs:
   scrape:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      GIT_DEFAULT_HASH: sha256   # repo uses SHA-256 object format
     steps:
       - uses: actions/checkout@v7
 

@@ -1357,7 +1357,7 @@ function songStop(){
   clearTimeout(AUD.anthT);const h=AUD.endHook;AUD.endHook=null;if(h)h()}   // the anthem ceremony waits for the song to end (or Stop)
 async function songBuf(k){
   if(AUD.files[k])return AUD.files[k];
-  if(AUDIO[k]){const r=await fetch(AUDIO[k]);if(!r.ok)throw new Error('HTTP '+r.status);AUD.files[k]=await AUD.ctx.decodeAudioData(await r.arrayBuffer());return AUD.files[k]}
+  if(AUDIO[k]){const r=await fetch(AUDIO[k],{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);AUD.files[k]=await AUD.ctx.decodeAudioData(await r.arrayBuffer());return AUD.files[k]}
   return null}
 function crowdify(src){src.connect(AUD.songG)}   // recordings play clean: no reverb, no copies, no effects
 async function songStart(key=songKey){

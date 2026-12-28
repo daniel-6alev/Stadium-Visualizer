@@ -1099,7 +1099,7 @@ function bounds(){const b=SIM.b,S=SIM;if(b.hold||S.phase!=='play')return;const a
   else if(Math.abs(b.z)>HH+BR){S.shot=null;S.st.throws++;setRestart('throw',S.last?1-S.last.tm:0,clamp(b.x,-HW+1,HW-1),sz*(HH+.25),.7)}}
 // set pieces: everyone takes up position, the taker walks to the ball and plays it
 function deadBall(dt){const S=SIM,r=S.rs,b=S.b,d=S.dir[r.tm];r.t+=dt;
-  if(r.t<0){players.forEach(o=>{if(MATCH.msg==='goal'&&S.scorer&&o.tm===S.scorer.tm&&o.i>0){const sc=S.scorer,g=S.dir[o.tm];o===sc?playerMove(o,g*(HW-4),(sc.z<0?-1:1)*(HH-5),6.5,dt):playerMove(o,sc.x-g*(1+o.i*.3),sc.z+((o.i%5)-2)*.9,5,dt)}
+  if(r.t<0){players.forEach(o=>{if(MATCH.msg==='goal'&&S.scorer&&o.tm===S.scorer.tm&&o.i>0){const sc=S.scorer,g=S.dir[o.tm];r.t>-2.6?playerMove(o,o.x+o.vx*.15,o.z+o.vz*.15,2,dt):o===sc?playerMove(o,g*(HW-4),(sc.z<0?-1:1)*(HH-5),6.5,dt):playerMove(o,sc.x-g*(1+o.i*.3),sc.z+((o.i%5)-2)*.9,5,dt)}
       else playerMove(o,o.x+o.vx*.3,o.z+o.vz*.3,2,dt)});return}
   if(!r.placed){r.placed=true;MATCH.msg='';placeBall(r.x,r.z);b.hold=true;b.post=0;
     let t=null,m=1e9;if(r.type==='gk')t=keeperOf(r.tm);else if(r.type==='kick')t=mates(r.tm)[9];else mates(r.tm).forEach(o=>{if(o.i===0)return;const q=hyp(o.x-r.x,o.z-r.z);if(q<m){m=q;t=o}});r.taker=t;

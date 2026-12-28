@@ -1326,12 +1326,21 @@ if(D.ultras){
     const dr=()=>{x.fillStyle=bg;x.fillRect(0,0,256,170);if(fimg.naturalWidth){const W=fimg.naturalWidth;if(mode==='full')x.drawImage(fimg,0,(W-W*2/3)/2,W,W*2/3,0,0,256,170);else{const s=mode==='small'?150:170;x.drawImage(fimg,128-s/2,85-s/2,s,s)}}tx.needsUpdate=true};dr();fh.push(dr);return tx};
   const EM=[emblem('#8B0E1E','full'),emblem('#14141A','small'),emblem('#C8102E','small'),emblem('#8B0E1E','full')];
   const isEnd=s=>s.st===D.stands.e||s.st===D.stands.w,ends=secs.filter(isEnd),sides=secs.filter(s=>!isEnd(s));
-  for(let i=0;i<D.ultras.flags;i++){const pool=rnd()<.65?ends:sides,s=pool[(rnd()*pool.length)|0],t=s.t,rw=t.rows||8,rmax=Math.max(1,Math.min(rw,Math.floor(rw*(D.roof.d0-1.5-t.d0)/(t.d1-t.d0)))),r=Math.max(rmax>1?1:0,(rnd()*rmax)|0);// no flags in the front row: they would swing into the fence
-    const tx=rnd()<.78?EM[(rnd()*EM.length)|0]:FT[(rnd()*FT.length)|0],fw=4.2+rnd()*2.4;
-    const fd=t.d0+(t.d1-t.d0)*(r+.5)/rw,ph2=6+rnd()*2.5;let fa=s.a0+(s.a1-s.a0)*rnd();
-    // keep the pole out of the aisles and vomitories: slide it along the row towards the middle of the section
-    for(let k=0;k<60;k++){const p=wXZ(fa,fd);if(!inAisle(p[0],p[1],fd,.5)&&!inVom(p[0],p[1],r+1,.8))break;fa+=(fa<(s.a0+s.a1)/2?1:-1)*.002}
-    putFlag(tx,fw,fw*.66,ph2,fa,fd,t.y0+t.h*(r+1)/rw)}
+  // one flag per place, and the places are far enough apart round the stands for each flag to stand clear of the next: closer behind the goals, where the
+  // loudest fans are. Neighbours stand in different rows. A place without a free spot for the pole (aisle, vomitory, no seats) stays empty
+  const FSL=[];{const t=D.tiers[0],rw=t.rows||8,rmax=Math.max(1,Math.min(rw,Math.floor(rw*(D.roof.d0-1.5-t.d0)/(t.d1-t.d0)))),at=[],dm=t.d0+(t.d1-t.d0)*rmax/rw/2,N=3600;let L=0,q=wXZ(-Math.PI,dm);
+    for(let i=0;i<N;i++){const a=-Math.PI+TAU*i/N,p=wXZ(a,dm);L+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;at.push([a,L])}
+    const secAt=a=>secs.find(s=>s.t===t&&[a,a+TAU,a-TAU].some(b=>b>s.a0&&b<s.a1)),scr=D.screens?[cA,Math.PI+cA].map(a=>wXZ(a,D.roof.d0-1.9)):[],
+      free=(i,r)=>{const a=at[(i+N)%N][0],s=secAt(a),fd=t.d0+(t.d1-t.d0)*(r+.5)/rw,p=wXZ(a,fd),e=wXZ(at[(i+Math.round(5.8*N/L)+N)%N][0],fd);   // e: where the cloth ends
+        // the name written in the seats stays readable, and so do the big screens
+        if(s&&!isEnd(s)&&Math.min(p[0],e[0])<9.5&&Math.max(p[0],e[0])>-9.5||r>rmax*.4&&scr.some(q=>Math.hypot(q[0]-(p[0]+e[0])/2,q[1]-(p[1]+e[1])/2)<9))return null;return s&&!inAisle(p[0],p[1],fd,.5)&&!inVom(p[0],p[1],r+1,.8)?{a,l:at[(i+N)%N][1],fd,y:t.y0+t.h*(r+1)/rw}:null};
+    // no flags in the front row: they would swing into the fence
+    for(let l=3,i=0,k=0;l<L-6&&FSL.length<D.ultras.flags;k++){while(i<N-1&&at[i][1]<l)i++;const s0=secAt(at[i][0]),r=Math.min(rmax-1,Math.max(1,Math.round((rmax-1)*[.2,.9,.55][k%3]))),m=N/L;let f=null;
+      for(let o=0;o<=1.2&&!f;o+=.15)f=free(Math.round(i+o*m),r)||free(Math.round(i-o*m),r)||(r>rmax*.4?free(Math.round(i+o*m),2):null);
+      if(f)FSL.push(f);l=f?f.l+(isEnd(s0)?9.6:12):l+2.4}}
+  // every turn takes the same share of the page's random numbers, whether or not it places a flag, so everything built later stays as it was
+  for(let i=0;i<D.ultras.flags;i++){rnd();rnd();rnd();const tx=rnd()<.78?EM[(rnd()*EM.length)|0]:FT[(rnd()*FT.length)|0],fw=4.2+rnd()*1.6,ph2=6+rnd()*2.5;rnd();
+    const f=FSL[i];if(f)putFlag(tx,fw,fw*.66,ph2,f.a,f.fd,f.y);else rnd()}
   
   // inscriptions along the front of the end stands
   const strip=(tc,w,d,y0,h,tex)=>{

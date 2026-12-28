@@ -880,7 +880,8 @@ function action(name,tc,dur,keys,mirror){const K=keys.map(([t,p,con])=>({t,p:pos
  action('throw',.35,.7,[[0,{ax:-.08,ay:.3,az:.2,bx:.08,by:.3,bz:.2}],[.2,{hy:.92,pp:-.12,sp:-.3,lz:.16,rz:-.2,ax:-.08,ay:.42,az:-.2,bx:.08,by:.42,bz:-.2,nd:.1}],[.35,{hy:.94,pp:.1,sp:.22,lz:.16,rz:-.22,ax:-.05,ay:.42,az:.32,bx:.05,by:.42,bz:.32}],[.5,{pp:.15,sp:.3,lz:.16,rz:-.18,ax:0,ay:-.05,az:.5,bx:0,by:-.05,bz:.5}],[.7,{}]]);
  action('set',.2,1,[[0,{hy:.84,pp:.22,sp:.2,lx:.24,rx:-.24,ax:.22,ay:-.3,az:.32,bx:-.22,by:-.3,bz:.32,nd:-.3}],[1,{hy:.83,pp:.22,sp:.2,lx:.24,rx:-.24,ax:.22,ay:-.28,az:.34,bx:-.22,by:-.28,bz:.34,nd:-.3}]]);
  action('dive',.3,1.2,[[0,{hy:.8,pp:.1,sp:0,lx:.16,rx:-.16,ax:.12,ay:.1,az:.35,bx:-.12,by:.1,bz:.35}],[.3,{hy:.97,pp:-.06,sp:-.06,lx:.1,ly:.09,lz:-.12,lp:.7,rx:-.02,ry:.34,rz:.1,rp:.5,ax:-.02,ay:.55,az:.1,bx:.02,by:.55,bz:.1},[0,0]],[1.2,{hy:.94,pp:.05,sp:.1,lx:.1,ly:.12,lz:-.1,lp:.6,rx:-.02,ry:.3,rz:.18,rp:.4,ax:-.02,ay:.45,az:.2,bx:.02,by:.45,bz:.2},[0,0]]],'diveL');
- action('getup',1,1,[[0,{hy:.94,pp:.05,sp:.1,ly:.12,ry:.3,lp:.6,rp:.4,rz:.18,ax:.1,ay:.1,az:.35,bx:-.1,by:.1,bz:.35},[0,0]],[.45,{hy:.6,hz:-.1,pp:.5,sp:.35,lz:.14,rz:-.3,rp:.8,ry:.16,ax:.16,ay:-.42,az:.3,bx:-.16,by:-.42,bz:.3},[0,0]],[1,{hy:.9,pp:.15,sp:.15}]]);
+ action('getup',1,1,[[0,{hy:.94,pp:.05,sp:.1,ly:.12,ry:.3,lp:.6,rp:.4,rz:.18,ax:.1,ay:.1,az:.35,bx:-.1,by:.1,bz:.35},[0,0]],[.24,{hy:.6,hz:-.12,pp:.3,sp:.25,lx:.05,ly:.1,lz:.1,lp:.2,rx:.0,ry:.16,rz:.04,rp:.3,ax:.16,ay:-.3,az:.3,bx:-.16,by:-.3,bz:.3},[0,0]],
+   [.5,{hy:.5,hz:-.17,pp:.5,sp:.3,lx:.14,lz:.12,rx:-.14,rz:-.02,rp:.25,ax:.2,ay:-.42,az:.25,bx:-.2,by:-.42,bz:.25},[0,0]],[.7,{hy:.56,hz:-.16,pp:.48,sp:.28,lx:.16,lz:.1,rx:-.16,rz:-.02,ax:.2,ay:-.36,az:.28,bx:-.2,by:-.36,bz:.28},[0,0]],[1,{hy:.93,pp:.1,sp:.1,lx:.13,rx:-.13},[0,0]]]);
  action('joy',.3,1.2,[[0,{hy:.85,pp:.1,ax:.3,ay:.2,az:.1,bx:-.3,by:.2,bz:.1}],[.3,{hy:1.12,pp:-.06,sp:-.1,ly:.25,ry:.3,lp:.6,rp:.6,ax:.22,ay:.52,az:.05,bx:-.22,by:.52,bz:.05,nd:-.25},[0,0]],[.6,{hy:.85,pp:.1,ax:.3,ay:.35,az:.1,bx:-.3,by:.35,bz:.1}],[.9,{hy:1.1,ly:.28,ry:.22,lp:.6,rp:.6,ax:.2,ay:.52,az:.05,bx:-.22,by:.5,bz:.05,nd:-.25},[0,0]],[1.2,{hy:.85,pp:.1,ax:.3,ay:.2,az:.1,bx:-.3,by:.2,bz:.1}]]);
 }
 // ---- skeleton and drawing ----
@@ -1127,8 +1128,13 @@ function brain(dt){const b=SIM.b,S=SIM;if(S.phase==='new'||!S.rng)newMatch(S.see
   if(S.phase==='ht'||S.phase==='ft'){S.pt-=dt;players.forEach(o=>{playerMove(o,o.x*.9,HH-3-(o.i%4),2.2,dt)});
     if(S.pt<=0){if(S.phase==='ht'){S.half=2;S.dir=[-1,1];MATCH.msg='';MATCH.t=HALF;S.scorer=null;setRestart('kick',1,0,0,0)}else newMatch()}return}
   if(S.phase==='dead'){deadBall(dt);return}
+  // getting up from the ground: draw the feet in under the hips, roll over them into a squat, then straighten the knees.
+  // The hips stay where they landed and the feet come to them, so the body never swings up like a plank
+  if(D.t>D.hold&&(D.u!==undefined||D.a>.9)){if(D.u===undefined){D.u=0;D.a0=D.a;D.hz=o.z+o.kz*upHip(0)*Math.sin(D.a)}
+    D.u=Math.min(1,D.u+dt/1.05);D.a=D.a0*(1-sstep((D.u-.2)/.45));o.vx=o.vz=0;o.z=D.hz-o.kz*upHip(D.u)*Math.sin(D.a);o.roll=D.a*o.kz*SIM.dir[o.tm];if(D.u>=1){o.dive=null;o.roll=0}return}
   // look ahead along the ball's path to see who can meet it first
   if(--S.pn<=0){S.pn=5;const q=Object.assign({},b);S.pred.length=0;for(let i=0;i<30;i++){S.pred.push([q.x,q.y,q.z]);for(let k=0;k<6;k++)ballStep(q,TICK)}
+const UPH=[[0,.94],[.24,.6],[.5,.5],[.7,.56],[1,.93]],upHip=u=>{let i=0;while(i<UPH.length-2&&UPH[i+1][0]<u)i++;const a=UPH[i],b=UPH[i+1],f=clamp((u-a[0])/(b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*f};   // hip height above the feet while getting up
     S.ch=[0,1].map(tm=>{let best=null,bt=1e9;for(const o of players){if(o.tm!==tm||o.stun>0)continue;if(o.i===0&&!(Math.abs(b.x+S.dir[tm]*HW)<15&&Math.abs(b.z)<17))continue;
         let t=3;for(let i=0;i<30;i++){const p=S.pred[i];if(p[1]<1.6&&hyp(p[0]-o.x,p[2]-o.z)<.5+i*.1*6.6){t=i*.1;break}}if(t===3)t+=hyp(b.x-o.x,b.z-o.z)*.1;if(o===S.passTo)t-=.35;if(o.i===0)t+=.35;if(t<bt){bt=t;best=o;o.it=t}}return best});headPlan()}
   if(S.own&&(hyp(b.x-S.own.x,b.z-S.own.z)>2.4))S.own=null;
@@ -2045,7 +2051,7 @@ function switchTo(o,f){const A=o.A,h=Math.max(.004,A.dt);samplePose(f,_np);const
   for(let k=0;k<PD;k++){A.off[k]=A.pose[k]-_np[k];A.vel[k]=clamp((A.pose[k]-A.prev[k])/h-(_np2[k]-_np[k])*FPS,-6,6)}A.t=0;A.f=f}
 // which action clip is on, and at what moment of it
 function actNow(o){const S=SIM;if(entr.on||o.tm===undefined)return null;
-  if(o.dive&&o.dive.t>o.dive.hold)return{id:'up',c:ACT.getup,t:clamp(1-o.dive.a/1.48,0,.98)};
+  if(o.dive&&o.dive.t>o.dive.hold)return{id:'up',c:ACT.getup,t:o.dive.u!==undefined?Math.min(.98,o.dive.u):clamp(1-o.dive.a/1.48,.72,.98)};
   if(o.dive){const D=o.dive,c=ACT[o.roll<0||(!o.roll&&o.kz*S.dir[o.tm]<0)?'diveL':'dive'];return{id:D,c,t:Math.min(c.dur-.01,D.t*c.tc/Math.max(.12,D.hold-.6))}}
   const a=o.an;if(a){const c=ACT[a.clip],t=clipTime(a,simNow());if(a.off||t>c.dur-.03)o.an=null;else if(a.T-simNow()<c.tc)return{id:a,c,t}}
   if(MATCH.msg==='goal'&&S.scorer&&o.tm===S.scorer.tm&&o.i>0&&o.A.sp<1.2)return{id:'joy',c:ACT.joy,t:(S.T+o.ph)%1.18};

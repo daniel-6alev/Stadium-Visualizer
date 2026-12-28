@@ -1,12 +1,14 @@
 // Models made with Blender (tools/models): cars, the team bus, trees, bushes, grass and flowers.
 // Drawn instanced, with fewer triangles further away. If a file cannot be loaded, the page keeps its simple shapes.
 window.MOD=(()=>{const T=THREE,M={ready:false,wet:{value:0},snow:{value:0}},A='assets/models/',lots=[];
-const tex=(f,srgb,rep)=>new Promise((ok,no)=>new T.TextureLoader().load(A+f,t=>{if(srgb)t.encoding=T.sRGBEncoding;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,()=>no(new Error(f))));
+// one dropped connection must not cost all the trees: every file is asked for up to three times
+const again=f=>async(...a)=>{for(let i=0;;i++)try{return await f(...a)}catch(e){if(i===2)throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}};
+const tex=again((f,srgb,rep)=>new Promise((ok,no)=>new T.TextureLoader().load(A+f,t=>{if(srgb)t.encoding=T.sRGBEncoding;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,()=>no(new Error(f)))));
 // the file stores small whole numbers; here they become floats in metres
-const glb=f=>new Promise((ok,no)=>new T.GLTFLoader().load(A+f,g=>{const o={};g.scene.traverse(m=>{if(!m.isMesh)return;const s=m.geometry.attributes,q=new T.BufferGeometry(),n=s.position.count,P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=new Uint8Array(n*4),k=m.scale.x;
+const glb=again(f=>new Promise((ok,no)=>new T.GLTFLoader().load(A+f,g=>{const o={};g.scene.traverse(m=>{if(!m.isMesh)return;const s=m.geometry.attributes,q=new T.BufferGeometry(),n=s.position.count,P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=new Uint8Array(n*4),k=m.scale.x;
     for(let i=0;i<n;i++){P[i*3]=s.position.getX(i)/32767*k;P[i*3+1]=s.position.getY(i)/32767*k;P[i*3+2]=s.position.getZ(i)/32767*k;N[i*3]=s.normal.getX(i)/127;N[i*3+1]=s.normal.getY(i)/127;N[i*3+2]=s.normal.getZ(i)/127;U[i*2]=s.uv.getX(i)/65535;U[i*2+1]=1-s.uv.getY(i)/65535;
       C[i*4]=s.color.getX(i);C[i*4+1]=s.color.getY(i);C[i*4+2]=s.color.getZ(i);C[i*4+3]=s.color.getW(i)}
-    q.setAttribute('position',new T.BufferAttribute(P,3));q.setAttribute('normal',new T.BufferAttribute(N,3));q.setAttribute('uv',new T.BufferAttribute(U,2));q.setAttribute('aP',new T.BufferAttribute(C,4,true));q.setIndex(new T.BufferAttribute(Uint32Array.from(m.geometry.index.array),1));q.computeBoundingSphere();o[m.name]=q});ok(o)},undefined,()=>no(new Error(f))));
+    q.setAttribute('position',new T.BufferAttribute(P,3));q.setAttribute('normal',new T.BufferAttribute(N,3));q.setAttribute('uv',new T.BufferAttribute(U,2));q.setAttribute('aP',new T.BufferAttribute(C,4,true));q.setIndex(new T.BufferAttribute(Uint32Array.from(m.geometry.index.array),1));q.computeBoundingSphere();o[m.name]=q});ok(o)},undefined,()=>no(new Error(f)))));
 
 // ---- many copies of one model ----
 // lv: [[geometry, material], ...] for each level of detail; at: distances where the next level starts

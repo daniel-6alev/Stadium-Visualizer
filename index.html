@@ -212,7 +212,8 @@ const sun=new THREE.DirectionalLight(0xfff4e0,.95);scene.add(sun);
 const HW=D.pitch[0]/2,HH=D.pitch[1]/2,maxD=Math.max(...D.tiers.map(t=>t.d1));
 const EXT=Math.max(HW,HH)+Math.max(maxD,D.roof.d1)+8;
 // players' tunnel: a passage cut into the south stand, from the front row (TUN_Z0) 6 m back under the seats (TUN_Z1)
-const TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=3.4,TUN_Z0=HH+D.tiers[0].d0,TUN_Z1=TUN_Z0+6;
+// TUN_F: the front end of the canopy and its walkway, 2.2 m behind the touchline
+const TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=3.4,TUN_Z0=HH+D.tiers[0].d0,TUN_Z1=TUN_Z0+6,TUN_F=HH+2.2;
 const inTun=(x,y,z)=>Math.abs(x)<TUN_X+.3&&z>TUN_Z0-1&&z<TUN_Z1+.3&&y<TUN_H;
 // clip the stand out of the tunnel's box (planes intersect: only the inside of the box is cut)
 const TUNCLIP=[new THREE.Plane(new THREE.Vector3(1,0,0),-TUN_X),new THREE.Plane(new THREE.Vector3(-1,0,0),-TUN_X),
@@ -1278,16 +1279,16 @@ const tunnelG=new THREE.Group();
   // portal: red frame around the mouth and a fascia with the sign and crest
   [-1,1].forEach(s=>add(.5,TUN_H+.2,.35,s*(TUN_X-.05),(TUN_H+.2)/2,z0-.12,red));
   add(TUN_X*2+.3,1.3,.35,0,TUN_H+.2,z0-.12,red);
-  // telescopic canopy: three nested half-tubes with ribs, reaching out towards the touchline
-  const segs=[[TUN_X+.05,z0-1.6,1.7],[TUN_X-.08,z0-3.0,1.6],[TUN_X-.21,z0-4.3,1.5]];
+  // telescopic canopy: three nested half-tubes with ribs, reaching out towards the touchline but ending at TUN_F
+  const cL=z0-TUN_F-.03,sL=cL*.42,segs=[[TUN_X+.05,z0-sL/2,sL],[TUN_X-.08,z0-cL/2,sL],[TUN_X-.21,z0-cL+sL/2,sL]];
   const shell=new THREE.MeshLambertMaterial({color:0xF4F5F6,side:THREE.DoubleSide}),rib=red,wheel=mk2(0x1B1E24);
   segs.forEach(([r,zc,L],k)=>{
     const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,28,1,true,-Math.PI/2,Math.PI),shell);g.rotation.x=-Math.PI/2;g.position.set(0,.45,zc);g.castShadow=true;g.receiveShadow=true;tunnelG.add(g);
     [-1,1].forEach(s=>{add(.08,.45,L,s*r,.225,zc,shell);add(.18,.18,.18,s*r,.09,zc-L/2+.25,wheel);add(.18,.18,.18,s*r,.09,zc+L/2-.25,wheel)});
-    [zc-L/2+.04,zc,zc+L/2-.04].forEach((zz,j)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(r+.03,j===1?.035:.06,6,28,Math.PI),rib);t.position.set(0,.45,zz);tunnelG.add(t)});
-    const band=new THREE.Mesh(new THREE.CylinderGeometry(r+.01,r+.01,.35,28,1,true,-Math.PI/2,Math.PI),red);band.rotation.x=-Math.PI/2;band.position.set(0,.45,zc-L/2+.3);tunnelG.add(band)});
+    [zc-L/2+.06,zc+L/2-.06].forEach(zz=>{const t=new THREE.Mesh(new THREE.TorusGeometry(r+.03,.05,6,28,Math.PI),rib);t.position.set(0,.45,zz);tunnelG.add(t)});
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(r+.01,r+.01,.24,28,1,true,-Math.PI/2,Math.PI),red);band.rotation.x=-Math.PI/2;band.position.set(0,.45,zc-L/2+.22);tunnelG.add(band)});
   // rubber walkway from the canopy's end into the tunnel
-  {const q=new THREE.Mesh(new THREE.PlaneGeometry(TUN_W*2-.4,z0-(z0-5.05)),rub);q.rotation.x=-Math.PI/2;q.position.set(0,.03,z0-5.05/2);q.receiveShadow=true;tunnelG.add(q)}
+  {const q=new THREE.Mesh(new THREE.PlaneGeometry(TUN_W*2-.4,z0-TUN_F),rub);q.rotation.x=-Math.PI/2;q.position.set(0,.03,(z0+TUN_F)/2);q.receiveShadow=true;tunnelG.add(q)}
   const stc2=document.createElement('canvas');stc2.width=512;stc2.height=104;{const x=stc2.getContext('2d');x.fillStyle='#C8102E';x.fillRect(0,0,512,104);x.fillStyle='#fff';x.font='bold 64px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(D.tunnelText||'TUNNEL',256,56,480)}
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.94),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stc2)}));sg.position.set(0,TUN_H+.2,z0-.31);sg.rotation.y=Math.PI;tunnelG.add(sg);
   if(D.crestImg){const cr=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4*466/358),new THREE.MeshBasicMaterial({map:crestTex,transparent:true}));cr.position.set(0,TUN_H+1.85,z0-.31);cr.rotation.y=Math.PI;tunnelG.add(cr)}
@@ -1856,7 +1857,7 @@ function grassMat(i){const U={uGC:{value:new THREE.Vector2()},uGS:{value:new THR
         float keep=1.;
       #endif
       vec2 aq=abs(gp)/vec2(${f3(HW+D.tiers[0].d0-.35)},${f3(HH+D.tiers[0].d0-.35)});
-      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),2.7)*step(${f3(HH-.5)},gp.y));   // not under the stands or on the tunnel walkway
+      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),2.9)*step(${f3(TUN_F-.05)},gp.y));   // not under the stands or on the tunnel walkway
       float hgt=length(instanceMatrix[1].xyz)*keep,f=position.y;
       vec3 lp=mat3(instanceMatrix)*vec3(position.x,0.,position.z);
       lp.xz*=max(1.,min(px/.012,3.));                                   // far blades get wider so they do not break up into sparkle

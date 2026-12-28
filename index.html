@@ -13,6 +13,7 @@
 <script src="assets/vendor/GLTFLoader.js"></script>
 <script src="js/models.js?v=6"></script>
 <script src="js/weather.js?v=3"></script>
+<script src="js/fountain.js?v=1"></script>
 <script src="js/perf.js?v=2"></script>
 <style>
 :root{--bg:#EEF1F5;--panel:#FFFFFF;--ink:#16202E;--muted:#5B6678;--line:#D6DCE5;--accent:#E8A100;--accent-ink:#16202E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -687,7 +688,7 @@ const ACC=D.env.type!=='forest'?null:(()=>{const z0=HH+D.roof.d1,ZR=z0+89,ZB=z0+
   const inBay=(x,z,m)=>z>=BZ-m&&z<=BY+m&&x>14-m+(BY-z)*2&&x<51+m-(BY-z)*2;
   // on(x,z,m,skip): is the point on the asphalt, grown by m metres
   const on=(x,z,m=0,skip='')=>(skip!=='car'&&near(car,x,z)<=m&&z>=LZ-.01)||(skip!=='bus'&&near(bus,x,z)<=m)||(skip!=='bay'&&inBay(x,z,m));
-  // the square in front of the main gates: a round place with a flower bed on the axis of the stadium, and trees around it
+  // the square in front of the main gates: a round place with a fountain on the axis of the stadium, and trees around it
   const RP={x:0,z:z0+36,r:8,w:3},trees=[[-7,26],[7,26],[-7,46],[7,46],[-12.5,31],[-12.5,41],[-17.5,27],[-17.5,36],[-17.5,45],[10.8,31.5],[10.8,40.5]].map(([x,z])=>[x,z0+z,.8]);
   for(let i=0;i<8;i++)trees.push([-15,z0+88+i*13,1]);[z0+129,z0+152,z0+165,z0+178].forEach(z=>trees.push([15,z,1]));
   return{z0,ZR,ZB,LX,LZ,H,HM,HB,RC,RM,RU,UX,BX,ZE,ZC,K,car,bus,BY,BZ,bay,on,near,RP,trees,park:[36.5,(BY+BZ)/2]}})();
@@ -720,10 +721,8 @@ function buildAccess(){if(!ACC)return;const A=ACC,rm=(c,o)=>LIT.std(c,.8,0,o),as
   // the round place on the axis of the stadium, joined to the forecourt and to the footway
   const Q=A.RP,f0=Math.asin(Q.w/Q.r),rp=[[-Q.w,A.z0+22],[Q.w,A.z0+22]];for(let i=0;i<=24;i++){const f=f0+(Math.PI-2*f0)*i/24;rp.push([Q.r*Math.sin(f),Q.z-Q.r*Math.cos(f)])}rp.push([Q.w,yF],[-Q.w,yF]);for(let i=24;i>=0;i--){const f=f0+(Math.PI-2*f0)*i/24;rp.push([-Q.r*Math.sin(f),Q.z-Q.r*Math.cos(f)])}
   flatPoly(rp,pave,.05);A.paved=[wp,ep,rp];
-  // flower bed: a stone rim, white flowers and the red star
-  {const at=(g,m,y)=>{const b=new THREE.Mesh(g,m);b.position.set(Q.x,y,Q.z);b.castShadow=b.receiveShadow=true;scene.add(b);return b},disc=(r,y,m)=>at(new THREE.CircleGeometry(r,40).rotateX(-Math.PI/2),m,y),bed=c=>LIT.surf('leaves',c,.85,1.4);
-   at(new THREE.LatheGeometry([[3.5,0],[3.5,.46],[3.44,.5],[3.16,.5],[3.1,.46],[3.1,.3]].map(p=>new THREE.Vector2(...p)),40),rm(0xC9C3B6,{side:THREE.DoubleSide}),0);disc(3.12,.36,bed(0x3E6B2E));disc(2.85,.4,bed(0xE9E6DC));
-   const st=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?1.02:2.62,a=Math.PI/2+i*Math.PI/5;st[i?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a))}at(new THREE.ExtrudeGeometry(st,{depth:.12,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:1}).rotateX(-Math.PI/2),bed(0xA90C1F),.4)}
+  // the fountain with the club crest (js/fountain.js)
+  FOUNTAIN.build(scene,Q.x,Q.z);FOUNTAIN.crest(crestImg);hooks.push(()=>FOUNTAIN.crest(crestImg));
   // markings
   const w=[],yl=[],Y=.085,seg=(o,x0,z0,x1,z1)=>o.push(x0,Y,z1,x1,Y,z1,x1,Y,z0,x0,Y,z1,x1,Y,z0,x0,Y,z0);
   ribbon(A.car,-.07,.07,Y,Y,(x,z,i)=>i%10<5&&!zeb(z,2.4),w);
@@ -758,7 +757,7 @@ function buildPark(){
     strip(g,front?S0:0,g.len);
     for(let s=27,i=0;s<g.len-8;s+=22,i++)lm.push(at(s,(i%2?1:-1)*(PATHW/2+.7)));
     for(let s=36,i=0;s<g.len-8;s+=38,i++){const q=i%2?-1:1,[x,z]=at(s,q*(PATHW/2+.6));bn.push([x,z,Math.atan2(-q*g.nx,q*g.nz)+Math.PI])}});
-  if(ACC)[.8,2.35,3.93,5.5].forEach(a=>{const c=Math.cos(a),s=Math.sin(a);bn.push([c*6.3,ACC.RP.z+s*6.3,Math.PI/2-Math.atan2(-c,-s)])});   // benches round the flower bed
+  if(ACC)[.8,2.35,3.93,5.5].forEach(a=>{const c=Math.cos(a),s=Math.sin(a);bn.push([c*6.3,ACC.RP.z+s*6.3,Math.PI/2-Math.atan2(-c,-s)])});   // benches round the fountain
   const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.1,4.2,6),new THREE.MeshLambertMaterial({color:0x2F353C}),lm.length),
     head=new THREE.InstancedMesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.5}),lm.length);
   lm.forEach(([x,z],i)=>{o2.position.set(x,2.1,z);o2.rotation.set(0,0,0);o2.scale.set(1,1,1);o2.updateMatrix();pole.setMatrixAt(i,o2.matrix);o2.position.set(x,4.3,z);o2.updateMatrix();head.setMatrixAt(i,o2.matrix)});
@@ -2394,7 +2393,7 @@ function frame(){
   const nr=mode==='seat'?.25:clamp(camera.position.distanceTo(look)*.012,.25,2);
   const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}}
   menStep(dtt);grassStep(now);contactStep();
-  MOD.update(camera,grassQ);crowdLod();WX.frame(dtt,camera,wxDist(),wxLight(),curView==='tix');LIT.shadows(renderer,camera,look.z>EXT-26||Math.abs(look.x)>EXT);GFX.render(scene,camera);PERF.end();requestAnimationFrame(frame);
+  MOD.update(camera,grassQ);crowdLod();WX.frame(dtt,camera,wxDist(),wxLight(),curView==='tix');FOUNTAIN.step(dtt,camera,wxLight(),nightE,Math.tan(camera.fov*Math.PI/360)/renderer.domElement.height);LIT.shadows(renderer,camera,look.z>EXT-26||Math.abs(look.x)>EXT);GFX.render(scene,camera);PERF.end();requestAnimationFrame(frame);
 }
 camera.position.set(0,EXT*1.5,EXT*1.5);
 // seat markers and number plates

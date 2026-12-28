@@ -215,7 +215,7 @@ const HW=D.pitch[0]/2,HH=D.pitch[1]/2,maxD=Math.max(...D.tiers.map(t=>t.d1));
 const EXT=Math.max(HW,HH)+Math.max(maxD,D.roof.d1)+8;
 // players' tunnel: a passage cut into the south stand, from the front row (TUN_Z0) 6 m back under the seats (TUN_Z1)
 // TUN_F: the front end of the canopy and its walkway, 2.2 m behind the touchline
-const TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=3.4,TUN_Z0=HH+D.tiers[0].d0,TUN_Z1=TUN_Z0+6,TUN_F=HH+2.2;
+const FENCE_H=2.8,TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=3.4,TUN_Z0=HH+D.tiers[0].d0,TUN_Z1=TUN_Z0+6,TUN_F=HH+2.2;
 const inTun=(x,y,z)=>Math.abs(x)<TUN_X+.3&&z>TUN_Z0-1&&z<TUN_Z1+.3&&y<TUN_H;
 // clip the stand out of the tunnel's box (planes intersect: only the inside of the box is cut)
 const TUNCLIP=[new THREE.Plane(new THREE.Vector3(1,0,0),-TUN_X),new THREE.Plane(new THREE.Vector3(-1,0,0),-TUN_X),
@@ -1304,7 +1304,7 @@ const NETS=[];
 
 const FENCEM=[],FENCEP=[];   // the fence's mesh and its posts, which stay white under the red glow at night
 // ---- perimeter net fence right at the front of the stands (dugouts and tunnel canopy stay on the pitch side; open where the tunnel passes) ----
-{const FD=D.tiers[0].d0-.15,FH=2.8,YB=.08,N=4800,GAP=TUN_X+.4,pts=[];
+{const FD=D.tiers[0].d0-.15,FH=FENCE_H,YB=.08,N=4800,GAP=TUN_X+.4,pts=[];
   for(let i=0;i<N;i++){const p=se(TAU*i/N,FD);pts.push([p[0],-p[1]])}
   // rotate the outline so it starts just after the tunnel gap and ends just before it: one open run all the way round
   const inGap=p=>p[1]>HH&&Math.abs(p[0])<GAP;let g0=pts.findIndex(inGap);while(inGap(pts[(g0+1)%N]))g0=(g0+1)%N;
@@ -2381,9 +2381,9 @@ function autoPick(){
       const ok=q=>!Seats.taken(s,ri+1,q+1)&&!pickSet.has(skey(s,ri+1,q+1));
       if(tog){for(let a=0;a+n<=L;a++){if(row.seats[a][4]!==row.seats[a+n-1][4])continue;   // never across an aisle, a vomitory or the tunnel
         let g=true;for(let b=0;b<n;b++)if(!ok(a+b)){g=false;break}if(!g)continue;
-        const sc=rowSc-Math.abs(a+n/2-L/2)/L*15;if(!best||sc>best.sc)best={sc,s,ri,a,list:Array.from({length:n},(_,b)=>[ri+1,a+b+1])}}}
+        let sc=rowSc-Math.abs(a+n/2-L/2)/L*15;if(best&&sc<=best.sc)continue;{let v=0;for(let b=0;b<n;b++)v=Math.max(v,seatBad(s,ri,a+b));sc-=badSc(v)}if(!best||sc>best.sc)best={sc,s,ri,a,list:Array.from({length:n},(_,b)=>[ri+1,a+b+1])}}}
     })});
-  if(!tog){const cand=[];secs.forEach(s=>{if(s.sold||s.pmin>maxP)return;const sc0=s.ce*40+(s.k==='n'||s.k==='s'?10:0);s.rows.forEach((row,ri)=>{const pr=seatPrice(s,ri);if(pr>maxP)return;row.seats.forEach((_,q)=>{if(Seats.taken(s,ri+1,q+1)||pickSet.has(skey(s,ri+1,q+1)))return;cand.push({sc:sc0+(1-ri/s.rows.length)*30-pr/PMAX*15-Math.abs(q-row.seats.length/2)/row.seats.length*15,s,ri,q})})});
+  if(!tog){const cand=[];secs.forEach(s=>{if(s.sold||s.pmin>maxP)return;const sc0=s.ce*40+(s.k==='n'||s.k==='s'?10:0);s.rows.forEach((row,ri)=>{const pr=seatPrice(s,ri);if(pr>maxP)return;row.seats.forEach((_,q)=>{if(Seats.taken(s,ri+1,q+1)||pickSet.has(skey(s,ri+1,q+1)))return;cand.push({sc:sc0+(1-ri/s.rows.length)*30-pr/PMAX*15-Math.abs(q-row.seats.length/2)/row.seats.length*15-badSc(seatBad(s,ri,q)),s,ri,q})})});
       });
     const bySec=new Map();cand.forEach(c=>{const a=bySec.get(c.s)||[];a.push(c);bySec.set(c.s,a)});
     best=null;bySec.forEach((a,s)=>{if(a.length<n)return;a.sort((x,y)=>y.sc-x.sc);const top=a.slice(0,n),sc=top.reduce((z,c)=>z+c.sc,0)/n;if(!best||sc>best.sc)best={sc,s,list:top.map(c=>[c.ri+1,c.q+1])}})}
@@ -2392,6 +2392,18 @@ function autoPick(){
   $('amsg').textContent=t('autoDone',n,best.s.id);
   choose(best.s);syncPicks();
   wantFocus.set(best.s.wx,3,best.s.wz);wantRad=Math.max(RMIN,EXT*.9);th=Math.atan2(best.s.wx,best.s.wz);
+// how much of the pitch a seat cannot see well: 1 for a sight line through the tunnel, a dugout, a banner or a fence post row
+// head-on, 0.35 for one through the fence's mesh. Worked out once per seat, when first asked for
+const seatBad=(()=>{const memo=new Map(),B=[[-TUN_X,0,TUN_F,TUN_X,TUN_H-.35,TUN_Z0+.4]];[-12,12].forEach(x=>B.push([x-4.65,0,HH+2.8,x+4.65,2.15,HH+4.8]));
+  const dF=D.tiers[0].d0-.4,out=(x,z,d)=>{const n=seN(d);return Math.pow(Math.abs(x)/(HW+d),n)+Math.pow(Math.abs(z)/(HH+d),n)>1};
+  const T=[];for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++)T.push([i*HW/3.05,j*HH/2.05]);
+  return(s,r,q)=>{const k=s.id+'|'+r+'|'+q;let v=memo.get(k);if(v!==undefined)return v;const p=s.rows[r].seats[q],X=p[0],Y=p[1]+1.2,Z=p[2];v=0;
+    if(Y<7)for(const[tx,tz]of T){const dx=tx-X,dy=.1-Y,dz=tz-Z;let hit=0;
+      for(const b of B){let a=0,c=1;for(let i=0;i<3;i++){const o=[X,Y,Z][i],d=[dx,dy,dz][i];if(Math.abs(d)<1e-9){if(o<b[i]||o>b[i+3])c=-1;continue}let u=(b[i]-o)/d,w=(b[i+3]-o)/d;if(u>w)[u,w]=[w,u];a=Math.max(a,u);c=Math.min(c,w)}if(a<c){hit=1;break}}
+      if(!hit){let a=0,c=1;for(let i=0;i<12;i++){const m=(a+c)/2;if(out(X+dx*m,Z+dz*m,dF))a=m;else c=m}if(Y+dy*c<FENCE_H)hit=.35;
+        if((window.BANN||[]).length&&Math.abs(X)>HW&&Math.abs(Z+dz*c)<16&&Y+dy*c<1.35)hit=1}
+      v+=hit}
+    v/=T.length;memo.set(k,v);return v}})(),badSc=v=>v*45+Math.max(0,v-.12)*160;
   $('order').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 $('auto').onclick=autoPick;

@@ -35,18 +35,23 @@ M.lots=lots;
 // ---- cars and the bus: one material, the part number of each corner picks colour and finish ----
 const PAL=[[1,1,1,.3,.45],[.012,.014,.017,.05,.6],[.022,.022,.024,.75,0],[.012,.012,.013,.92,0],[.55,.56,.58,.38,.55],[.8,.82,.84,.12,.2],[.42,.012,.016,.2,.1],[.75,.75,.72,.5,0]];
 M.lampU={value:new T.Vector2(0,.12)};
-function carMat(na){const m=LIT.std(0xffffff,.3,.4,{normalMap:na});GFX.env(m,1);
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPal:{value:PAL.map(p=>new T.Vector3(p[0],p[1],p[2]))},uFin:{value:PAL.map(p=>new T.Vector2(p[3],p[4]))},uLamp:M.lampU,uSnow:{value:0},uWet:M.wet});
-    s.vertexShader='attribute vec4 aP;varying float vPt;varying vec3 vWN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPt=aP.r*255.;')
+// skin: the bus's livery, laid over the paint by the place on the body (rows of 12.8 x 3.2 m, see busLivery in index.html).
+// The darkest parts of the picture are its windows: glossy by day, softly lit from inside at night
+const SKIN=`{vec3 n=abs(normalize(vLN)),b=diffuseColor.rgb;float e=smoothstep(.55,.75,n.z),r=smoothstep(.6,.8,n.y);
+  vec3 s=texture2D(uSkin,vec2(vLN.x>0.?6.4-vLP.z:6.4+vLP.z,9.2+vLP.y-(vLN.x>0.?0.:3.2))/12.8).rgb,f=texture2D(uSkin,vec2(vLN.z>0.?1.6+vLP.x:4.8-vLP.x,2.8+vLP.y)/12.8).rgb,t=texture2D(uSkin,vec2(6.4-vLP.z,1.6-vLP.x)/12.8).rgb;
+  vec3 k=mix(mix(s,f,e),t,r);k=mix(k*.0773994,pow(k*.9478673+.0521327,vec3(2.4)),step(.04045,k));sg=(1.-r)*(1.-e)*(1.-smoothstep(.003,.009,max(k.r,max(k.g,k.b))));diffuseColor.rgb=k*(.55+.45*smoothstep(.2,.9,na.b+.35));}`;
+function carMat(na,skin){const m=LIT.std(0xffffff,.3,.4,{normalMap:na});GFX.env(m,1);
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPal:{value:PAL.map(p=>new T.Vector3(p[0],p[1],p[2]))},uFin:{value:PAL.map(p=>new T.Vector2(p[3],p[4]))},uLamp:M.lampU,uSnow:{value:0},uWet:M.wet});if(skin)s.uniforms.uSkin={value:skin};
+    s.vertexShader='attribute vec4 aP;varying float vPt;varying vec3 vWN,vLP,vLN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPt=aP.r*255.;vLP=position;vLN=normal;')
       .replace('#include <project_vertex>','#include <project_vertex>\nvWN=inverseTransformDirection(transformedNormal,viewMatrix);');
-    s.fragmentShader='varying float vPt;varying vec3 vWN;uniform vec3 uPal[8];uniform vec2 uFin[8],uLamp;uniform float uSnow,uWet;\n'+s.fragmentShader
-      .replace('#include <color_fragment>',`int pt=int(vPt+.5);vec3 na=texture2D(normalMap,vUv).xyz;float sn=uSnow*smoothstep(.45,.75,normalize(vWN).y);
-        if(pt>0)diffuseColor.rgb=uPal[pt];else{diffuseColor.rgb=vColor*(.35+.65*smoothstep(.2,.9,na.b+.35));}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.86,.92),sn);`)
-      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(uFin[pt].x*(1.-.4*uWet),.9,sn);').replace('#include <metalnessmap_fragment>','float metalnessFactor=uFin[pt].y*(1.-sn);')
+    s.fragmentShader=(skin?'uniform sampler2D uSkin;':'')+'varying float vPt;varying vec3 vWN,vLP,vLN;uniform vec3 uPal[8];uniform vec2 uFin[8],uLamp;uniform float uSnow,uWet;\n'+s.fragmentShader
+      .replace('#include <color_fragment>',`int pt=int(vPt+.5);float sg=0.;vec3 na=texture2D(normalMap,vUv).xyz;float sn=uSnow*smoothstep(.45,.75,normalize(vWN).y);
+        if(pt>0)diffuseColor.rgb=uPal[pt];else{diffuseColor.rgb=vColor*(.35+.65*smoothstep(.2,.9,na.b+.35));${skin?SKIN:''}}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.86,.92),sn);`)
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(uFin[pt].x,.05,sg)*(1.-.4*uWet),.9,sn);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(uFin[pt].y,.6,sg)*(1.-sn);')
       .replace('#include <normal_fragment_maps>','{vec3 mapN=vec3(na.xy*2.-1.,0.);mapN.xy*=1.2*(1.-sn);mapN.z=sqrt(max(1.-dot(mapN.xy,mapN.xy),.1));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);}')
-      .replace('#include <emissivemap_fragment>','if(pt==5)totalEmissiveRadiance+=vec3(1.,.93,.78)*uLamp.x;else if(pt==6)totalEmissiveRadiance+=vec3(1.,.03,.04)*uLamp.y;')
+      .replace('#include <emissivemap_fragment>','if(pt==5)totalEmissiveRadiance+=vec3(1.,.93,.78)*uLamp.x;else if(pt==6)totalEmissiveRadiance+=vec3(1.,.03,.04)*uLamp.y;if(sg>0.){float q=abs(fract(vLP.z/.92)-.5),k=smoothstep(.33,.29,q)*smoothstep(2.32,2.26,vLP.y+q*q*1.2);totalEmissiveRadiance+=vec3(1.,.66,.34)*uLamp.x*sg*mix(.35+.75*smoothstep(1.7,2.95,vLP.y),.05,k);}')
       .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=na.b;reflectedLight.indirectSpecular*=na.b;')};
-  m.customProgramCacheKey=()=>'car';return m}
+  m.customProgramCacheKey=()=>skin?'bus':'car';return m}
 
 // ---- plants ----
 const WIND=`uniform float uT,uW;uniform vec2 uWD;
@@ -93,7 +98,8 @@ const PAINT=[0xE9EAEA,0xE9EAEA,0xB9BDC1,0x8A8F95,0x4A4F55,0x17181B,0x17181B,0x1D
 M.load=async(scene,w)=>{M.scene=scene;const cars=(async()=>{const [g,na]=await Promise.all([glb('vehicles.glb'),tex('vehicles-na.webp')]);const mat=M.carM=carMat(na),kinds=['hatch','sedan','suv','van'],by=[[],[],[],[]];
     w.cars.forEach((c,i)=>{const r=hash3(i,31,7),k=r<.34?0:r<.62?1:r<.92?2:3;by[k].push(item(c[0],c[1],c[2],1,pick(PAINT,hash3(i,5,77))))});
     kinds.forEach((n,k)=>{if(by[k].length)new Lot([[[g[n+'0'],mat]],[[g[n+'1'],mat]]],[30],by[k],{shadow:1})});
-    if(w.bus){const l=new Lot([[[g.bus0,mat]],[[g.bus1,mat]]],[45],[item(w.bus.x,w.bus.z,w.bus.ry,1,0xB3121F)],{shadow:1})}w.onCars()})();
+    if(w.bus)new Lot([[[g.bus0,carMat(na,w.bus.skin)]]],[],[item(w.bus.x,w.bus.z,w.bus.ry,1,0xB3121F)],{shadow:0});   // one bus: the full model at every distance, so nothing can change on the way in
+    w.onCars()})();
   const plants=(async()=>{const [g,a,n,b,bn]=await Promise.all([glb('plants.glb'),tex('leaves.webp',true),tex('leaves-n.webp'),tex('bark.webp',true,true),tex('bark-n.webp',false,true)]);const lm=M.leafM=leafMat(a,n),bm=barkMat(b,bn),gm=grassMat();
     const lvs=k=>[0,1,2].map(i=>[[g[k+i+'L'],lm],[g[k+i+'W'],bm]]),P={linden:[],oak:[],birch:[],spruce:[]},TN={linden:[0xffffff,0xE4F2C4,0xD2E6B4,0xF4F0B8],oak:[0xffffff,0xE0E8B8,0xC8DCAC,0xE8D49C],birch:[0xffffff,0xF6F2B0,0xE2F0B4],spruce:[0xffffff,0xD6ECE0,0xE6F2C8]};
     w.trees.forEach((t,i)=>{const k=t.pine?'spruce':pick(['linden','linden','oak','oak','birch'],hash3(i,3,9)),r=hash3(i,8,1);P[k].push(item(t.x,t.z,r*40,t.s*(k==='spruce'?.92:.94),pick(TN[k],hash3(i,4,4)),t.s*(.86+.3*hash3(i,6,2))))});

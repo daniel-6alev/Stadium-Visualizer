@@ -1,6 +1,7 @@
 """Four generic cars and the team bus -> assets/models/vehicles.glb and vehicles-na.webp (normal map in red and green, AO in blue).
 
 Run with Blender's Python:  python tools/models/vehicles.py      (pip package bpy 5.1, or blender -b -P)
+Then run car_lod.py: it replaces the simplified cars made here with cleaner ones and leaves out the simplified bus.
 The shapes are made up here; they copy no real make and carry no badge. COLOR_0.r is the part of the car (see PART).
 """
 import sys, os, math

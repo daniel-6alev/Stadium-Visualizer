@@ -11,7 +11,7 @@
 <script src="js/light.js?v=2"></script>
 <script src="js/light-data.js?v=1"></script>
 <script src="assets/vendor/GLTFLoader.js"></script>
-<script src="js/models.js?v=3"></script>
+<script src="js/models.js?v=5"></script>
 <script src="js/weather.js?v=3"></script>
 <script src="js/perf.js?v=2"></script>
 <style>
@@ -781,40 +781,68 @@ function makeCars(cars){
     [[-.82,1.4],[.82,1.4],[-.82,-1.4],[.82,-1.4]].forEach(([lx,lz],k)=>setPart(wh,i*4+k,PAR,lx*sx,.34,lz*sz,1,1,1,0,Math.PI/2));
     [-.6,.6].forEach((lx,k)=>{setPart(hl,i*2+k,PAR,lx*sx,.78,2.2*sz,1,1,1);setPart(tl,i*2+k,PAR,lx*sx,.8,-2.2*sz,1,1,1)})});
   body.castShadow=true;return [body,glass,wh,hl,tl]}
+// the team bus's paintwork as one picture, 160 dots to the metre: left side, right side, front and rear, roof (from the top).
+// Both the detailed model and the simple shape read it by where a point lies on the bus, so nothing floats over the body.
+const BUSL={W:12.8,H:3.2,y1:3.6,tex:null};   // metres one row covers, and the height of its upper edge
+function busLivery(){if(BUSL.tex)return BUSL.tex;const K=160,c=document.createElement('canvas');c.width=2048;c.height=2048;const x=c.getContext('2d'),tex=BUSL.tex=new THREE.CanvasTexture(c);tex.anisotropy=MAXA;
+  const RED='#B3121F',DEEP='#4A0710',GOLD='#E3C27A',GLASS='#030405',Y=y=>(BUSL.y1-y)*K;
+  const poly=(col,p)=>{x.fillStyle=col;x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill()};
+  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+  const text=(s,px,py,h,w,col,font)=>{x.fillStyle=col;x.font=font.replace('#',Math.round(h*K));x.fillText(s,px,py,w*K)},star=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.4:r,a=-Math.PI/2+i*Math.PI/5;x.lineTo(px+q*Math.cos(a),py+q*Math.sin(a))}x.closePath();x.fill()};
+  const crest=(px,py,h)=>{if(!crestImg.naturalWidth)return;h*=K;const w=h*crestImg.naturalWidth/crestImg.naturalHeight;x.drawImage(crestImg,px-w/2,py-h/2,w,h)};
+  // side: f is metres from the middle towards the nose
+  const side=(row,left)=>{const X=f=>(left?6.4-f:f+6.4)*K,box=(col,f0,f1,y0,y1,r=0)=>{const a=Math.min(X(f0),X(f1)),w=Math.abs(X(f1)-X(f0));x.fillStyle=col;rr(a,Y(y1),w,(y1-y0)*K,r*K);x.fill()};
+    x.save();x.translate(0,row*512);x.beginPath();x.rect(0,0,2048,512);x.clip();x.fillStyle=RED;x.fillRect(0,0,2048,512);
+    // the tail is dark; two slanted stripes lead over to the red
+    const sl=(col,a,b)=>poly(col,[[X(a-1.5),Y(3.6)],[X(b-1.5),Y(3.6)],[X(b+.2),Y(.4)],[X(a+.2),Y(.4)]]);
+    sl(DEEP,-9,-2.75);sl('#fff',-2.75,-2.6);sl(GOLD,-2.52,-2.46);
+    // windows: one dark band with thin joints, ending along the stripes
+    poly(GLASS,[[X(4.75),Y(2.98)],[X(4.75),Y(1.6)],[X(-3.0),Y(1.6)],[X(-3.72),Y(2.98)]]);x.fillStyle='#2A2C31';for(let i=1;i<6;i++)x.fillRect(X(4.75-i*1.42)-2.5,Y(2.98),5,1.38*K);
+    x.fillStyle=GOLD;x.fillRect(Math.min(X(4.75),X(-2.2)),Y(1.51),6.95*K,4);
+    text('ЗАЕДНО ЗА ПОБЕДАТА!',X(.9),Y(3.17),.2,5,'#fff','bold #px Arial, sans-serif');
+    text('ТУК ЩЕ БЪДАТ И НАШИТЕ ДЕЦА.',X(.62),Y(1.18),.42,5.5,'#fff','italic 400 #px Georgia, "Times New Roman", serif');
+    if(left){box(GLASS,4.98,5.82,1.6,2.98,.08)}
+    else{box('#16080B',4.93,5.87,.66,3.02,.05);box(RED,4.96,5.84,.69,2.99,.04);box(GLASS,4.99,5.385,1.0,2.94,.05);box(GLASS,5.415,5.81,1.0,2.94,.05);box('#16080B',5.39,5.41,.69,2.99);box('#D5D9DE',5.43,5.46,1.3,1.75)}
+    crest(X(-4.95),Y(2.3),1.85);x.restore()};
+  // nose and tail, 3.2 m wide each, then the roof
+  const ends=()=>{x.save();x.translate(0,1024);x.fillStyle=RED;x.fillRect(0,0,512,512);x.fillStyle=DEEP;x.fillRect(512,0,512,512);
+    x.fillStyle='#fff';x.fillRect(0,Y(1.4),512,5);
+    text('ЦСКА СОФИЯ',768,Y(3.17),.26,2,'#fff','bold #px Arial, sans-serif');text('ЗАЕДНО ЗА ПОБЕДАТА!',768,Y(1.22),.13,1.15,'#fff','bold #px Arial, sans-serif');x.restore();
+    x.save();x.translate(0,1536);x.fillStyle=RED;x.fillRect(0,0,2048,512);const X=f=>(6.4-f)*K,sl=(col,a,b)=>poly(col,[[X(a),0],[X(b),0],[X(b),512],[X(a),512]]);
+    sl(DEEP,-9,-5.55);sl('#fff',-5.55,-5.4);sl(GOLD,-5.32,-5.26);
+    x.fillStyle='#fff';[.4,2.74].forEach(y=>x.fillRect(X(6.4),y*K,11.8*K,8));
+    x.fillStyle='#17181B';x.fillRect(X(-.3)+0,.68*K,2.6*K,1.84*K);x.fillRect(X(3.05),1.05*K,1.3*K,1.1*K);
+    text('ЦСКА',X(-4.1),1.64*K,1.3,2.1,'#fff','bold #px Arial, sans-serif');star(X(.72),1.62*K,.72*K,'#fff');star(X(4.6),1.62*K,.72*K,'#fff');x.restore()};
+  const draw=()=>{x.textAlign='center';x.textBaseline='middle';side(0,true);side(1,false);ends();
+    // the destination sign and the round badge on the nose
+    x.fillStyle='#0b0b0d';x.fillRect(1024,1024,512,128);text('ЦСКА',1280,1092,.6,2.6,'#fff','bold #px Arial, sans-serif');x.clearRect(1536,1024,512,512);crest(1792,1280,3);tex.needsUpdate=true};
+  draw();hooks.push(draw);return tex}
+// a flat picture cut out of the livery (corners in dots), looking along +x
+function busPlate(w,h,u0,v0,u1,v1){const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv;g.rotateY(Math.PI/2);for(let i=0;i<4;i++)u.setXY(i,(u.getX(i)?u1:u0)/2048,1-(u.getY(i)?v0:v1)/2048);
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:busLivery(),alphaTest:.5}))}
 function makeBus(){
   const g=new THREE.Group(),std=stdM;
-  const red=std(0xB3121F,.35,.32),glass=std(0x14181E,.85,.12),black=std(0x101114,0,.85),chrome=std(0xD5D9DE,1,.25);
+  const red=std(0xB3121F,.35,.32),glass=std(0x14181E,.85,.12),black=std(0x101114,0,.85),chrome=std(0xD5D9DE,1,.25),coat=LIT.std(0xffffff,.34,.25,{map:busLivery()});
   const head=new THREE.MeshStandardMaterial({color:0xFFF3D0,emissive:0xFFF3D0,emissiveIntensity:0,roughness:.3});busLights.push(head);
   const sh=new THREE.Shape();[[-6.1,.55],[5.8,.55],[6.2,.9],[6.2,2.2],[5.7,3.2],[5.2,3.55],[-5.8,3.55],[-6.15,3.3],[-6.2,2.8],[-6.2,.9]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));
-  const body=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:2.5,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:2}),red);body.position.z=-1.25;body.castShadow=true;g.add(body);
-  // side artwork (window band, gold lines, slogan, crest) as a texture on both sides
-  const mkSide=flip=>{const c=document.createElement('canvas');c.width=2048;c.height=512;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.anisotropy=MAXA;
-    const draw=()=>{x.clearRect(0,0,2048,512);
-      const gr=x.createLinearGradient(0,0,0,190);gr.addColorStop(0,'rgba(18,12,16,.93)');gr.addColorStop(1,'rgba(60,18,26,.88)');x.fillStyle=gr;
-      const x0=flip?233:30,x1=flip?2018:1815;x.beginPath();x.moveTo(x0,18);x.lineTo(x1,18);x.lineTo(x1,200);x.lineTo(x0,200);x.closePath();x.fill();
-      x.fillStyle='rgba(179,18,31,1)';for(let i=1;i<7;i++){const px=x0+(x1-x0)*i/7;x.fillRect(px-6,18,12,182)}
-      x.fillStyle='rgba(255,120,120,.16)';x.beginPath();x.moveTo(x0+120,200);x.lineTo(x0+420,18);x.lineTo(x0+560,18);x.lineTo(x0+260,200);x.fill();
-      x.strokeStyle='#E3C27A';x.lineWidth=3;x.beginPath();x.moveTo(300,262);x.lineTo(1850,262);x.moveTo(300,410);x.lineTo(1850,410);x.stroke();
-      x.fillStyle='#fff';x.font='italic 400 74px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ТУК ЩЕ БЪДАТ И НАШИТЕ ДЕЦА.',1075,336,1500);
-      {const dx=flip?43:1835;x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=5;x.strokeRect(dx,34,170,448);x.beginPath();x.moveTo(dx+85,34);x.lineTo(dx+85,482);x.stroke();x.fillStyle='rgba(20,18,22,.85)';x.fillRect(dx+8,44,70,150);x.fillRect(dx+92,44,70,150);x.fillStyle='#ddd';x.fillRect(dx+(flip?96:68),270,6,50)}
-      const cx=flip?1960:110;if(crestImg.naturalWidth){const ch=300,cw=ch*crestImg.naturalWidth/crestImg.naturalHeight;x.drawImage(crestImg,cx-cw/2,230,cw,ch)}
-      x.font='bold 22px Arial';x.fillStyle='#fff';x.fillText('ЗАЕДНО ЗА ПОБЕДАТА!',cx,496,220);tex.needsUpdate=true};
-    draw();hooks.push(draw);return tex};
-  [[1,false],[-1,true]].forEach(([s,flip])=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(12,3),new THREE.MeshBasicMaterial({map:mkSide(flip),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
-    p.position.set(0,2.05,s*1.355);if(s<0)p.rotation.y=Math.PI;p.userData.keep=1;g.add(p)});
+  // the body carries the livery itself: every corner takes its place in the picture from where it lies on the bus
+  const bg=new THREE.ExtrudeGeometry(sh,{depth:2.5,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:1});bg.translate(0,0,-1.25);bg.clearGroups();
+  {const P=bg.attributes.position,N=bg.attributes.normal,U=bg.attributes.uv;for(let i=0;i<P.count;i+=3){let nx=0,ny=0,nz=0;for(let k=i;k<i+3;k++){nx+=N.getX(k);ny+=N.getY(k);nz+=N.getZ(k)}nx/=3;ny/=3;nz/=3;
+     for(let k=i;k<i+3;k++){const f=P.getX(k),y=P.getY(k),z=P.getZ(k);let a,b;if(Math.abs(nz)>.5){a=nz<0?6.4-f:f+6.4;b=3.6-y+(nz<0?0:3.2)}else if(ny>.6){a=6.4-f;b=1.6-z+9.6}else{a=nx>0?1.6-z:4.8+z;b=3.6-y+6.4}U.setXY(k,a/12.8,1-b/12.8)}}}
+  const body=new THREE.Mesh(bg,coat);body.castShadow=true;g.add(body);
   const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;g.add(m);return m};
-  add(new THREE.BoxGeometry(11.9,.28,2.55),black,0,.62,0);add(new THREE.BoxGeometry(.35,.4,2.5),black,6.25,.72,0);add(new THREE.BoxGeometry(.06,.14,.6),new THREE.MeshBasicMaterial({color:0xF4F4F4}),6.45,.8,0);[-.5,.5].forEach(z=>add(new THREE.BoxGeometry(.03,.9,.04),black,6.06,2.72,z*1.3,0,0,.4636));
+  add(new THREE.BoxGeometry(11.9,.28,2.55),black,0,.62,0);add(new THREE.BoxGeometry(.35,.4,2.5),black,6.25,.72,0);[-.5,.5].forEach(z=>add(new THREE.BoxGeometry(.03,.9,.04),black,6.06,2.72,z*1.3,0,0,.4636));
   add(new THREE.BoxGeometry(.06,1.1,2.3),glass,6.03,2.72,0,0,0,.4636);                  // windscreen
+  add(new THREE.BoxGeometry(.06,1.4,2.2),glass,-6.29,2.2,0);                              // rear window
   add(new THREE.BoxGeometry(.06,.5,2.0),black,6.3,1.05,0);                                // grille
   [-.9,.9].forEach(z=>add(new THREE.BoxGeometry(.07,.22,.5),head,6.28,1.5,z));            // headlights
-  {const dc=document.createElement('canvas');dc.width=512;dc.height=128;const x=dc.getContext('2d');x.fillStyle='#0b0b0d';x.fillRect(0,0,512,128);x.fillStyle='#fff';x.font='bold 96px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('ЦСКА',256,70);
-   const ds=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(dc)})),piv=new THREE.Object3D();ds.rotation.y=Math.PI/2;piv.add(ds);piv.position.set(5.48,3.42,0);piv.rotation.z=.96;piv.userData.keep=1;g.userData.sign=piv;g.add(piv)}
+  {const ds=busPlate(1.7,.42,1024,1024,1536,1152),bd=busPlate(.6,.6,1536,1024,2048,1536),piv=new THREE.Object3D();piv.add(ds);piv.position.set(5.53,3.49,0);piv.rotation.z=.96;piv.userData.keep=bd.userData.keep=1;bd.position.set(6.36,1.36,0);g.userData.sign=piv;g.userData.badge=bd;g.add(piv,bd)}
   [4.2,-3.2,-4.6].forEach(x=>[-1,1].forEach(z=>{
-    const tire=add(new THREE.CylinderGeometry(.52,.52,.34,18),black,x,.52,z*1.3,Math.PI/2);
-    add(new THREE.CylinderGeometry(.3,.3,.36,14),chrome,x,.52,z*1.3,Math.PI/2);
-    add(new THREE.CylinderGeometry(.62,.62,.05,18),black,x,.55,z*1.37,Math.PI/2)}));
+    add(new THREE.CylinderGeometry(.62,.62,.05,18),black,x,.55,z*1.35,Math.PI/2);
+    add(new THREE.CylinderGeometry(.52,.52,.34,18),black,x,.52,z*1.24,Math.PI/2);
+    add(new THREE.CylinderGeometry(.3,.3,.36,14),chrome,x,.52,z*1.24,Math.PI/2)}));
   [-1,1].forEach(z=>{add(new THREE.BoxGeometry(.05,.05,.55),black,5.95,2.9,z*1.45);add(new THREE.BoxGeometry(.1,.5,.25),black,5.95,2.7,z*1.75)});
-  add(new THREE.BoxGeometry(2.4,.3,1.6),red,-1.6,3.7,0);add(new THREE.BoxGeometry(1.2,.22,.9),red,2.4,3.66,0);
+  add(new THREE.BoxGeometry(2.4,.2,1.6),black,-1.6,3.7,0);add(new THREE.BoxGeometry(1.2,.16,.9),black,2.4,3.68,0);
   [-.95,.95].forEach(z=>add(new THREE.BoxGeometry(.06,.2,.5),new THREE.MeshStandardMaterial({color:0xFF2233,emissive:0xFF1122,emissiveIntensity:.6}),-6.3,1.2,z));
   return g}
 
@@ -2256,11 +2284,11 @@ if(D.env.type==='forest'){
   for(let c=0;c<400&&flowers.length<1100;c++){const x=-108+r()*216,z=60+r()*102;if(ring(x,z,1.2)<8)continue;const n=8+r()*16;for(let k=0;k<n;k++){const a=r()*6.283,q=1.8*Math.sqrt(r()),X=x+q*Math.cos(a),Z=z+q*Math.sin(a);if(ring(X,Z,.4)===8)flowers.push([X,Z])}}
   // the simple shapes stay at hand for the "very low" level
   const got=[0,0];let lean=grassQ==='vlow';const show=(l,v)=>l.forEach(m=>{m.visible=v}),swap=()=>{show([...SIMPLE.cars,...SIMPLE.bus],lean||!got[0]&&failed[0]);show(SIMPLE.trees,lean||!got[1]&&failed[1]);
-    const s=SIMPLE.busG&&SIMPLE.busG.userData.sign,far=got[0]&&!lean;if(s){s.position.set(far?5.93:5.48,far?3.2:3.42,0);s.rotation.z=far?.19:.96}LIT.shadowDirty();WX.dirty()},failed=[0,0];
+    const u=SIMPLE.busG&&SIMPLE.busG.userData,s=u&&u.sign,far=got[0]&&!lean;if(s){s.position.set(far?5.93:5.53,far?3.2:3.49,0);s.rotation.z=far?.19:.96;u.badge.visible=true}LIT.shadowDirty();WX.dirty()},failed=[0,0];
   MOD.onLevel=v=>{lean=v;swap()};
   // the detailed models are fetched only when a level that shows them is on: "very low" keeps the simple shapes and downloads nothing
   let asked=renderer.fake;loadModels=()=>{if(asked||grassQ==='vlow')return;asked=true;
-  MOD.load(scene,{cars:window.CARP||[],bus:window.BUSP&&{x:window.BUSP.x,z:window.BUSP.z,ry:-Math.PI/2},trees:SIMPLE.treeAt,bushes,tufts,flowers,
+  MOD.load(scene,{cars:window.CARP||[],bus:window.BUSP&&{x:window.BUSP.x,z:window.BUSP.z,ry:-Math.PI/2,skin:busLivery()},trees:SIMPLE.treeAt,bushes,tufts,flowers,
     onCars(){got[0]=1;swap()},onPlants(){got[1]=1;swap()}})
    .then(([c,p])=>{failed[0]=!c;failed[1]=!p;swap()})};lean=grassQ==='vlow';swap();loadModels()}
 {const poles=new THREE.Group(),tops=o=>{const l=[];for(;o&&o!==scene;o=o.parent)l.push(o);return l};

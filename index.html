@@ -752,7 +752,12 @@ function ballHit(b,nx,ny,nz,e,mu){const vn=b.vx*nx+b.vy*ny+b.vz*nz;if(vn>=0)retu
   if(u>1e-6){const jt=Math.min(mu*jn,u/2.5),tx=-ux/u*jt,ty=-uy/u*jt,tz=-uz/u*jt,I=2/3*BR*BR;   // hollow sphere
     b.vx+=tx;b.vy+=ty;b.vz+=tz;b.wx+=(ry*tz-rz*ty)/I;b.wy+=(rz*tx-rx*tz)/I;b.wz+=(rx*ty-ry*tx)/I}
   b.vx+=jn*nx;b.vy+=jn*ny;b.vz+=jn*nz;return jn}
-function ballAir(b,dt){const v=Math.hypot(b.vx,b.vy,b.vz),k=KDRAG*v;let ax=-k*b.vx,ay=-GRAV-k*b.vy,az=-k*b.vz;
+// drag against the motion, gravity, and the Magnus force along spin x velocity. The lift
+// coefficient grows with r*w/v and levels off at .35; the spin itself fades in about 10 s
+const KMAG=.0058,KMAX=.0186,SPIN_T=10;
+function ballAir(b,dt){const v=Math.hypot(b.vx,b.vy,b.vz),k=KDRAG*v,w=Math.hypot(b.wx,b.wy,b.wz),m=w>.5?Math.min(KMAG,KMAX*v/w):0;
+  const ax=-k*b.vx+m*(b.wy*b.vz-b.wz*b.vy),ay=-GRAV-k*b.vy+m*(b.wz*b.vx-b.wx*b.vz),az=-k*b.vz+m*(b.wx*b.vy-b.wy*b.vx),f=1-dt/SPIN_T;
+  b.wx*=f;b.wy*=f;b.wz*=f;
   b.vx+=ax*dt;b.vy+=ay*dt;b.vz+=az*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt}
 function ballCap(b,cx,cy,cz){const dx=b.x-cx,dy=b.y-cy,dz=b.z-cz,d=Math.hypot(dx,dy,dz),m=BR+POST_R;if(d>=m||d<1e-6)return;
   const nx=dx/d,ny=dy/d,nz=dz/d;b.x=cx+nx*m;b.y=cy+ny*m;b.z=cz+nz*m;if(ballHit(b,nx,ny,nz,.6,.3)>1)b.post++}
@@ -812,7 +817,11 @@ function setRestart(type,tm,x,z,wait){SIM.phase='dead';SIM.rs={type,tm,x,z,t:-(w
 // aim: the launch velocity that brings the ball to a point after time T, found by flying the real ball model and correcting
 function aimBall(p,to,T,w){let v=[(to[0]-p.x)/T,(to[1]-p.y)/T+GRAV*T/2,(to[2]-p.z)/T];const n=Math.max(8,Math.round(T*120)),dt=T/n;
   for(let k=0;k<5;k++){const b=Object.assign(newBall(),{x:p.x,y:p.y,z:p.z,vx:v[0],vy:v[1],vz:v[2],wx:w[0],wy:w[1],wz:w[2]});for(let i=0;i<n;i++)ballAir(b,dt);v[0]+=(to[0]-b.x)/T;v[1]+=(to[1]-b.y)/T;v[2]+=(to[2]-b.z)/T}return v}
-const curl=(kind,o,to)=>[0,0,0];
+// spin put on a kick (rad/s): wy>0 bends the ball to the kicker's left, the inside of a right
+// foot; every fourth player is left footed. Top spin makes a hard shot dip under the bar
+function curl(kind,o,to){const b=SIM.b,L=hyp(to[0]-b.x,to[1]-b.z)||1,ux=(to[0]-b.x)/L,uz=(to[1]-b.z)/L,foot=o.i%4===3?-1:1,inside=rr()<.72?1:-1;
+  const [s0,s1,top]=kind==='free'?[42,24,16]:kind==='shot'?[14,40,10]:[24,30,-8],s=foot*inside*(s0+rr()*s1);
+  return[uz*top,s,-ux*top]}
 // lines: how far the nearest opponent stands from the segment a-b, and from a point
 function laneFree(ax,az,bx,bz,tm){let m=9;const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz||1;for(const q of players){if(q.tm===tm)continue;const u=clamp(((q.x-ax)*dx+(q.z-az)*dz)/L,0,1);if(u<.06)continue;m=Math.min(m,hyp(ax+dx*u-q.x,az+dz*u-q.z))}return m}
 function openAt(x,z,tm){let m=30;for(const q of players)if(q.tm!==tm)m=Math.min(m,hyp(q.x-x,q.z-z));return m}

@@ -11,14 +11,20 @@ const ARS=entr.ars=[1,3].map(i=>man(REFKIT,0x111214,i,0x111214)),REFS=[REF,...AR
 // where they wait beside the way to the tunnel, and on which side of the files they get there
 const SPOT=[[1.95,31.9],[-1.95,33.2],[1.95,33.2]],STEP_Z=HH+1.35;
 const SUBS=[-12,12].flatMap((x0,tm)=>Array.from({length:7},(_,i)=>{const o=man(0xffffff,0xffffff,i*3+tm*5+1);o.g.visible=false;o.side=tm?1:-1;o.team=tm;o.bx=benchX(x0,i);o.n=tm?i:6-i;return o}));   // n: 0 sits nearest to the tunnel
-const ALL=()=>[...players,...REFS,...SUBS],put=(o,x,z)=>{o.x=o.ox=x;o.z=o.oz=z;o.vx=o.vz=0};
-const refHome=()=>REFS.forEach((o,i)=>{o.gone=false;put(o,...KO_REFS[i])});refHome();
-const plain=o=>{o.ges=o.hs=o.sq=null;o.fy=undefined};
+const put=(o,x,z)=>{o.x=o.ox=x;o.z=o.oz=z;o.vx=o.vz=0};
+// the coaches: STAFF[0..2] of the hosts, [3..5] of the guests. staff 0 is the head coach in the technical area in front of his bench,
+// 1 and 2 are his assistants, on the floor of the dugout at its two ends, where they stay below the roof and hide nothing from the stand
+const STAFF=[0,1].flatMap(tm=>[0,1,2].map(i=>{const o=man(0xffffff,0xffffff,[3,1,4][i]+tm*2);o.g.visible=false;o.staff=i;o.team=tm;o.side=tm?1:-1;o.col.warm=true;o.wt=i;o.gt=o.mood=0;return o}));
+const ALL=()=>[...players,...REFS,...SUBS,...STAFF],AREA=[7.4,16.3],PITZ=HH+2.92,place=o=>o.staff?[o.side*(o.staff===1?7.35:16.65),PITZ]:[o.side*14.6,HH+1.8];
+const staffHome=()=>{F.sc=null;STAFF.forEach(o=>{o.gone=false;plain(o);o.path=null;o.mood=o.gt=0;put(o,...place(o));o.tx=o.x;o.tz=o.z})};
+const refHome=()=>REFS.forEach((o,i)=>{o.gone=false;put(o,...KO_REFS[i])});
+const plain=o=>{o.ges=o.hs=o.sq=null;o.fy=undefined};refHome();staffHome();
 
 F.vis=()=>{if(entr.on)return;const c=$('players').checked;players.forEach(o=>{o.g.visible=c&&!o.gone});REFS.forEach(o=>{o.g.visible=c&&!o.gone});
-  SUBS.forEach(o=>{o.g.visible=c&&F.on&&!!o.out&&!o.gone&&$('bench').checked&&Math.hypot(o.x-camera.position.x,o.g.position.y+1.2-camera.position.y,o.z-camera.position.z)>.9})};
+  const near=o=>Math.hypot(o.x-camera.position.x,o.g.position.y+1.2-camera.position.y,o.z-camera.position.z)<=.9,n=c&&$('bench').checked;
+  SUBS.forEach(o=>{o.g.visible=n&&F.on&&!!o.out&&!o.gone&&!near(o)});STAFF.forEach(o=>{o.g.visible=n&&!o.gone&&!(o.path&&o.ps<=0)&&!near(o)})};
 // back to the state of a match about to start: everybody in his place, the substitutes on the bench
-F.clear=()=>{if(!F.on)return;F.on=false;F.st='';ALL().forEach(o=>{o.gone=false;plain(o)});players.forEach(o=>{const p=(o.tm?KO_AWAY:KO_HOME)[o.i];put(o,p[0],p[1]);o.ry=o.tm?-Math.PI/2:Math.PI/2});
+F.clear=()=>{if(!entr.on)staffHome();if(!F.on)return;F.on=false;F.st='';ALL().forEach(o=>{o.gone=false;plain(o)});players.forEach(o=>{const p=(o.tm?KO_AWAY:KO_HOME)[o.i];put(o,p[0],p[1]);o.ry=o.tm?-Math.PI/2:Math.PI/2});
   SUBS.forEach(o=>{o.out=false});refHome();benchG.visible=$('bench').checked;LIT.shadowDirty();F.vis()};
 
 // ---- moving ----
@@ -44,11 +50,48 @@ const subPath=o=>o.path=mkPath([[o.bx,STEP_Z],[o.side*2.9,STEP_Z-.1],[o.side*1.6
 const follow=(o,s,dt)=>{const q=routeAt(o.path,Math.max(0,s));o.vx=(q.x-o.x)/dt;o.vz=(q.z-o.z)/dt;if(q.end)o.gone=true};
 const JOIN=(HH+2.8-(FILE_Z-GAP*10))/V+.55,ramp=t=>t<=0?0:V*(t-.3*(1-Math.exp(-t/.3)));   // when the first substitute may follow the last player
 
+// ---- the coaches ----
+const floorS=z=>z>HH+2.7?-SINK:z>HH+2.15?-SINK*(z-HH-2.15)/.55:0;
+// the colours of the kit being worn, as a tracksuit
+function staffKit(){[0,1].forEach(tm=>{const c=players[2+tm].col,d=STAFF[tm*3].col;if(d.shirt===c.shirt&&d.col2===c.col2&&d.pat===c.pat&&d.shorts===c.shorts)return;
+  STAFF.forEach(o=>{if(o.team===tm)Object.assign(o.col,{shirt:c.shirt,col2:c.col2,pat:c.pat,slv:c.slv,shorts:c.shorts})});if(MM_)MM_.dirty=true})}
+// out of the tunnel behind the players and to the bench
+F.staffOut=()=>STAFF.forEach(o=>{const [x,z]=place(o),l=o.side*.9;plain(o);o.gone=false;o.path=mkPath([[l,TUN_Z1-.8],[l,HH+1.9],[o.side*2.4,HH+1.15],[x,HH+1.15],[x,z]]);o.ps=-(10.3+o.staff*.8)*2.4;put(o,l,TUN_Z1-.8);o.tx=x;o.tz=z});
+// a head coach during play: paces his area, points and claps; with somebody in the stand or on the bench watching, he keeps out of the way
+function coach(o,dt){const b=SIM.b,s=o.side,cam=curView===(o.team?'benchA':'benchH'),lo=cam?13.8:AREA[0],hi=AREA[1];
+  if(cam&&F.cv!==curView)put(o,s*clamp(Math.abs(o.x),14.3,hi),o.z);
+  if((o.wt-=dt)<=0){const r=Math.random();o.wt=2.5+Math.random()*5;o.tx=s*clamp(7.4+Math.max(0,b.x*s)*.3+(Math.random()-.3)*6,lo,hi);o.tz=HH+1.62+Math.random()*.3;o.ig=r<.3?'point':r<.5?'clap':null;o.gt=1.7}
+  let x=clamp(o.tx*s,lo,hi)*s,z=o.tz;
+  if(mode==='seat'&&!cam&&seatPos.z>HH+3&&b.z<HH-2){const u=(o.z-seatPos.z)/(b.z-seatPos.z),l=seatPos.x+(b.x-seatPos.x)*u;if(Math.abs(x-l)<1.3){const p=l+(x<l?-1.3:1.3);x=Math.abs(clamp(p*s,lo,hi)*s-p)<.01?p:clamp((2*l-p)*s,lo,hi)*s}}
+  if(REFS.some(q=>Math.abs(q.x-o.x)<2.4&&q.z>HH))z=HH+1.95;
+  playerMove(o,x,z,o.mood>0?2.4:1.5,dt)}
+function staffPlay(dt){const n=[MATCH.h,MATCH.a];if(F.sc)[0,1].forEach(tm=>{if(n[tm]===F.sc[tm]+1&&n[1-tm]===F.sc[1-tm])STAFF.forEach(o=>{o.mood=4.5;o.mg=o.team===tm?(o.staff?'clap':'up'):o.staff?null:'head'})});F.sc=n;
+  STAFF.forEach(o=>{if(o.path){walkOut(o,dt);return}o.mood-=dt;o.gt-=dt;o.fy=undefined;if(!o.staff)coach(o,dt);else{o.vx=o.vz=0;if((o.wt-=dt)<=0){o.wt=5+Math.random()*9;o.ig=Math.random()<.4?'clap':null;o.gt=1.5}}
+    o.ges=o.mood>0?o.mg:o.gt>0&&Math.hypot(o.vx,o.vz)<.6?o.ig:null});F.cv=curView}
+function walkOut(o,dt){o.ps+=2.4*dt;const q=routeAt(o.path,Math.max(0,o.ps));o.vx=(q.x-o.x)/dt;o.vz=(q.z-o.z)/dt;if(q.end)o.path=null}
+// nobody walks through a head coach, and a ball that has gone out bounces off him
+function staffMove(dt){STAFF.forEach(o=>{o.x+=o.vx*dt;o.z+=o.vz*dt});
+  if(F.on){STAFF.forEach((o,i)=>{if(!o.gone)for(let j=i+1;j<6;j++){const p=STAFF[j],ex=o.x-p.x,ez=o.z-p.z,e=Math.hypot(ex,ez);if(e<.75&&e>1e-4){const k=(.75-e)/2/e;o.x+=ex*k;o.z+=ez*k;p.x-=ex*k;p.z-=ez*k}}});return}
+  STAFF.forEach(o=>{if(o.path)return;
+    if(!o.staff){for(const p of [...players,...REFS]){const ex=o.x-p.x,ez=o.z-p.z,e=Math.hypot(ex,ez);if(e<.75&&e>1e-4){o.x+=ex/e*(.75-e);o.z+=ez/e*(.75-e)}}o.x=clamp(o.x*o.side,AREA[0]-.6,AREA[1]+.6)*o.side;o.z=clamp(o.z,HH+1.3,HH+2)}
+    const b=SIM.b,dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz),m=.26+BR;if(!b.hold&&b.y<(o.staff?.8:1.8)&&d<m&&d>1e-6){b.x=o.x+dx/d*m;b.z=o.z+dz/d*m;if(b.vx*dx+b.vz*dz<0)ballHit(b,dx/d,0,dz/d,.3,.3)}})}
+// after the whistle: they meet before the tunnel, shake hands, thank the fans and lead the teams in
+function staffEnd(o,st,t,dt){if(o.gone){o.vx=o.vz=0;return}const s=o.side,z=HH-1.7+1.5*o.sk,x=st==='shake'&&t<3?.5:LANE;o.path=null;
+  if(st==='leave'){o.ges=null;o.fy=0;playerMove(o,s*LANE,z+ramp(t)+V/2.2,4,dt);if(o.z>IN){o.gone=true;put(o,s*(30+o.staff*2),200)}return}
+  if(o.z>HH+.9&&Math.abs(o.x)>2.7){o.ges=null;o.fy=undefined;go(o,o.x,HH+.2,3.4,dt,true);return}
+  if(Math.abs(o.x)>2.7){o.ges=null;go(o,s*2.2,HH+.4,4.4,dt,true);return}
+  if(Math.abs(o.x)>1.4&&o.z>HH-.6){o.ges=null;playerMove(o,s*LANE,HH+.3,4,dt);return}
+  const L=Math.hypot(s*x-o.x,z-o.z);if(L<3)playerMove(o,s*x,z,3,dt);else go(o,s*x,z,3,dt);
+  if(L>.4&&st!=='shake'){o.ges=null;return}
+  const q=STAFF.find(p=>p.team!==o.team&&p.sk===o.sk);o.fy=st==='fans'||st==='form'?0:-s*Math.PI/2;o.ges=st==='fans'?((t*.32+o.ph*.4)%1<.6?'clap':'wave'):st==='gather'?'clap':null;
+  if(st==='shake'&&t>.5&&t<2.6&&o.team&&Math.hypot(o.x-q.x,o.z-q.z)<1.25)hands(o,q)}
+
 function start(){F.on=true;F.st='stop';F.t=F.T=0;ALL().forEach(plain);
   [0,1].forEach(tm=>{const s=tm?1:-1,key=o=>o.z-(o.x*s<0?40+Math.abs(o.x):0);mates(tm).sort((a,b)=>key(b)-key(a)).forEach((o,k)=>{o.fk=k;o.side=s;o.kk=null;o.tk=0;if(o.an&&!o.dive)o.an.off=true});
     const c=players[2+tm].col;SUBS.filter(o=>o.team===tm).forEach(o=>{Object.assign(o.col,{shirt:c.shirt,col2:c.col2,pat:c.pat,slv:c.slv,shorts:c.shorts,sock:c.sock,numc:c.numc});o.gone=false;o.out=true;o.sq=0;put(o,o.bx,BZ);o.ry=Math.PI;subPath(o)})});
   F.L0=Math.min(...[0,7].map(i=>{const p=SUBS.filter(o=>o.team===i/7&&o.n===0)[0].path;return p.len-(IN+.2-HH-2.8)}));
-  if(MM_)MM_.dirty=true;benchG.visible=false;LIT.shadowDirty();F.near=[...players,...REFS]}
+  if(MM_)MM_.dirty=true;benchG.visible=false;LIT.shadowDirty();F.near=[...players,...REFS,...STAFF];
+  [0,3].forEach(k=>STAFF.slice(k,k+3).sort((a,b)=>Math.abs(a.x)-Math.abs(b.x)).forEach((o,i)=>{o.sk=i}))}   // whoever is nearest goes furthest, so nobody has to pass
 const next=st=>{F.st=st;F.t=0};
 
 // called in place of the play once the match is over
@@ -63,7 +106,8 @@ F.brain=dt=>{if(!F.on)start();F.t+=dt;F.T+=dt;const t=F.t,st=F.st;ALL().forEach(
   else if(st==='form'){players.forEach(o=>{o.ges=null;o.fy=0;playerMove(o,o.side*LANE,FILE_Z-GAP*o.fk,2.6,dt)});if(t>FORM_T)next('leave')}
   else if(st==='leave'){let left=0;players.forEach(o=>{if(o.gone){o.vx=o.vz=0;return}left++;o.fy=0;playerMove(o,o.side*LANE,FILE_Z-GAP*o.fk+ramp(t)+V/2.2,4,dt);if(o.z>TUN_F-.6)o.x=clamp(o.x,-1.1,1.1);
       if(o.z>IN){o.gone=true;put(o,o.side*(3+o.fk*2),200)}else REFS.forEach((r,i)=>{if(Math.sign(SPOT[i][0])===o.side&&Math.abs(o.z-SPOT[i][1])<.62&&hyp(r.x-SPOT[i][0],r.z-SPOT[i][1])<.6)hands(o,r)})});
-    SUBS.forEach(o=>{if(!o.gone)left++});REFS.forEach(o=>{if(!o.gone)left++});if(!left)next('empty')}
+    [...SUBS,...STAFF].forEach(o=>{if(!o.gone)left++});REFS.forEach(o=>{if(!o.gone)left++});if(!left)next('empty')}
+  STAFF.forEach(o=>staffEnd(o,st,t,dt));
   // the substitutes and the referees
   const lv=st==='leave'?t:0;
   SUBS.forEach(o=>{if(o.gone){o.vx=o.vz=0;return}const w=F.T-.9-.23*o.n;if(lv>JOIN-F.L0/V){o.ges=null;o.sq=null;follow(o,ramp(lv-JOIN+F.L0/V),dt);return}
@@ -78,21 +122,24 @@ function officials(dt){const b=SIM.b,dx=REF.x-b.x,dz=REF.z-b.z,d=Math.hypot(dx,d
   for(const o of players){const ex=REF.x-o.x,ez=REF.z-o.z,e=Math.hypot(ex,ez);if(e<2.2&&e>1e-4){x+=(ex-ez*.6)/e*(2.2-e)*2;z+=(ez+ex*.6)/e*(2.2-e)*2}}
   playerMove(REF,clamp(x,-HW+2,HW-2),clamp(z,-HH+3,HH-3),6.8,dt);
   ARS.forEach((o,i)=>{const s=i?1:-1,def=SIM.dir[0]===s?1:0,l=players.filter(p=>p.tm===def).map(p=>p.x*s).sort((p,q)=>q-p)[1],lx=clamp(Math.max(l,Math.min(b.x*s,HW)),0,HW-.5);
-    let z=s*(HH+1);for(const p of players)if(Math.abs(p.x-o.x)<1.3&&p.z*s>HH-.7)z=s*(HH+1.75);playerMove(o,lx*s,z,6.6,dt)})}
+    const by=s>0&&o.x>5&&o.x<18.6;let z=s*(HH+.6);for(const p of players)if(Math.abs(p.x-o.x)<1.3&&p.z*s>HH-.7)z=s*(HH+(by?1.15:1.75));playerMove(o,lx*s,z,6.6,dt)})}
 
-F.tick=dt=>{REFS.forEach(o=>{o.ox=o.x;o.oz=o.z});SUBS.forEach(o=>{o.ox=o.x;o.oz=o.z});if(F.on&&SIM.phase!=='ft')F.clear();if(!F.on)officials(dt);
+F.tick=dt=>{REFS.forEach(o=>{o.ox=o.x;o.oz=o.z});[...SUBS,...STAFF].forEach(o=>{o.ox=o.x;o.oz=o.z});if(F.on&&SIM.phase!=='ft')F.clear();if(!F.on){officials(dt);staffPlay(dt)}staffMove(dt);
   REFS.forEach(o=>{o.x+=o.vx*dt;o.z+=o.vz*dt;if(o.gone||o.path2)return;for(const p of players){const ex=o.x-p.x,ez=o.z-p.z,e=Math.hypot(ex,ez);if(e<.7&&e>1e-4){o.x+=ex/e*(.7-e);o.z+=ez/e*(.7-e)}}});if(F.on)SUBS.forEach(o=>{o.x+=o.vx*dt;o.z+=o.vz*dt})};
-F.pose=dt=>{const al=SIM.al,b=SIM.b,one=o=>{const x=o.ox+(o.x-o.ox)*al,z=o.oz+(o.z-o.oz)*al,v=Math.hypot(o.vx,o.vz),want=v>1.1?Math.atan2(o.vx,o.vz):o.fy!==undefined&&o.fy!==null?o.fy:F.on&&o.side&&o.out?Math.PI:Math.atan2(b.x-x,b.z-z);let d=want-o.ry;d-=Math.round(d/TAU)*TAU;o.ry+=clamp(d*(1-Math.exp(-dt*9)),-9*dt,9*dt);
-    o.g.position.set(x,.05+(o.out?floorY(z):0),z);o.g.rotation.set(0,o.ry,0)};
+const posed=(dt,al)=>{const b=SIM.b;return o=>{const x=o.ox+(o.x-o.ox)*al,z=o.oz+(o.z-o.oz)*al,v=Math.hypot(o.vx,o.vz),want=v>1.1?Math.atan2(o.vx,o.vz):o.fy!==undefined&&o.fy!==null?o.fy:F.on&&o.side&&o.out?Math.PI:Math.atan2(b.x-x,b.z-z);let d=want-o.ry;d-=Math.round(d/TAU)*TAU;o.ry+=clamp(d*(1-Math.exp(-dt*9)),-9*dt,9*dt);
+    o.g.position.set(x,.05+(Math.abs(x)<5?0:o.staff!==undefined?floorS(z):o.out?floorY(z):0),z);o.g.rotation.set(0,o.ry,0)}};
+// while the teams walk out the clock of the match stands still, so the coaches move with the picture
+F.staffStep=dt=>{staffKit();const one=posed(dt,1),c=$('players').checked&&$('bench').checked;STAFF.forEach(o=>{if(o.path&&dt>0)walkOut(o,dt);else o.vx=o.vz=0;o.x+=o.vx*dt;o.z+=o.vz*dt;o.ox=o.x;o.oz=o.z;o.ges=null;one(o);o.g.visible=c&&!(o.path&&o.ps<=0)})};
+F.pose=dt=>{const one=posed(dt,SIM.al);staffKit();STAFF.forEach(one);
   REFS.forEach(one);if(F.on)SUBS.forEach(one);F.vis();
   // an ordinary match: after a while the teams come out again for the next one
   if(F.on&&F.st==='empty'&&F.t>4&&!SIM.rp){newMatch();if(window.SCREENS)SCREENS();entrStart(true,true);cerKickoff()}};
 
 // ---- arms: clapping, waving, and a hand held out to somebody. Laid over whatever the body is doing ----
 F.arm=(o,k,a,dt)=>{const A=o.A,w=A.fw||(A.fw=[0,0]),l=A.fl||(A.fl=[[0,0,0],[0,0,0]]),g=o.ges,s=k?-1:1,T=SIM.T;let on=0;if(!g&&w[k]<=0)return;
-  if(g==='clap'){const q=.5+.5*Math.sin(T*15+o.ph*3);l[k]=[-s*(SHX-.035)+s*q*.15,Math.round(o.ph/1.7)%3?-.12:.32,.36];on=1}else if(g==='wave'&&k){l[k]=[s*(.12+.15*Math.sin(T*6.5+o.ph)),.5,.08];on=1}
+  if(g==='clap'){const q=.5+.5*Math.sin(T*15+o.ph*3);l[k]=[-s*(SHX-.035)+s*q*.15,Math.round(o.ph/1.7)%3?-.12:.32,.36];on=1}else if(g==='up'){l[k]=[s*(.14+.05*Math.sin(T*9+o.ph)),.5+.03*Math.sin(T*9),.06];on=1}else if(g==='head'){l[k]=[-s*.09,.31,.02];on=1}else if(g==='point'&&k){l[k]=[0,.07+.03*Math.sin(T*5),.52];on=1}else if(g==='wave'&&k){l[k]=[s*(.12+.15*Math.sin(T*6.5+o.ph)),.5,.08];on=1}
   w[k]+=clamp(on-w[k],-dt*4,dt*5);const e=w[k]*w[k]*(3-2*w[k]);for(let i=0;i<3;i++)a[i]+=(l[k][i]-a[i])*e};
 F.reach=(o,k,t,dt)=>{const A=o.A,w=A.sw||(A.sw=[0,0]),on=o.hs&&o.hk===k?1:0;if(!on&&w[k]<=0)return;if(on)(A.sp3||(A.sp3=[0,0]))[k]=o.hs;w[k]+=clamp(on-w[k],-dt*5,dt*7);const e=w[k]*w[k]*(3-2*w[k]),p=A.sp3[k];
   t[0]+=(p[0]-t[0])*e;t[1]+=(p[1]+.03*Math.sin(SIM.T*18)-t[1])*e;t[2]+=(p[2]-t[2])*e};
-F.people=()=>F.on?SUBS:[];F.subs=SUBS;F.refs=REFS;F.vis();
+F.people=()=>F.on?[...SUBS,...STAFF]:STAFF;F.staff=STAFF;F.subs=SUBS;F.refs=REFS;F.vis();
 })();

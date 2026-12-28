@@ -619,7 +619,7 @@ function makeCars(cars){
     wheelG=new THREE.CylinderGeometry(.34,.34,.24,12),lampG=new THREE.BoxGeometry(.4,.14,.06),n=cars.length;
   const body=new THREE.InstancedMesh(bodyG,stdM(0xffffff,.55,.28),n),glass=new THREE.InstancedMesh(glassG,stdM(0x10151B,.9,.08),n),wh=new THREE.InstancedMesh(wheelG,new THREE.MeshLambertMaterial({color:0x0E0E10}),n*4),
     hl=new THREE.InstancedMesh(lampG,new THREE.MeshStandardMaterial({color:0xFFFFFF,emissive:0xFFF1C9,emissiveIntensity:0}),n*2),tl=new THREE.InstancedMesh(lampG,new THREE.MeshStandardMaterial({color:0xFF2233,emissive:0xFF1122,emissiveIntensity:.25}),n*2);
-  busLights.push(hl.material);
+  busLights.push(hl.material);window.CARP=cars;
   cars.forEach((c,i)=>{PAR.position.set(c[0],0,c[1]);PAR.rotation.y=c[2];PAR.scale.setScalar(1);PAR.updateMatrix();
     const r=hash3(i,7,3),r2=hash3(i,9,5),sx=.96+r*.08,sz=.95+r2*.12,sy=r>.7?1.14:1;
     setPart(body,i,PAR,0,0,0,sx,sy,sz);body.setColorAt(i,new THREE.Color(c[3]));setPart(glass,i,PAR,0,0,0,sx,sy,sz);
@@ -795,8 +795,8 @@ if(D.suites){const sm=new THREE.MeshLambertMaterial({color:0xFFD9A0,emissive:0xF
   [[regions[1],Math.ceil(D.suites.n/2)],[regions[3],Math.floor(D.suites.n/2)]].forEach(([r,n])=>{for(let i=0;i<n;i++){
     const b=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.2,2.4),sm);put(b,r[1]+(r[2]-r[1])*(i+.5)/n,TT.d1+1.4,TT.y0+TT.h+1.2);scene.add(b)}})}
 const gm=aniso(new THREE.MeshLambertMaterial({color:0xE4E7EA}),'y',.3,.1,.45);
-[-1,1].forEach(s=>{[-3.7,3.7].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.4),gm);p.position.set(s*HW,1.2,z);scene.add(p)});
-  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,7.4),gm);bar.rotation.x=Math.PI/2;bar.position.set(s*HW,2.4,0);scene.add(bar)});
+[-1,1].forEach(s=>{[-3.7,3.7].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.4),gm);p.position.set(s*HW,1.2,z);p.castShadow=true;scene.add(p)});
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,7.4),gm);bar.rotation.x=Math.PI/2;bar.position.set(s*HW,2.4,0);bar.castShadow=true;scene.add(bar)});
 // goal nets: real mesh (line grid) on the classic box profile, with back stanchions
 {const W=7.4,H=2.44,D0=.1,DR=1.0,DB=2.0,CELL=.13,
   bz=t=>[(1-t)*(1-t)*DR+2*(1-t)*t*1.95+t*t*DB,(1-t)*(1-t)*H+2*(1-t)*t*1.9],          // back profile: roof edge -> ground, bowed outward
@@ -1508,6 +1508,38 @@ function grassStep(now){if(!grassL.length)return;
 function grassUI(){const e=$('grassq');e.innerHTML=['low','med','high'].map(q=>`<option value="${q}">${t('gq_'+q)}</option>`).join('');e.value=grassQ}
 $('grassq').onchange=e=>{grassQ=e.target.value;LS.set('svGrass',grassQ);buildGrass()};
 
+// ---- contact shadows: soft decals where things touch the ground ----
+// One instanced draw. Each decal is a rounded box with a soft edge; it fades and spreads as its object leaves the ground.
+// By day a player has a body blob and one per foot; under the floodlights four faint streaks point away from the four corners.
+const CSN=520,csAt=new THREE.InstancedBufferAttribute(new Float32Array(CSN*4),4);
+const csM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+  vertexShader:'attribute vec4 aCS;varying vec2 vP;varying vec4 vC;void main(){vC=aCS;vP=position.xz*2.*(aCS.xy+aCS.z);vec4 w=instanceMatrix*vec4(vP.x,0.,vP.y,1.);gl_Position=projectionMatrix*viewMatrix*w;}',
+  // aCS: half width, half length, softness, strength (negative: a streak that fades along its length)
+  fragmentShader:'varying vec2 vP;varying vec4 vC;void main(){float r=min(vC.x,vC.y);vec2 q=abs(vP)-vC.xy+r;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r;float a=1.-smoothstep(-vC.z*.6,vC.z,d);a*=a;if(vC.w<0.)a*=clamp(.5-vP.y/(2.*vC.y),0.,1.);gl_FragColor=vec4(.01,.03,.02,a*abs(vC.w));}'});
+const csMesh=(()=>{const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);g.setAttribute('aCS',csAt);const m=new THREE.InstancedMesh(g,csM,CSN);m.frustumCulled=false;m.renderOrder=1;m.raycast=()=>{};m.count=0;scene.add(m);return m})();
+let csN=0;
+function csPut(x,y,z,ry,hw,hl,soft,k){if(csN>=CSN||Math.abs(k)<.01)return;const c=Math.cos(ry),s=Math.sin(ry);
+  _m.set(c,0,s,x, 0,1,0,y, -s,0,c,z, 0,0,0,1);csMesh.setMatrixAt(csN,_m);csAt.setXYZW(csN++,hw,hl,soft,k)}
+// things that never move: goal posts and nets' ground bars, dugouts, the bus and the parked cars
+const csStatic=[];
+[-1,1].forEach(s=>{[-3.7,3.7].forEach(z=>csStatic.push([s*HW,.058,z,0,.13,.13,.42,.95]));csStatic.push([s*(HW+2),.058,0,0,.04,3.7,.22,.4]);[-3.7,3.7].forEach(z=>csStatic.push([s*(HW+1),.058,z,0,1,.03,.18,.25]))});
+[-12,12].forEach(x=>csStatic.push([x,.058,HH+4,0,4.5,.8,.7,.5]));
+if(window.BUSP)csStatic.push([window.BUSP.x,.1,window.BUSP.z,0,6.1,1.15,.75,.8]);
+(window.CARP||[]).forEach(c=>csStatic.push([c[0],.1,c[1],c[2],.8,2.05,.4,.7]));
+const CSY=.058;
+function contactStep(){csN=0;
+  const e=nightE,k=.74-.2*e,on=ss(.3,.95,e);
+  csStatic.forEach(a=>csPut(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]*(1-.25*e)));
+  const people=[...players];if(entr.ref)people.push(entr.ref);if(entr.ars)people.push(...entr.ars);
+  people.forEach(o=>{if(!o.g.visible)return;const p=o.g.position,ry=o.g.rotation.y,c=Math.cos(ry),s=Math.sin(ry),up=Math.max(0,p.y-.05),f=clamp(1-up/1.6,0,1);
+    csPut(p.x,CSY,p.z,ry,.2,.14,.42+up*.4,k*.75*f);
+    // each foot: where the swinging leg puts it, weaker while it is off the ground
+    [-.154,.154].forEach((lx,i)=>{const a=o.legs[i].rotation.x,fz=-Math.sin(a)*.86,lift=up+.88*(1-Math.cos(a));csPut(p.x+lx*c+fz*s,CSY,p.z-lx*s+fz*c,ry,.1,.12,.12+lift*.5,k*clamp(1-lift/.45,0,1))});
+    if(on>.02)spots.forEach(l=>{const dx=p.x-l.position.x,dz=p.z-l.position.z,d=Math.hypot(dx,dz)||1,L=clamp(2*d/(l.position.y-2),1,6),w=on*.3*clamp(1.25-d/95,.25,1);
+      csPut(p.x+dx/d*L/2,CSY,p.z+dz/d*L/2,Math.atan2(-dx,-dz)+Math.PI,.17,L/2,.16+L*.02,-w)})});
+  if(ball.visible){const h=Math.max(0,ball.position.y-.24),f=clamp(1-h/4,0,1);csPut(ball.position.x,CSY,ball.position.z,0,.1+h*.05,.1+h*.05,.2+h*.25,k*f*f)}
+  csMesh.count=csN;csMesh.instanceMatrix.needsUpdate=true;csAt.needsUpdate=true}
+
 // ---- state, painting, camera, input, panel ----
 let sel=null,hov=null,maxP=1e9,mode='orbit',auto=false,byPrice=false,heldTimer=0,focusBus=false;
 const BUSP=window.BUSP||null;
@@ -1537,7 +1569,7 @@ function frame(){
   // enough precision for the roof rings and the paved layers outside (no grey/white flicker from the overview)
   const nr=mode==='seat'?.25:clamp(camera.position.distanceTo(look)*.012,.25,2);
   const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}
-  grassStep(now);
+  grassStep(now);contactStep();
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 camera.position.set(0,EXT*1.5,EXT*1.5);

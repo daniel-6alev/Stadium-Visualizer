@@ -609,6 +609,66 @@ const paveT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;return t})();
 const paveM=c=>new THREE.MeshLambertMaterial({color:c,map:paveT});
 function paveGeo(w,l){const g=new THREE.PlaneGeometry(w,l),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/2,u.getY(i)*l/2);return g}
+// ---- the way into the car park and the team bus bay ----
+// The access road leaves the boulevard square, runs along and bends 90 degrees up into the car park (radius RC, 7 m wide).
+// A one-way loop turns off it, passes the bus bay and goes back out to the boulevard, so a coach never has to reverse.
+// Everything below (asphalt, kerbs, markings, trees, lamps, parked bus) is laid out from these lines.
+const ACC=D.env.type!=='forest'?null:(()=>{const z0=HH+D.roof.d1,ZR=z0+89,ZB=z0+62,LX=LOTX+4.2,LZ=z0+43,X0=6,H=3.5,HB=3.6,RJ=8,RB=7,RC=14,RU=(ZR-ZB)/2,UX=52,
+    arc=(cx,cz,r,a,b)=>{const n=Math.ceil(Math.abs(b-a)*r/.5),o=[];for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;o.push([cx+r*Math.cos(t),cz+r*Math.sin(t)])}return o},
+    line=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/.5),o=[];for(let i=0;i<=n;i++)o.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);return o},
+    mk=p=>{const P=p.filter((q,i)=>!i||Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1])>1e-4),N=P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[-(b[1]-a[1])/l,(b[0]-a[0])/l]});return{P,N}};
+  const car=mk([...line([X0+RJ,ZR],[LX-RC,ZR]),...arc(LX-RC,ZR-RC,RC,Math.PI/2,0),...line([LX,ZR-RC],[LX,LZ])]),
+    bus=mk([...arc(UX,ZR-RU,RU,Math.PI/2,-Math.PI/2),...line([UX,ZB],[X0+RB,ZB])]);
+  // half the width of a junction mouth, r metres of corner radius, at a distance x from the boulevard's edge
+  const mw=(h,r,x)=>h+r-Math.sqrt(Math.max(0,r*r-(r-x)*(r-x)));
+  const mouth=(z,h,r)=>{const a=[],b=[];for(let i=0;i<=24;i++){const x=r*i/24,w=mw(h,r,x);a.push([X0+x,z-w]);b.push([X0+x,z+w])}return[a,b]};
+  const mR=mouth(ZR,H,RJ),mB=mouth(ZB,HB,RB),BY=ZB-HB,BZ=BY-3.5,bay=[[51,BY],[44,BZ],[21,BZ],[14,BY]];
+  const near=(c,x,z)=>{let m=1e9;for(const p of c.P)m=Math.min(m,(p[0]-x)**2+(p[1]-z)**2);return Math.sqrt(m)};
+  const inBay=(x,z,m)=>z>=BZ-m&&z<=BY+m&&x>14-m+(BY-z)*2&&x<51+m-(BY-z)*2;
+  const inM=(x,z,m)=>x>=X0-.01&&((x<=X0+RJ&&Math.abs(z-ZR)<=mw(H,RJ,x-X0)+m)||(x<=X0+RB&&Math.abs(z-ZB)<=mw(HB,RB,x-X0)+m));
+  // on(x,z,m,skip): is the point on the new asphalt, grown by m metres
+  const on=(x,z,m=0,skip='')=>(skip!=='car'&&near(car,x,z)<=H+m&&z>=LZ-.01&&x>=X0+RJ-.3)||(skip!=='bus'&&near(bus,x,z)<=HB+m&&x>=X0+RB-.3)||(skip!=='bay'&&inBay(x,z,m))||(skip!=='mouth'&&inM(x,z,m));
+  return{z0,ZR,ZB,LX,LZ,X0,H,HB,RJ,RB,RC,RU,UX,car,bus,mR,mB,mw,BY,BZ,bay,on,park:[36.5,(BY+BZ)/2]}})();
+// flat polygon on the ground, with paving slabs of two metres when it carries the slab texture
+function flatPoly(p,mat,y){const s=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ShapeGeometry(s),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/2,u.getY(i)/2);
+  const m=new THREE.Mesh(g,mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;scene.add(m);return m}
+// a strip that follows a line {P,N} between the offsets a and b (kerbs also have sides from y0 to y1); keep(x,z,i) leaves gaps
+function ribbon(c,a,b,y0,y1,keep,out){for(let i=1;i<c.P.length;i++){const p=c.P[i-1],q=c.P[i],n=c.N[i-1],m=c.N[i],k=(a+b)/2;
+    if(keep&&!keep((p[0]+q[0])/2+(n[0]+m[0])/2*k,(p[1]+q[1])/2+(n[1]+m[1])/2*k,i))continue;
+    const V=(s,t,o,y)=>[s[0]+t[0]*o,y,s[1]+t[1]*o],quad=(A,B,C,E)=>out.push(...A,...B,...C,...A,...C,...E);
+    const A=V(p,n,a,y1),B=V(q,m,a,y1),C=V(q,m,b,y1),E=V(p,n,b,y1);if(b>a)quad(E,C,B,A);else quad(A,B,C,E);
+    if(y0<y1){quad(V(p,n,a,y0),V(q,m,a,y0),B,A);quad(V(p,n,b,y0),V(q,m,b,y0),C,E);quad(V(p,n,a,y0),A,E,V(p,n,b,y0));quad(V(q,m,a,y0),B,C,V(q,m,b,y0))}}return out}
+function triMesh(v,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m}
+function buildAccess(){if(!ACC)return;const A=ACC,rm=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o)),asph=rm(0x34373C),dir=pts=>({P:pts,N:pts.map((q,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[-(b[1]-a[1])/l,(b[0]-a[0])/l]})});
+  const road=[];ribbon(A.car,-A.H,A.H,.06,.06,null,road);ribbon(A.bus,-A.HB,A.HB,.06,.06,null,road);triMesh(road,asph);
+  [A.mR,A.mB].forEach(([a,b])=>flatPoly([...a,...b.slice().reverse()],asph,.06));flatPoly(A.bay,asph,.06);
+  // kerbs: along every edge, left out where another piece of asphalt joins and where the pavement crosses
+  const kb=[],kk=me=>(x,z)=>x>9&&!A.on(x,z,.02,me);
+  [-1,1].forEach(s=>{ribbon(A.car,s*A.H,s*(A.H+.25),0,.17,kk('car'),kb);ribbon(A.bus,s*A.HB,s*(A.HB+.25),0,.17,kk('bus'),kb)});
+  [A.mR,A.mB].forEach(([a,b])=>{ribbon(dir(a),0,-.25,0,.17,kk(''),kb);ribbon(dir(b),0,.25,0,.17,kk(''),kb)});
+  {const den=[];for(let i=0;i<3;i++){const p=A.bay[i],q=A.bay[i+1],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.5);for(let k=0;k<n;k++)den.push([p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n])}den.push(A.bay[3]);ribbon(dir(den),0,.25,0,.17,kk('bay'),kb)}
+  triMesh(kb,rm(0x9A9EA4,{side:THREE.DoubleSide}));
+  // the east pavement of the boulevard, cut back round the two junctions; crossings are painted across them, square to the road
+  const pave=paveM(0x88827A),zE=A.z0+22+160,cut=(m,s)=>m[s].filter(p=>p[0]<9).concat([[9,s?m.z+A.mw(m.h,m.r,3):m.z-A.mw(m.h,m.r,3)]]);
+  const J=[Object.assign([...A.mB],{z:A.ZB,h:A.HB,r:A.RB}),Object.assign([...A.mR],{z:A.ZR,h:A.H,r:A.RJ})];
+  flatPoly([[6,A.z0+22],...cut(J[0],0),[9,A.z0+22]],pave,.075);flatPoly([...cut(J[0],1),...cut(J[1],0).reverse()],pave,.075);flatPoly([...cut(J[1],1),[9,zE],[6,zE]],pave,.075);
+  // platform beside the bay, joined to the footway and so to the straight path to entrance В3
+  flatPoly([[20,A.z0+54],[44,A.z0+54],[44,A.BZ-.25],[20,A.BZ-.25]],pave,.05);flatPoly([[29+PATHW/2,A.z0+50],[44,A.z0+50],[44,A.z0+54],[29+PATHW/2,A.z0+54]],pave,.05);
+  // markings
+  const w=[],yl=[],Y=.085,seg=(o,x0,z0,x1,z1)=>o.push(x0,Y,z1,x1,Y,z1,x1,Y,z0,x0,Y,z1,x1,Y,z0,x0,Y,z0),dash=(x,z,i)=>i%8<4&&x>13;
+  ribbon(A.car,-.07,.07,Y,Y,dash,w);
+  [-1,1].forEach(s=>{const o=s*(A.H-.3);ribbon(A.car,o-.06,o+.06,Y,Y,(x,z)=>x>14&&!A.on(x,z,.1,'car'),w);const q=s*(A.HB-.3);ribbon(A.bus,q-.06,q+.06,Y,Y,(x,z)=>x>13&&!A.on(x,z,.1,'bus'),w)});
+  J.forEach(m=>{const W=A.mw(m.h,m.r,1.5)-.35,n=Math.floor(W*2);for(let i=0;i<=n;i++){const z=m.z-W+(2*W)*(i+.0)/n;if(i%2===0)seg(w,6.25,z-.25,8.75,z+.25)}});
+  seg(w,10,A.ZR-A.H+.45,10.4,A.ZR-.2);seg(w,10,A.ZB-A.HB+.45,10.4,A.ZB+A.HB-.45);                    // stop lines before the boulevard
+  {const x0=21.4,x1=43.6,z0=A.BZ+.15,z1=A.BY-.05;seg(yl,x0,z0,x1,z0+.12);seg(yl,x0,z0,x0+.12,z1);seg(yl,x1-.12,z0,x1,z1);for(let x=x0;x<x1-.5;x+=1.5)seg(yl,x,z1-.12,x+.9,z1)}
+  triMesh(w,rm(0xE8E8E8));triMesh(yl,rm(0xF2C230));
+  const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';f(x);const t=new THREE.CanvasTexture(c);t.anisotropy=MAXA;return t};
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(6,2.6),rm(0xffffff,{map:cv(512,222,x=>{x.fillStyle='#F2C230';x.font='bold 210px Arial, sans-serif';x.fillText('BUS',256,122,490)}),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(25.4,Y,A.park[1]);m.receiveShadow=true;scene.add(m)}
+  signBoard(3.6,1.35,cv(640,240,x=>{x.fillStyle='#1F5AA6';x.fillRect(0,0,640,240);x.strokeStyle='#fff';x.lineWidth=8;x.strokeRect(9,9,622,222);x.fillStyle='#fff';x.font='bold 62px Arial, sans-serif';x.fillText('Автобус на отбора',320,92,580);x.font='bold 44px Arial, sans-serif';x.fillText('TEAM BUS',320,170,580)}),46.6,3.1,A.z0+53,0);
+  // lamps on the outside of the road
+  const lp=(c,k,o)=>{const p=c.P[k],n=c.N[k],x=p[0]+n[0]*o,z=p[1]+n[1]*o,q=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,6.5,6),rm(0x555B63)),h=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.8}));
+    q.position.set(x,3.25,z);h.position.set(x,6.7,z);scene.add(q,h);A.lamps.push([x,z])};
+  A.lamps=[];const n=A.car.P.length;[.14,.38,.6,.82].forEach(f=>lp(A.car,Math.round(n*f),A.H+1.3));lp(A.bus,Math.round(A.bus.P.length*.5),-(-A.HB-1.1)*-1);lp(A.bus,Math.round(A.bus.P.length*.78),-A.HB-1.3)}
 // street sign: a board with the same picture on both faces. The post comes up from below and ends inside the board,
 // so it never shows across the picture or above the top edge
 function signBoard(w,h,tex,x,y,z,ry){const T=.2,r=.07,face=new THREE.MeshBasicMaterial({map:tex}),edge=new THREE.MeshLambertMaterial({color:0x8E959D}),g=new THREE.Group(),top=y-h/2+.12;
@@ -622,7 +682,7 @@ function buildPark(){
   const bn=[],lm=[];
   const strip=(g,s0,s1)=>{const m=new THREE.Mesh(paveGeo(PATHW,s1-s0),pm),c=(s0+s1)/2;m.rotation.set(-Math.PI/2,0,Math.atan2(g.nx,g.nz));m.position.set(g.x+g.nx*c,.05,g.z+g.nz*c);m.receiveShadow=true;scene.add(m)};
   GATEP.forEach((g,k)=>{const at=(s,l)=>[g.x+g.nx*s+g.nz*l,g.z+g.nz*s-g.nx*l],front=g.nz>.5;   // front: the gate opens on the forecourt, 22 m deep
-    const S0=HH+D.roof.d1+22-g.z;if(k>3){strip(g,S0,S0+2);strip(g,S0+10,S0+28);return}   // broken by the car park's drive
+    const S0=HH+D.roof.d1+22-g.z;if(k>3){strip(g,S0,S0+28);return}   // no road crosses it
     strip(g,front?S0:0,g.len);
     for(let s=27,i=0;s<g.len-8;s+=22,i++)lm.push(at(s,(i%2?1:-1)*(PATHW/2+.7)));
     for(let s=36,i=0;s<g.len-8;s+=38,i++){const q=i%2?-1:1,[x,z]=at(s,q*(PATHW/2+.6));bn.push([x,z,Math.atan2(-q*g.nx,q*g.nz)+Math.PI])}});
@@ -640,7 +700,7 @@ function buildPark(){
   signBoard(4,1,new THREE.CanvasTexture(sc),-9.6,4.4,zc0+34,0);
   const bm=new THREE.MeshLambertMaterial({color:0x2F353C}),gl=new THREE.MeshLambertMaterial({color:0xBFD6E6,transparent:true,opacity:.45}),bs=new THREE.Group();
   [[3.2,.12,1.6,0,2.6,0,bm],[3.2,2.4,.06,0,1.4,-.7,gl],[.06,2.4,1.6,-1.6,1.4,0,gl],[.1,2.6,.1,-1.55,1.3,.7,bm],[.1,2.6,.1,1.55,1.3,.7,bm],[2.2,.08,.5,0,.5,-.4,new THREE.MeshLambertMaterial({color:0x7A5A3A})]].forEach(([w,h,d,x,y,z,m])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);bs.add(b)});
-  bs.position.set(9.8,0,zc0+56);scene.add(bs);
+  bs.position.set(10.8,0,zc0+45);scene.add(bs);
 }
 
 // ---- team coach parked in the car park (modelled from the reference photos) ----
@@ -705,7 +765,7 @@ function makeBus(){
  {const x=rc.getContext('2d');x.fillStyle='#3A3D42';x.fillRect(0,0,128,256);for(let i=0;i<500;i++){x.fillStyle='rgba(255,255,255,'+Math.random()*.06+')';x.fillRect(Math.random()*128,Math.random()*256,2,2)}x.fillStyle='#E8E8E8';x.fillRect(60,20,8,90);x.fillRect(4,0,3,256);x.fillRect(121,0,3,256)}
  const rt=new THREE.CanvasTexture(rc);rt.wrapT=THREE.RepeatWrapping;rt.repeat.set(1,Lr/16);rt.anisotropy=MAXA;
  const road=new THREE.Mesh(new THREE.PlaneGeometry(12,Lr),new THREE.MeshLambertMaterial({map:rt}));road.rotation.x=-Math.PI/2;road.position.set(0,.045,zc0+Lr/2+22);road.receiveShadow=true;scene.add(road);
- [-1,1].forEach(s=>{const w=new THREE.Mesh(paveGeo(3,Lr),paveM(0x88827A));w.rotation.x=-Math.PI/2;w.position.set(s*7.5,.075,zc0+Lr/2+22);scene.add(w)});
+ (ACC?[-1]:[-1,1]).forEach(s=>{const w=new THREE.Mesh(paveGeo(3,Lr),paveM(0x88827A));w.rotation.x=-Math.PI/2;w.position.set(s*7.5,.075,zc0+Lr/2+22);scene.add(w)});buildAccess();
  // forecourt: follows the facade in front of the gates on this side and ends well before the car park
  if(D.env.type==='forest'){const A=HW+D.roof.d1,W=36,sh=new THREE.Shape();sh.moveTo(-W,-(zc0+22));sh.lineTo(W,-(zc0+22));for(let i=0;i<=24;i++){const x=W-2*W*i/24;sh.lineTo(x,-zc0*Math.pow(1-Math.pow(x/A,4),.25))}
    const g=new THREE.ShapeGeometry(sh),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/2,u.getY(i)/2);
@@ -720,22 +780,25 @@ function makeBus(){
   // car park beside the road
  {const cx=LOTX,cz=zc0+28,LW=LOTW,LD=34,lcz=cz-2,pal=[0xB5121B,0xE5E5E5,0x1C1C22,0x2A4D8F,0x8A8F96,0xF2F2F2,0x3E3E46,0x0F5A3A];
   const pk=new THREE.Mesh(new THREE.PlaneGeometry(LW,LD),rm(0x34373C));pk.rotation.x=-Math.PI/2;pk.position.set(cx,.06,lcz);pk.receiveShadow=true;scene.add(pk);
-  const dw=new THREE.Mesh(new THREE.PlaneGeometry(cx-LW/2-9,8),rm(0x34373C));dw.rotation.x=-Math.PI/2;dw.position.set((cx-LW/2+9)/2,.06,cz);scene.add(dw);
-  // kerb round the car park, open at the drive, and zebra crossings where the gate paths meet the drive
+  if(!ACC){const dw=new THREE.Mesh(new THREE.PlaneGeometry(cx-LW/2-9,8),rm(0x34373C));dw.rotation.x=-Math.PI/2;dw.position.set((cx-LW/2+9)/2,.06,cz);scene.add(dw)}
+  // kerb round the car park, open where the access road comes in from the south and at the footway to the forecourt
   {const km=rm(0x8E9298),K=(w,d,x,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),km);b.position.set(x,.09,z);b.receiveShadow=true;scene.add(b)},x0=cx-LW/2,x1=cx+LW/2,z0=lcz-LD/2,z1=lcz+LD/2;
-   K(LW+.6,.3,cx,z0-.15);K(LW+.6,.3,cx,z1+.15);K(.3,LD,x1+.15,lcz);K(.3,zc0+19.6-z0,x0-.15,(z0+zc0+19.6)/2);K(.3,2,x0-.15,cz-5);K(.3,z1-cz-4,x0-.15,(z1+cz+4)/2);
-   const zm=rm(0xE8E8E8);GATEP.slice(4).forEach(g=>{for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.PlaneGeometry(PATHW-1,.5),zm);b.rotation.x=-Math.PI/2;b.position.set(g.x,.085,cz-3.5+i);scene.add(b)}})}
-  const lp=[],cars=[];
-  [cz-16,cz-11.2,cz,cz+4.8].forEach(zr=>{for(let i=0;i<=22;i++){const x=cx-29.7+i*2.7;lp.push(x,.08,zr-2.4,x,.08,zr+2.4)}
-    for(let i=0;i<22;i++)if(rnd()<.72)cars.push([cx-28.35+i*2.7,zr,rnd()<.5?0:Math.PI,pal[(rnd()*pal.length)|0]])});
-  scene.add(...makeCars(cars),new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lp,3)),new THREE.LineBasicMaterial({color:0xE8E8E8})));
+   K(LW+.6,.3,cx,z0-.15);K(.3,LD,x1+.15,lcz);K(.3,zc0+19.6-z0,x0-.15,(z0+zc0+19.6)/2);
+   if(ACC){const a=ACC.LX-ACC.H,b=ACC.LX+ACC.H;K(a-x0+.3,.3,(a+x0-.3)/2,z1+.15);K(x1+.3-b,.3,(x1+.3+b)/2,z1+.15);K(.3,z1-zc0-22,x0-.15,(z1+zc0+22)/2)}
+   else{K(LW+.6,.3,cx,z1+.15);K(.3,2,x0-.15,cz-5);K(.3,z1-cz-4,x0-.15,(z1+cz+4)/2)}}
+  // four rows of bays along two aisles, 6.4 and 7.8 m wide; the middle rows leave a lane free at both ends to turn from one
+  // aisle into the other, and the south row leaves the way in
+  const lp=[],cars=[],free=(r,i)=>!((r===1||r===2)&&(i<2||i>19))&&!(r===3&&i>10&&i<14);
+  [cz-16.4,cz-5,cz-.2,cz+12.4].forEach((zr,r)=>{for(let i=0;i<=22;i++){const x=cx-29.7+i*2.7;if((i<22&&free(r,i))||(i>0&&free(r,i-1)))lp.push(x-.05,.08,zr+2.4,x+.05,.08,zr+2.4,x+.05,.08,zr-2.4,x-.05,.08,zr+2.4,x+.05,.08,zr-2.4,x-.05,.08,zr-2.4)}
+    for(let i=0;i<22;i++)if(rnd()<.72){const c=[cx-28.35+i*2.7,zr,rnd()<.5?0:Math.PI,pal[(rnd()*pal.length)|0]];if(free(r,i))cars.push(c)}});
+  scene.add(...makeCars(cars));triMesh(lp,rm(0xE8E8E8));
   const sg=document.createElement('canvas');sg.width=256;sg.height=128;
   {const x=sg.getContext('2d');x.fillStyle='#1F5AA6';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='bold 96px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('P',58,66);x.font='bold 36px Arial';x.fillText(D.parkText,172,68)}
-  signBoard(5,2.5,new THREE.CanvasTexture(sg),11,5,cz+9,0);
+  signBoard(5,2.5,new THREE.CanvasTexture(sg),13,5,ACC?ACC.ZR+10:cz+9,0);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const x=cx+a*(LW/2+.9),z=lcz+b*(LD/2+.9),p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,6.5,6),rm(0x555B63)),h=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.8}));
     p.position.set(x,3.25,z);h.position.set(x,6.7,z);scene.add(p,h)})}
- if(D.bus){const bg=makeBus(),bx=LOTX-8,bz=zc0+28+11.6;bg.position.set(bx,0,bz);bg.rotation.y=Math.PI;scene.add(bg);window.BUSP={x:bx,z:bz}}
- const r2=prng(4711),free=(x,z)=>gateClear(x,z,6)&&!(Math.abs(x)<42&&z>zc0-6&&z<zc0+28)&&!(Math.abs(x)<15&&z>zc0-8)&&!(x>0&&x<39&&z>zc0&&z<zc0+60)&&!(x>LOTX-LOTW/2-6&&x<LOTX+LOTW/2+6&&z>zc0+3&&z<zc0+49);
+ if(D.bus){const bg=makeBus(),[bx,bz]=ACC?ACC.park:[LOTX-8,zc0+28+11.6];bg.position.set(bx,0,bz);bg.rotation.y=Math.PI;scene.add(bg);window.BUSP={x:bx,z:bz}}
+ const r2=prng(4711),free=(x,z)=>gateClear(x,z,6)&&!(Math.abs(x)<42&&z>zc0-6&&z<zc0+28)&&!(Math.abs(x)<15&&z>zc0-8)&&!(x>0&&x<39&&z>zc0&&z<zc0+60)&&!(x>LOTX-LOTW/2-6&&x<LOTX+LOTW/2+6&&z>zc0+3&&z<zc0+49)&&!(ACC&&((x>0&&x<ACC.LX+10&&z>zc0&&z<ACC.ZR+9)||(x>0&&x<24&&z<ACC.ZR+24&&z>zc0)));
  const scat=(n,a,b,f)=>{for(let i=0;i<n;i++){let x,z,k=0;do{const p=se(rnd()*TAU,a+rnd()*(b-a));x=p[0];z=-p[1]}while(!ok(x,z)&&k++<30);
    // trees that would stand on the paths, the forecourt or the car park move elsewhere; a generator of their own keeps the page's random sequence
    for(k=0;D.env.type==='forest'&&!free(x,z)&&k<60;k++){const p=se(r2()*TAU,a+r2()*(b-a));x=p[0];z=-p[1]}f(x,z,i)}};
@@ -2129,7 +2192,7 @@ function contactStep(){csN=0;
 
 // ---- state, painting, camera, input, panel ----
 let sel=null,hov=null,maxP=1e9,mode='orbit',auto=false,byPrice=false,heldTimer=0,focusBus=false;
-const BUSP=window.BUSP||null;
+const BUSP=window.BUSP||null,zc0V=HH+D.roof.d1;
 const pc2=s=>new THREE.Color(0x14B8A6).lerp(new THREE.Color(0xF59E0B),(s.pmin-PMIN)/Math.max(1,PMAX-PMIN)).getHex();
 function paint(s){
   const over=s.pmin>maxP,c=s.sold?0x6B7280:byPrice?pc2(s):s.col,em=s===sel?0xFFD84D:s===hov?0x555555:0;
@@ -2339,7 +2402,7 @@ function setView(v){
   if(v==='pitch'||v==='tix'){const E=EYE[v];seatPos.set(...E.p);const dx=E.at[0]-E.p[0],dz=E.at[2]-E.p[2];sy=Math.atan2(dx,dz);sp=Math.atan2(E.at[1]-E.p[1],Math.hypot(dx,dz));mode='seat';
     $('back').hidden=false;$('hint').textContent=t(v==='pitch'?'hintPitch':'hintTix');return}
   mode='orbit';$('back').hidden=true;$('hint').textContent=t('hint');
-  if(v==='bus'){wantFocus.set(BUSP.x,2,BUSP.z);wantRad=34;RMIN=14;ph=.95;th=Math.PI*.75}else{wantFocus.set(0,2,0);wantRad=EXT*1.7;RMIN=EXT*.6;ph=.78}
+  if(v==='bus'){if(ACC){wantFocus.set(52,0,zc0V+46);wantRad=78*clamp(1.4/camera.aspect,1,2);ph=.82;th=-.12}else{wantFocus.set(BUSP.x,2,BUSP.z);wantRad=34;ph=.95;th=Math.PI*.75}RMIN=14}else{wantFocus.set(0,2,0);wantRad=EXT*1.7;RMIN=EXT*.6;ph=.78}
   if(snapCam){focus.copy(wantFocus);rad=wantRad}}
 $('views').onchange=e=>setView(e.target.value);
 $('byprice').onchange=e=>{byPrice=e.target.checked;paintAll()};

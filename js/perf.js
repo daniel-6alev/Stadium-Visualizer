@@ -39,13 +39,13 @@ P.judge=(ms,cpu,gpu,t=now())=>{const work=Math.max(cpu,gpu);
   S.slow=0;if(idx>=TOP)return 0;if(t>S.capTill)S.cap=TOP;if(idx>=S.cap)return 0;
   const lev=L[idx+1][0]!==L[idx][0],room=gpu?work<(lev?6:9.5):ms<17.6&&cpu<(lev?5:8);
   S.fast=room?S.fast+1:0;if(S.fast<(lev?5:3))return 0;S.fast=0;S.upAt=t;return 1};
-const WIN=1600;
+const WIN=1600;let next=null;   // a change waits for the start of the next frame: a new size empties the picture, so it has to be drawn right after
 function look(){const t=now(),n=S.dt.length,sum=t-S.from;if(sum<WIN||(n<12&&sum<3500)||n<4)return;
   const ms=med(S.dt),cpu=med(S.cpu),gpu=S.gpu.length?med(S.gpu):0;P.now={ms,cpu,gpu};S.dt.length=S.cpu.length=S.gpu.length=0;S.from=t;
-  if(P.sel!=='auto')return;const d=P.judge(ms,cpu,gpu);if(d)go(idx+d,`${ms.toFixed(1)} ms, cpu ${cpu.toFixed(1)}, gpu ${gpu.toFixed(1)}`)}
+  if(P.sel!=='auto')return;const d=P.judge(ms,cpu,gpu);if(d)next=[idx+d,`${ms.toFixed(1)} ms, cpu ${cpu.toFixed(1)}, gpu ${gpu.toFixed(1)}`]}
 
 // ---- called round every frame ----
-P.begin=()=>{const t=S.t0=now();if(S.last&&t>S.from&&!document.hidden)S.dt.push(t-S.last);S.last=t;
+P.begin=()=>{if(next){const n=next;next=null;if(P.sel==='auto')go(...n)}const t=S.t0=now();if(S.last&&t>S.from&&!document.hidden)S.dt.push(t-S.last);S.last=t;
   if(ext&&!q&&qn++%3===0){q=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q);q.open=true;q.at=t}};
 P.end=()=>{const t=now();if(q&&q.open){gl.endQuery(ext.TIME_ELAPSED_EXT);q.open=false}
   else if(q&&gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE)){if(!gl.getParameter(ext.GPU_DISJOINT_EXT)&&q.at>S.from)S.gpu.push(gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6);gl.deleteQuery(q);q=null}

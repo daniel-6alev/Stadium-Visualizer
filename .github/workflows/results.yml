@@ -1,0 +1,53 @@
+name: Update results
+
+on:
+  schedule:
+    - cron: "17 4 * * *"   # every morning (UTC), after the evening matches
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-results
+  cancel-in-progress: false
+
+jobs:
+  results:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Script tests
+        run: python -m unittest discover -s scripts/tests -v
+
+      - name: Refresh data/games.json from Wikipedia
+        run: |
+          set -o pipefail
+          python scripts/update_results.py | tee result.log
+          { echo "## Results"; echo '```'; cat result.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only data/games.json is committed. The seat workflow commits only api/, so putting this commit on top of the
+      # other one can never conflict; a push that comes second is tried again.
+      - name: Commit changed results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/games.json
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "Update results $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            sleep $((i*5))
+          done
+          exit 1

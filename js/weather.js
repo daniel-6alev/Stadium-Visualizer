@@ -23,7 +23,10 @@ const U=WX.U={uWx:new Float32Array(4),uWo:null,uWr:new Float32Array(4),uWs:new F
 SC.fog_pars_vertex='#ifdef USE_FOG\n varying vec3 vFogV;\n#endif';SC.fog_vertex='#ifdef USE_FOG\n vFogV=mvPosition.xyz;\n#endif';
 SC.fog_pars_fragment='#ifdef USE_FOG\n uniform vec3 fogColor;varying vec3 vFogV;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n #else\n uniform float fogNear,fogFar;\n #endif\n#endif';
 SC.tonemapping_fragment=`#if defined(USE_FOG)&&defined(FOG_EXP2)
- {float fz=dot(vFogV,vFogV)*fogDensity*fogDensity;gl_FragColor.rgb=mix(fogColor,gl_FragColor.rgb,exp(-fz));}
+ {float fz=dot(vFogV,vFogV)*fogDensity*fogDensity;
+  // seen from above, the stands stay clear of haze: their colours show what is free, taken and chosen
+  vec2 fe=((vFogV-viewMatrix[3].xyz)*mat3(viewMatrix)).xz/vec2(${LIT.bowl[0]},${LIT.bowl[1]});fe*=fe;fz*=1.-.9*(1.-smoothstep(1.1,1.7,dot(fe,fe)))*smoothstep(18.,45.,-dot(viewMatrix[3].xyz,viewMatrix[1].xyz));
+  gl_FragColor.rgb=mix(fogColor,gl_FragColor.rgb,exp(-fz));}
 #endif
 `+SC.tonemapping_fragment;SC.fog_fragment='';
 

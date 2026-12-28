@@ -840,7 +840,7 @@ function menBuild(){if(MM_)MM_.all.forEach(m=>{scene.remove(m);m.geometry.dispos
     round=(r1,r2,cap)=>{const p=[],n=4;for(let i=0;i<=n;i++){const t=i/n*Math.PI/2;p.push(new THREE.Vector2(r2*Math.sin(t),-.5+cap*(1-Math.cos(t))))}for(let i=0;i<=n;i++){const t=(1-i/n)*Math.PI/2;p.push(new THREE.Vector2(r1*Math.sin(t),.5-cap*(1-Math.cos(t))))}return new THREE.LatheGeometry(p,a)};
   const foot=new THREE.BoxGeometry(.095,.085,.27,1,1,2);{const p=foot.attributes.position;for(let i=0;i<p.count;i++){if(p.getZ(i)>.1){p.setY(i,p.getY(i)>0?p.getY(i)-.035:p.getY(i));p.setX(i,p.getX(i)*.75)}}foot.computeVertexNormals()}
   const chest=round(.205,.155,.09);chest.scale(1,1,.6);const pel=round(.165,.175,.1);pel.scale(1,1,.68);
-  const M=MM_={dirty:true,all,torso:mkI(chest,1,kit()),pel:mkI(pel,1,kit()),neck:mkI(cy(.052,.06),1),head:mkI(new THREE.SphereGeometry(.115,b,b*.7|0).scale(.92,1.12,1.02),1),hair:mkI(new THREE.SphereGeometry(.122,b,b*.6|0,0,TAU,0,Math.PI*.52).scale(.93,1.12,1.03),1),
+  const M=MM_={dirty:true,all,torso:mkI(chest,1,kit()),pel:mkI(pel,1,kit()),neck:mkI(cy(.052,.06),1),head:mkI(new THREE.SphereGeometry(.115,b,b*.7|0).scale(.92,1.12,1.02),1),hair:mkI(new THREE.SphereGeometry(.13,b,b*.6|0,0,TAU,0,Math.PI*.52).scale(.93,1.12,1.03),1),
     slv:mkI(round(.066,.072,.05),2,kit()),uarm:mkI(round(.05,.042,.05),2),farm:mkI(round(.043,.033,.05),2),hand:mkI(new THREE.SphereGeometry(.048,a,a*.6|0),2),
     leg:mkI(round(.098,.112,.05),2,kit()),thigh:mkI(round(.082,.06,.05),2),shin:mkI(round(.064,.043,.05),2,kit()),foot:mkI(foot,2)};
   // shirt numbers: one atlas, the cell comes with the instance

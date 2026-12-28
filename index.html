@@ -192,6 +192,7 @@ const cv=$('cv');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){
   $('view').innerHTML='<p style="padding:24px">3D needs WebGL, which this browser does not offer. Try another browser.</p>';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const MAXA=renderer.capabilities.getMaxAnisotropy();   // sharpest texture filtering at grazing angles
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.25,900);
 scene.add(new THREE.HemisphereLight(0xdfe9ff,0x6a7480,.95));
 const sun=new THREE.DirectionalLight(0xfff4e0,.95);scene.add(sun);
@@ -210,7 +211,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 sun.position.set(EXT*.6,EXT*1.5,EXT*.5);sun.shadow.bias=-.0008;
 const gc=document.createElement('canvas');gc.width=gc.height=256;
 {const x=gc.getContext('2d'),g=x.createRadialGradient(128,128,40,128,128,128);g.addColorStop(0,D.ground);g.addColorStop(.6,D.ground);g.addColorStop(1,D.ground+'00');x.fillStyle=g;x.fillRect(0,0,256,256);if(D.env.type==='forest')for(let i=0;i<1500;i++){x.fillStyle='rgba('+(40+Math.random()*50|0)+','+(70+Math.random()*60|0)+',40,.25)';x.fillRect(Math.random()*256,Math.random()*256,3,3)}}
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(EXT*7,EXT*7),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(gc),transparent:true}));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(EXT*7,EXT*7),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(gc),transparent:true}));ground.material.map.anisotropy=MAXA;
 ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;scene.add(ground);
 // turf with mowing stripes, noise and full markings; the grass runs on past the lines right up to the stands
 const TURFK=0xB2B2AC;   // tones the turf down so the day light does not clip the green
@@ -230,7 +231,7 @@ for(const s of [0,1]){const x0=s?1024:0,dr=s?-1:1;
   c.beginPath();c.arc(x0+dr*X(11),320,4,0,7);c.fill();
   c.beginPath();c.arc(x0+dr*X(11),320,X(9.15),s?Math.PI-.93:-.93,s?Math.PI+.93:.93);c.stroke()}
 c.setTransform(1,0,0,1,0,0);
-const pt=new THREE.CanvasTexture(pc);pt.anisotropy=8;
+const pt=new THREE.CanvasTexture(pc);pt.anisotropy=MAXA;
 // dugouts
 [-12,12].forEach(x=>{const z=HH+3.8,L=c=>new THREE.MeshLambertMaterial({color:c}),G=c=>new THREE.MeshLambertMaterial({color:0xBFD6E6,transparent:true,opacity:c});
   const add=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=true;scene.add(b)};
@@ -241,7 +242,7 @@ const sk=document.createElement('canvas');sk.width=256;sk.height=64;
  let r=3;const R=()=>(r=r*16807%2147483647)/2147483647;
  for(let i=0;i<16;i++){const ox=i*16;
    }}
-const seatTex=new THREE.CanvasTexture(sk);seatTex.wrapS=THREE.RepeatWrapping;seatTex.anisotropy=4;
+const seatTex=new THREE.CanvasTexture(sk);seatTex.wrapS=THREE.RepeatWrapping;seatTex.anisotropy=MAXA;
 
 // rounded-rectangle outline: point at angle t, offset d from the pitch edge
 // near the pitch the outline is almost rectangular (superellipse power 12), easing back to the
@@ -385,6 +386,40 @@ function vomCut(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,VU);
   for(int i=0;i<${MAXV};i++){if(i>=uVN)break;vec4 A=uVA[i],B=uVB[i];vec2 q=vWP.xz-A.xy;float s=dot(q,A.zw),w=abs(-q.x*A.w+q.y*A.z);
     if(w<B.z){if(s>-.06&&s<B.x-.03&&vWP.y>${f3(VYF+.015)}&&vWP.y<${f3(VYC+.02)})discard;if(abs(s-B.y)<.6&&vWP.y<${f3(VTH)})discard;}}`)};
   m.customProgramCacheKey=()=>'vomcut';return m}
+// ---- anisotropic highlights on Lambert materials (r128 has none built in) ----
+// Ward lobe stretched across the material's grain, for the sun and the four floodlights. The grain runs:
+// 'x' along the object's x axis (seat plastic), 'long' along the longest side of a box (rails, beams),
+// 'y' along the y axis (tubes, posts), 'ring' round the stadium (roof steel), 'fabric' down the shirt, with a soft edge sheen (kits).
+const ANI={x:0,long:1,y:2,ring:3,fabric:4};
+function aniso(m,grain,k,ax,ay){const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'',G=ANI[grain],own=m.hasOwnProperty('customProgramCacheKey');
+  const U={uAni:{value:new THREE.Vector3(k,ax,ay)}};m.userData.aniso=U.uAni.value;
+  m.onBeforeCompile=(s,r)=>{if(own)prev.call(m,s,r);Object.assign(s.uniforms,U);
+    s.vertexShader='varying vec3 vAN,vAT,vAP;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vAN=transformedNormal;vAP=mvPosition.xyz;
+      ${G===3?'vec3 aT=vec3(-position.y,position.x,0.);':G===2||G===4?'vec3 aT=vec3(0.,1.,0.);':'vec3 aT=vec3(1.,0.,0.);'}
+      #ifdef USE_INSTANCING
+        ${G===1?'vec3 aL=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));aT=aL.x>aL.y&&aL.x>aL.z?vec3(1.,0.,0.):aL.y>aL.z?vec3(0.,1.,0.):vec3(0.,0.,1.);':''}
+        aT=mat3(instanceMatrix)*aT;
+      #endif
+      vAT=(modelViewMatrix*vec4(aT,0.)).xyz;`);
+    s.fragmentShader=`varying vec3 vAN,vAT,vAP;uniform vec3 uAni;
+      float aniWard(vec3 L,vec3 V,vec3 N,vec3 T,vec3 B){float nl=dot(N,L);if(nl<=0.)return 0.;vec3 H=normalize(L+V);
+        vec2 q=vec2(dot(H,T)/uAni.y,dot(H,B)/uAni.z);return exp(-2.*dot(q,q)/(1.+max(dot(N,H),0.)))*sqrt(nl);}
+`+s.fragmentShader.replace('#include <envmap_fragment>',`{
+        vec3 V=normalize(-vAP),N=normalize(vAN);if(dot(N,V)<0.)N=-N;
+        vec3 T=vAT-N*dot(N,vAT);float tl=length(T);
+        if(tl>.05*length(vAT)){T/=tl;vec3 B=cross(N,T),sp=vec3(0.);
+          #if NUM_DIR_LIGHTS>0
+            sp+=directionalLights[0].color*aniWard(directionalLights[0].direction,V,N,T,B)*getShadowMask();
+          #endif
+          #if NUM_SPOT_LIGHTS>0
+            for(int i=0;i<NUM_SPOT_LIGHTS;i++){vec3 L=normalize(spotLights[i].position-vAP);
+              sp+=spotLights[i].color*smoothstep(spotLights[i].coneCos,spotLights[i].penumbraCos,dot(L,spotLights[i].direction))*aniWard(L,V,N,T,B)*.5;}
+          #endif
+          ${G===4?'float rim=pow(1.-max(dot(N,V),0.),3.);outgoingLight+=(sp*uAni.x+rim*.22*reflectedLight.indirectDiffuse)*mix(diffuseColor.rgb,vec3(1.),.35);':'outgoingLight+=min(sp*uAni.x,vec3(.7))*mix(diffuseColor.rgb,vec3(1.),.6);'}
+        }}
+      #include <envmap_fragment>`)};
+  m.customProgramCacheKey=()=>(own?pk:'')+'|aniso'+G;return m}
 const secs=[],meshes=[],BDG=[];const aisleMat=vomCut(new THREE.MeshLambertMaterial({color:D.aisle,side:THREE.DoubleSide,clippingPlanes:TUNCLIP,clipIntersection:true}));
 D.tiers.forEach((t,ti)=>regions.forEach(([k,a,b])=>{
   const st=D.stands[k],n=(k==='e'||k==='w')?D.per.end:D.per.side;
@@ -410,7 +445,7 @@ D.tiers.forEach((t,ti)=>regions.forEach(([k,a,b])=>{
     s.cap=rows.reduce((a,r)=>a+r.seats.length,0);
     mesh.userData.sec=s;secs.push(s);meshes.push(mesh);secById[s.id]=s;
     {const flat=[];rows.forEach(r=>r.seats.forEach(q=>flat.push(q)));
-     const ns=flat.length,sm=new THREE.MeshLambertMaterial({color:s.col}),cu=new THREE.InstancedMesh(U1,sm,ns),bk=new THREE.InstancedMesh(U1,sm,ns),SW=Math.min(.46,ST*.8);
+     const ns=flat.length,sm=aniso(new THREE.MeshLambertMaterial({color:s.col}),'x',.3,.55,.16),cu=new THREE.InstancedMesh(U1,sm,ns),bk=new THREE.InstancedMesh(U1,sm,ns),SW=Math.min(.46,ST*.8);
      flat.forEach((q,j)=>{PAR.position.set(q[0],q[1],q[2]);PAR.rotation.y=q[3];PAR.scale.setScalar(1);PAR.updateMatrix();setPart(cu,j,PAR,0,.42,0,SW,.07,.4);setPart(bk,j,PAR,0,.7,-.19,SW,.5,.06);const v=.82+rnd()*.18,cc=new THREE.Color(v,v,v);cu.setColorAt(j,cc);bk.setColorAt(j,cc)});
      for(let z=0;z<cutN;z++)rnd();   // keep the random sequence of the later sections (sold/fill, flags) as it was before the aisles
      s.seatMat=sm;bowl.add(cu,bk)}
@@ -431,7 +466,7 @@ D.tiers.forEach((t,ti)=>regions.forEach(([k,a,b])=>{
       prev=top}});
   const inst=(L,mat)=>{const m=new THREE.InstancedMesh(U1,mat,L.length);L.forEach((x,i)=>m.setMatrixAt(i,x));m.receiveShadow=true;bowl.add(m);return m};
   inst(tread,new THREE.MeshLambertMaterial({color:0xC9C6BE}));inst(nose,new THREE.MeshLambertMaterial({color:0xF2C230}));
-  const rm=new THREE.MeshLambertMaterial({color:0xD0D5DA});inst(post,rm);inst(rail,rm)}
+  const rm=aniso(new THREE.MeshLambertMaterial({color:0xA9B0B8}),'long',.55,.09,.5);inst(post,rm);inst(rail,rm)}
 function recount(){secs.forEach(s=>{let f=0;s.rows.forEach((row,ri)=>row.seats.forEach((q,qi)=>{if(!Seats.taken(s,ri+1,qi+1))f++}));s.free=f;s.sold=f===0;s.pmin=seatPrice(s,s.rows.length-1);s.pmax=seatPrice(s,0)})}
 recount();
 const PMIN=Math.min(...secs.map(s=>s.pmin)),PMAX=Math.max(...secs.map(s=>s.pmax));
@@ -473,14 +508,14 @@ $('bench').onchange=e=>{benchG.visible=e.target.checked};
 
 // roof, columns, facade and details
 function put(m,t,d,y){const p=se(t,d),q=se(t+.01,d);m.position.set(p[0],y,-p[1]);m.rotation.y=-Math.atan2(-(q[1]-p[1]),q[0]-p[0])}
-const rmat=new THREE.MeshLambertMaterial({color:D.roofCol,side:THREE.DoubleSide});
+const rmat=aniso(new THREE.MeshLambertMaterial({color:D.roofCol,side:THREE.DoubleSide}),'ring',.3,.1,.5);
 const coverMat=new THREE.MeshLambertMaterial({color:0xCBD2DC,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
 function ringMesh(dOut,dIn,depth,y,mat,N=64){
   const a=[],b=[];for(let i=0;i<N;i++){const t=TAU*i/N;a.push(new THREE.Vector2(...se(t,dOut)));b.push(new THREE.Vector2(...se(t,dIn)))}
   const sh=new THREE.Shape(a);sh.holes.push(new THREE.Path(b));
   const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false}),mat);m.rotation.x=-Math.PI/2;m.position.y=y;return m}
 const SK=D.skylight||0,roof=ringMesh(D.roof.d1-.15,D.roof.d0+SK,1.2,D.roof.y,rmat,128);scene.add(roof);
-const beam=ringMesh(D.roof.d1+.12,D.roof.d1-1.4,1.4,D.roof.y-.3,new THREE.MeshLambertMaterial({color:D.beamCol}),128);scene.add(beam);
+const beam=ringMesh(D.roof.d1+.12,D.roof.d1-1.4,1.4,D.roof.y-.3,aniso(new THREE.MeshLambertMaterial({color:D.beamCol}),'ring',.35,.1,.5),128);scene.add(beam);
 const cmat=new THREE.MeshLambertMaterial({color:0xB9B4AA}),tp=[];
 for(let i=0;i<D.cols;i++){const t=TAU*(i+.5)/D.cols,p=se(t,maxD+3.4),q=se(t,D.roof.d0);
   const col=new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,D.roof.y+.8,8),cmat);col.position.set(p[0],(D.roof.y+.8)/2,-p[1]);col.castShadow=true;scene.add(col);
@@ -513,7 +548,7 @@ if(D.crestImg){const bg=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new
    if(ti===0&&D.crestImg){const cm=new THREE.Mesh(new THREE.PlaneGeometry(.2,.26),new THREE.MeshBasicMaterial({map:crestTex,transparent:true}));cm.position.set(0,1.05,-.145);g.add(cm)}
    g.position.set(x0-3.45+i*1.15,0,HH+3.7);g.rotation.y=Math.PI;scene.add(g)}})}
 if(SK)roofTop.add(ringMesh(D.roof.d0+SK+.15,D.roof.d0,.3,D.roof.y+.5,new THREE.MeshLambertMaterial({color:0x9FC2E8,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false})));
-{const NR=64,NS=96,beams=new THREE.InstancedMesh(U1,new THREE.MeshLambertMaterial({color:0x4A4036}),NR+3*NS),by=D.roof.y-.3,dI=D.roof.d0,dO=D.roof.d1;let k=0;
+{const NR=64,NS=96,beams=new THREE.InstancedMesh(U1,aniso(new THREE.MeshLambertMaterial({color:0x4A4036}),'long',.4,.1,.5),NR+3*NS),by=D.roof.y-.3,dI=D.roof.d0,dO=D.roof.d1;let k=0;
  const beam1=(p,q,w)=>{const dx=q[0]-p[0],dz=-(q[1]-p[1]);PAR.position.set((p[0]+q[0])/2,by,-(p[1]+q[1])/2);PAR.rotation.y=Math.atan2(dx,dz);PAR.scale.setScalar(1);PAR.updateMatrix();setPart(beams,k++,PAR,0,0,0,.35,.5,Math.hypot(dx,dz)+w)};
  for(let i=0;i<NR;i++){const t=TAU*(i+.5)/NR;beam1(se(t,dI),se(t,dO),0)}
  for(let r=1;r<=3;r++){const d=dI+(dO-dI)*r/4;for(let i=0;i<NS;i++)beam1(se(TAU*i/NS,d),se(TAU*(i+1)/NS,d),.05)}
@@ -598,7 +633,7 @@ function makeBus(){
   const sh=new THREE.Shape();[[-6.1,.55],[5.8,.55],[6.2,.9],[6.2,2.2],[5.7,3.2],[5.2,3.55],[-5.8,3.55],[-6.15,3.3],[-6.2,2.8],[-6.2,.9]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));
   const body=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:2.5,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:2}),red);body.position.z=-1.25;body.castShadow=true;g.add(body);
   // side artwork (window band, gold lines, slogan, crest) as a texture on both sides
-  const mkSide=flip=>{const c=document.createElement('canvas');c.width=2048;c.height=512;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.anisotropy=8;
+  const mkSide=flip=>{const c=document.createElement('canvas');c.width=2048;c.height=512;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.anisotropy=MAXA;
     const draw=()=>{x.clearRect(0,0,2048,512);
       const gr=x.createLinearGradient(0,0,0,190);gr.addColorStop(0,'rgba(18,12,16,.93)');gr.addColorStop(1,'rgba(60,18,26,.88)');x.fillStyle=gr;
       const x0=flip?233:30,x1=flip?2018:1815;x.beginPath();x.moveTo(x0,18);x.lineTo(x1,18);x.lineTo(x1,200);x.lineTo(x0,200);x.closePath();x.fill();
@@ -633,7 +668,7 @@ function makeBus(){
  const ok=(x,z)=>pathOK(x,z)&&!((Math.abs(x)<(D.env.type==='city'?22:15)&&z>zc0-8)||(x>8&&x<82&&z>zc0+6&&z<zc0+48));
  const rc=document.createElement('canvas');rc.width=128;rc.height=256;
  {const x=rc.getContext('2d');x.fillStyle='#3A3D42';x.fillRect(0,0,128,256);for(let i=0;i<500;i++){x.fillStyle='rgba(255,255,255,'+Math.random()*.06+')';x.fillRect(Math.random()*128,Math.random()*256,2,2)}x.fillStyle='#E8E8E8';x.fillRect(60,20,8,90);x.fillRect(4,0,3,256);x.fillRect(121,0,3,256)}
- const rt=new THREE.CanvasTexture(rc);rt.wrapT=THREE.RepeatWrapping;rt.repeat.set(1,Lr/16);rt.anisotropy=4;
+ const rt=new THREE.CanvasTexture(rc);rt.wrapT=THREE.RepeatWrapping;rt.repeat.set(1,Lr/16);rt.anisotropy=MAXA;
  const road=new THREE.Mesh(new THREE.PlaneGeometry(12,Lr),new THREE.MeshLambertMaterial({map:rt}));road.rotation.x=-Math.PI/2;road.position.set(0,.045,zc0+Lr/2+2);road.receiveShadow=true;scene.add(road);
  [-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(3,Lr),rm(0xB9B3A8));w.rotation.x=-Math.PI/2;w.position.set(s*7.5,.075,zc0+Lr/2+2);scene.add(w)});
  const pl=new THREE.Mesh(new THREE.PlaneGeometry(46,22),rm(0xC8C0B2));pl.rotation.x=-Math.PI/2;pl.position.set(0,.09,zc0+11);pl.receiveShadow=true;scene.add(pl);
@@ -676,10 +711,11 @@ const flags=[],fanG=[],mk=c=>new THREE.MeshLambertMaterial({color:c});
 const players=[],K=D.kits,skinsP=[0xF2C09A,0xD9A07A,0xB9795A,0x8D5A3B];
 function mkPlayer(shirt,shorts,i){
   const g=new THREE.Group(),skin=skinsP[i%4];
-  const torso=new THREE.Mesh(new THREE.BoxGeometry(.55,.75,.32),mk(shirt));torso.position.y=1.25;
+  const kit=c=>aniso(mk(c),'fabric',.16,.5,.3);
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(.55,.75,.32),kit(shirt));torso.position.y=1.25;
   const head=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),mk(skin));head.position.y=1.82;
-  const sh=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.3),mk(shorts));sh.position.y=.8;
-  const limb=(x,y,w,l,c)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(w,l,w+.02),mk(c));m.position.y=-l/2;p.add(m);g.add(p);return p};
+  const sh=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.3),kit(shorts));sh.position.y=.8;
+  const limb=(x,y,w,l,c)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(w,l,w+.02),c===skin?mk(c):kit(c));m.position.y=-l/2;p.add(m);g.add(p);return p};
   g.add(torso,head,sh);
   const o={g,legs:[limb(-.14,.8,.2,.8,skin),limb(.14,.8,.2,.8,skin)],arms:[limb(-.37,1.55,.14,.6,shirt),limb(.37,1.55,.14,.6,shirt)],x:0,z:0,hx:0,hz:0,ph:i*1.7};
   g.traverse(m=>{if(m.isMesh)m.castShadow=true});g.scale.setScalar(1.1);scene.add(g);return o}
@@ -727,7 +763,7 @@ if(D.ultras){
   const ftex=(bg,fn)=>{const c=document.createElement('canvas');c.width=192;c.height=128;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,192,128);fn(x);return new THREE.CanvasTexture(c)};
   const star=(x,cx,cy,r,col)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<10;i++){const rr=i%2?r*.42:r,a=-Math.PI/2+i*Math.PI/5;x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}x.closePath();x.fill()};
   const FT=[ftex('#C8102E',x=>star(x,96,64,42,'#fff')),ftex('#14141A',x=>star(x,96,64,42,'#C8102E')),ftex('#F2F2F2',x=>star(x,96,64,42,'#C8102E')),ftex('#C8102E',x=>{x.fillStyle='#fff';x.fillRect(0,50,192,28)})];
-  const emblem=(bg,mode)=>{const c=document.createElement('canvas');c.width=256;c.height=170;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.anisotropy=4;
+  const emblem=(bg,mode)=>{const c=document.createElement('canvas');c.width=256;c.height=170;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.anisotropy=MAXA;
     const dr=()=>{x.fillStyle=bg;x.fillRect(0,0,256,170);if(fimg.naturalWidth){const W=fimg.naturalWidth;if(mode==='full')x.drawImage(fimg,0,(W-W*2/3)/2,W,W*2/3,0,0,256,170);else{const s=mode==='small'?150:170;x.drawImage(fimg,128-s/2,85-s/2,s,s)}}tx.needsUpdate=true};dr();fh.push(dr);return tx};
   const EM=[emblem('#8B0E1E','full'),emblem('#14141A','small'),emblem('#C8102E','small'),emblem('#8B0E1E','full')];
   const isEnd=s=>s.st===D.stands.e||s.st===D.stands.w,ends=secs.filter(isEnd),sides=secs.filter(s=>!isEnd(s));
@@ -746,7 +782,7 @@ if(D.ultras){
     for(let i=0;i<pts.length-1;i++){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
     return new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}))};
-  const bannerTex=b=>{const cs=document.createElement('canvas');cs.width=2048;cs.height=Math.round(2048*b.h/b.w);const tex=new THREE.CanvasTexture(cs),x=cs.getContext('2d');tex.anisotropy=8;
+  const bannerTex=b=>{const cs=document.createElement('canvas');cs.width=2048;cs.height=Math.round(2048*b.h/b.w);const tex=new THREE.CanvasTexture(cs),x=cs.getContext('2d');tex.anisotropy=MAXA;
     const draw=()=>{x.fillStyle=b.bg;x.fillRect(0,0,2048,cs.height);x.fillStyle=b.fg;x.font='bold '+cs.height*.62+'px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';
       const hc=b.crest&&crestImg.naturalWidth>0;x.fillText(b.text,(hc?.43:.5)*2048,cs.height*.54,hc?1560:1900);
       if(hc){const hh=cs.height*.94,ww=hh*crestImg.naturalWidth/crestImg.naturalHeight;x.drawImage(crestImg,2048-ww-26,cs.height*.03,ww,hh)}tex.needsUpdate=true};
@@ -758,7 +794,7 @@ const TT=D.tiers[D.tiers.length-1];
 if(D.suites){const sm=new THREE.MeshLambertMaterial({color:0xFFD9A0,emissive:0xFFB868,emissiveIntensity:.5,transparent:true,opacity:.9}),top=D.tiers[D.tiers.length-1];
   [[regions[1],Math.ceil(D.suites.n/2)],[regions[3],Math.floor(D.suites.n/2)]].forEach(([r,n])=>{for(let i=0;i<n;i++){
     const b=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.2,2.4),sm);put(b,r[1]+(r[2]-r[1])*(i+.5)/n,TT.d1+1.4,TT.y0+TT.h+1.2);scene.add(b)}})}
-const gm=new THREE.MeshLambertMaterial({color:0xffffff});
+const gm=aniso(new THREE.MeshLambertMaterial({color:0xE4E7EA}),'y',.3,.1,.45);
 [-1,1].forEach(s=>{[-3.7,3.7].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.4),gm);p.position.set(s*HW,1.2,z);scene.add(p)});
   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,7.4),gm);bar.rotation.x=Math.PI/2;bar.position.set(s*HW,2.4,0);scene.add(bar)});
 // goal nets: real mesh (line grid) on the classic box profile, with back stanchions
@@ -775,7 +811,7 @@ const gm=new THREE.MeshLambertMaterial({color:0xffffff});
       `vec3 transformed=position;float dd=abs(position.x)-uHW;float w=clamp(dd-.15,0.,1.)*clamp(position.y/.6,0.,1.)*clamp((3.7-abs(position.z))/.8,0.,1.);
        transformed.x+=sign(position.x)*w*(.012+.035*uW)*(sin(position.z*1.9-uT*(1.8+uW*1.6))+.5*sin(position.y*3.3+position.z*.7-uT*2.9));`)};
   nM.customProgramCacheKey=()=>'goalnet';
-  const tubeM=new THREE.MeshLambertMaterial({color:0xC9CED3});
+  const tubeM=aniso(new THREE.MeshLambertMaterial({color:0xB9BFC5}),'y',.35,.1,.45);
   [-1,1].forEach(s=>{const v=[],X=d=>s*(HW+d);
     const seg=(a,b)=>v.push(a[0],a[1],a[2],b[0],b[1],b[2]);
     const grid=(nu,nv,P)=>{for(let j=0;j<=nv;j++)for(let i=0;i<nu;i++)seg(P(i/nu,j/nv),P((i+1)/nu,j/nv));
@@ -810,7 +846,7 @@ const gm=new THREE.MeshLambertMaterial({color:0xffffff});
   const tot=cum[cum.length-1],ns=Math.round(tot/2.5);let j=0;
   const at=s=>{while(j<cum.length-2&&cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]||1);return[run[j][0]+(run[j+1][0]-run[j][0])*f,run[j][1]+(run[j+1][1]-run[j][1])*f]};
   const posts=[];for(let i=0;i<=ns;i++)posts.push(at(tot*i/ns));
-  const pm=new THREE.MeshLambertMaterial({color:0x30353B}),o=new THREE.Object3D(),
+  const pm=aniso(new THREE.MeshLambertMaterial({color:0x30353B}),'long',.4,.09,.5),o=new THREE.Object3D(),
     pole=new THREE.InstancedMesh(U1,pm,posts.length),rail=new THREE.InstancedMesh(U1,pm,ns*2),v=[],CELL=.1;
   posts.forEach((p,i)=>{o.position.set(p[0],FH/2,p[1]);o.rotation.set(0,0,0);o.scale.set(.08,FH,.08);o.updateMatrix();pole.setMatrixAt(i,o.matrix)});
   for(let i=0;i<ns;i++){const a=posts[i],b=posts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ang=-Math.atan2(dz,dx);
@@ -982,7 +1018,7 @@ let GATES=null,GW=null,_gT=0;
   const redM=new THREE.MeshLambertMaterial({color:0xC8102E}),darkM=new THREE.MeshLambertMaterial({color:0x23272D}),
     grayM=new THREE.MeshLambertMaterial({color:0x8E949B}),padM=new THREE.MeshLambertMaterial({color:0xB1ABA0}),
     glowM=new THREE.MeshLambertMaterial({color:0xFFE9B8,emissive:0xFFD98A,emissiveIntensity:.35}),
-    railM=new THREE.MeshLambertMaterial({color:0xDADDE0}),tsM=new THREE.MeshLambertMaterial({color:0x3C4249}),tsT=new THREE.MeshLambertMaterial({color:0xF2C230});
+    railM=aniso(new THREE.MeshLambertMaterial({color:0xB4BAC0}),'long',.5,.09,.5),tsM=new THREE.MeshLambertMaterial({color:0x3C4249}),tsT=new THREE.MeshLambertMaterial({color:0xF2C230});
   busLights.push(glowM);
   const box=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);return q};
   defs.forEach(g=>{
@@ -1072,7 +1108,7 @@ function standFolk(list,grp){const n=list.length;if(!n)return;
   const tc=document.createElement('canvas');tc.width=tc.height=128;
   {const x=tc.getContext('2d');x.fillStyle='#ABA69D';x.fillRect(0,0,128,128);for(let i=0;i<500;i++){x.fillStyle='rgba(0,0,0,'+Math.random()*.05+')';x.fillRect(Math.random()*128,Math.random()*128,2,2)}
    x.strokeStyle='#8F8B84';x.lineWidth=2;[[1,1],[65,1],[1,65],[65,65]].forEach(([a,b])=>x.strokeRect(a,b,62,62))}
-  const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(.5,.5);tt.anisotropy=8;
+  const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(.5,.5);tt.anisotropy=MAXA;
   CONC.add(ringMesh(CD1-.12,CD0-.3,.06,-.02,new THREE.MeshLambertMaterial({map:tt,color:0x6A6A6A,emissive:0x8A8A8A,emissiveMap:tt}),256));
   concCeil=ringMesh(CD1-.12,CD0,.3,CH,cM(0xD3CFC7,.3),256);CONC.add(concCeil);
   // walls: the stand's back wall (open at every vomitory) and the inside of the facade
@@ -1166,7 +1202,7 @@ const mos=regions.map(([k,a,b])=>{
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
   const sm=cnv(GX,GYc),cardC=cnv(GX*4,GYc*4),tifoC=cnv(1024,clamp(Math.round(1024*SH/L),96,420));
   const cardTex=new THREE.CanvasTexture(cardC);cardTex.minFilter=cardTex.magFilter=THREE.NearestFilter;cardTex.generateMipmaps=false;
-  const tifoTex=new THREE.CanvasTexture(tifoC);tifoTex.anisotropy=4;
+  const tifoTex=new THREE.CanvasTexture(tifoC);tifoTex.anisotropy=MAXA;
   const mat=new THREE.MeshBasicMaterial({map:cardTex,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false});
   const mesh=new THREE.Mesh(geo,mat);mesh.visible=false;mesh.renderOrder=4;mesh.raycast=()=>{};scene.add(mesh);
   return{k,end,GX,sm,cardC,tifoC,cardTex,tifoTex,mat,mesh};

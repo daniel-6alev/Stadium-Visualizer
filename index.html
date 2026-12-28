@@ -7,11 +7,12 @@
 <meta name="claude:search" content="Interactive 3D seat picker for the Balgarska Armiya stadium in Sofia. Pick an exact row and seat, or let the system choose, with day and night modes and a fan choreography. Demo data only, no real tickets.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/gfx.js?v=1"></script>
+<script src="js/gfx.js?v=2"></script>
 <script src="js/light.js?v=1"></script>
 <script src="js/light-data.js?v=1"></script>
 <script src="assets/vendor/GLTFLoader.js"></script>
-<script src="js/models.js?v=1"></script>
+<script src="js/models.js?v=2"></script>
+<script src="js/weather.js?v=1"></script>
 <style>
 :root{--bg:#EEF1F5;--panel:#FFFFFF;--ink:#16202E;--muted:#5B6678;--line:#D6DCE5;--accent:#E8A100;--accent-ink:#16202E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D121B;--panel:#161D2A;--ink:#EAF0F8;--muted:#9AA6B8;--line:#2A3446}}
@@ -93,7 +94,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .line button{padding:2px 8px;font-size:13px;background:transparent;color:var(--muted);border:1px solid var(--line)}
 .tot{font-size:20px;font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
 .msg{min-height:1.2em}
-@media (max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:52% 48%}#panel{border-left:0;border-top:1px solid var(--line)}#app.pc{grid-template-columns:1fr;grid-template-rows:100% 0%}#app.pc #panel{padding-top:0;padding-bottom:0}#ptog{top:auto;bottom:0;left:50%;right:auto;transform:translateX(-50%);width:76px;height:18px;border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;box-shadow:0 -2px 6px rgba(0,0,0,.12)}#ptog:hover{width:76px;height:22px}#ptog svg{transform:rotate(90deg)}#app.pc #ptog svg{transform:rotate(-90deg)}#hud,#view:has(#back:not([hidden])) #hud{max-width:calc(100% - 20px);top:46px}#back{top:10px}#view:has(#back:not([hidden])) #hud{top:60px}}
+@media (max-width:820px){#weather,#choreo{flex:1 1 40%;min-width:0;max-width:52%;text-overflow:ellipsis}#app{grid-template-columns:1fr;grid-template-rows:52% 48%}#panel{border-left:0;border-top:1px solid var(--line)}#app.pc{grid-template-columns:1fr;grid-template-rows:100% 0%}#app.pc #panel{padding-top:0;padding-bottom:0}#ptog{top:auto;bottom:0;left:50%;right:auto;transform:translateX(-50%);width:76px;height:18px;border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;box-shadow:0 -2px 6px rgba(0,0,0,.12)}#ptog:hover{width:76px;height:22px}#ptog svg{transform:rotate(90deg)}#app.pc #ptog svg{transform:rotate(-90deg)}#hud,#view:has(#back:not([hidden])) #hud{max-width:calc(100% - 20px);top:46px}#back{top:10px}#view:has(#back:not([hidden])) #hud{top:60px}}
 </style>
 <main id="app">
   <div id="view">
@@ -107,6 +108,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
       <select id="views"></select>
       <button id="fs" type="button" hidden></button>
       <button id="dn" type="button"></button>
+      <select id="weather"></select>
       <select id="choreo" aria-label="Fan choreography"></select>
     </div>
     <p id="hint"></p>
@@ -185,7 +187,7 @@ lgFree:'Free',lgPick:'Your pick',lgTaken:'Taken',lgMine:'Reserved by you',
 order:'Your order',none:'No tickets yet.',fee:'Service fee (12%)',total:'Total',hold:'Hold these seats',confirm:'Confirm reservation (demo)',release:'Release seats',remove:'Remove',
 maxSeats:'You can pick up to 8 seats.',holdMsg:'Seats held for {0}. Confirm to reserve (demo, no payment).',holdExpired:'The hold expired. Pick the seats again.',confirmed:'Reserved (demo). These seats now show as taken.',conflict:'Just taken by someone else: {0}. Pick other seats.',apiErr:'API error: {0}',locked:'Release the held seats first.',mineTitle:'Reserved by you',
 viewOpts:'View options',grassQ:'Graphics quality',gq_low:'Low (weaker computers)',gq_med:'Medium',gq_high:'High',roof:'Show roof',facade:'Show facade',crowd:'Show spectators',sound:'Crowd ambience (synthesized)',byprice:'Color sections by price',players:'Show players',bench:'Show people on the benches',fans:'Show flags, banners and seat badges',cover:'Close the roof over the pitch',
-ch_off:'Choreography: off',ch_auto:'Choreography: auto show',ch_wave:'Wave',ch_star:'Stars',ch_text:'Lettering',ch_crest:'Crest',ch_tifo:'Tifo',ch_pyro:'Flares',
+wx:'Weather',wx_clear:'Clear',wx_cloudy:'Cloudy',wx_rain:'Rain',wx_snow:'Snow',wx_fog:'Fog',wxRef:'Reflections on wet ground: {0}',wxOn:'on',wxOff:'off',ch_off:'Choreography: off',ch_auto:'Choreography: auto show',ch_wave:'Wave',ch_star:'Stars',ch_text:'Lettering',ch_crest:'Crest',ch_tifo:'Tifo',ch_pyro:'Flares',
 songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',songNone:'This song\'s recording could not be loaded. Upload the file to songs/ again.',songEmpty:'No songs in the songs/ folder yet.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub.',anthemHud:'Anthem and kick-off',anthemStop:'Stop anthem',anthemChant:'No anthem recording in songs/: a 45-second chant stands in for it.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',day:'Day',night:'Night',panelHide:'Hide the side panel: 3D view on the whole screen (M)',panelShow:'Show the side panel (M)',fs:'Full screen',fsExit:'Exit full screen',tunnel:'TUNNEL',bus:'Parking and team bus',views:'Views',vw_ov:'View: overview',vw_tv:'TV camera',tvHome:'CSKA',mt_goal:'Goal!',mt_ht:'Half time',mt_ft:'Full time',tvAway:'Visitors',hintTV:'TV camera: it follows the ball and cuts behind the goal by itself. Esc or Back to leave.',vw_pitch:'View: from the pitch',vw_tix:'View: ticket office',vw_seat:'View: from my seat',vw_seatNo:'View from my seat (pick a seat first)',vw_bus:'View: parking and team bus',hintPitch:'You are on the pitch by the touchline, facing the main stand. Drag to look around.',hintTix:'You are in the concourse under the stands, by the ticket office. Drag to look around.',
 apiSum:'Seat availability API',apiLocal:'Availability: demo data kept in this browser. Reserved seats survive a reload.',apiRemote:'Availability: live API at {0}.',apiUrl:'API address',apiConnect:'Connect',apiDisc:'Use demo data',apiOk:'Connected.',apiBlocked:'Could not reach the API ({0}). Using demo data. Pages opened inside claude.ai cannot call outside servers; open the downloaded HTML file instead.',
 aboutSum:'What is real and what is estimated',aboutReal:'From public sources',aboutEst:'Estimated by me',aboutSample:'Made-up sample data'},
@@ -198,7 +200,7 @@ lgFree:'Свободно',lgPick:'Твой избор',lgTaken:'Заето',lgMi
 order:'Твоята поръчка',none:'Още няма билети.',fee:'Такса обслужване (12%)',total:'Общо',hold:'Задръж местата',confirm:'Потвърди резервацията (демо)',release:'Освободи местата',remove:'Махни',
 maxSeats:'Можеш да избереш до 8 места.',holdMsg:'Местата са задържани за {0}. Потвърди за резервация (демо, без плащане).',holdExpired:'Задържането изтече. Избери местата отново.',confirmed:'Резервирано (демо). Тези места вече са заети.',conflict:'Току-що заети от друг: {0}. Избери други места.',apiErr:'Грешка в API: {0}',locked:'Първо освободи задържаните места.',mineTitle:'Резервирани от теб',
 viewOpts:'Настройки на изгледа',grassQ:'Качество на графиката',gq_low:'Ниско (за по-слаби компютри)',gq_med:'Средно',gq_high:'Високо',roof:'Покажи покрива',facade:'Покажи фасадата',crowd:'Покажи зрителите',sound:'Фонов шум на публиката (синтезиран)',byprice:'Оцвети секторите по цена',players:'Покажи играчите',bench:'Покажи хората на скамейките',fans:'Покажи знамена, банери и емблеми на седалките',cover:'Затвори покрива над терена',
-ch_off:'Хореография: изключена',ch_auto:'Хореография: автоматично шоу',ch_wave:'Вълна',ch_star:'Звезди',ch_text:'Надпис',ch_crest:'Емблема',ch_tifo:'Тифо',ch_pyro:'Факли',
+wx:'Време',wx_clear:'Ясно',wx_cloudy:'Облачно',wx_rain:'Дъжд',wx_snow:'Сняг',wx_fog:'Мъгла',wxRef:'Отражения по мокрото: {0}',wxOn:'включени',wxOff:'изключени',ch_off:'Хореография: изключена',ch_auto:'Хореография: автоматично шоу',ch_wave:'Вълна',ch_star:'Звезди',ch_text:'Надпис',ch_crest:'Емблема',ch_tifo:'Тифо',ch_pyro:'Факли',
 songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',songNone:'Записът на тази песен не може да се зареди. Качи файла отново в папката songs/.',songEmpty:'Все още няма песни в папката songs/.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub.',anthemHud:'Химн и започване на мача',anthemStop:'Спри химна',anthemChant:'Няма запис на химна в songs/: вместо него звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',day:'Ден',night:'Нощ',panelHide:'Скрий менюто: 3D моделът на целия екран (M)',panelShow:'Покажи менюто (M)',fs:'Цял екран',fsExit:'Изход от цял екран',bus:'Паркинг и автобус',views:'Гледки',vw_ov:'Гледка: общ изглед',vw_tv:'ТВ камера',tvHome:'ЦСКА',mt_goal:'Гол!',mt_ht:'Почивка',mt_ft:'Край',tvAway:'Гости',hintTV:'ТВ камера: следи топката и сама превключва зад вратата. Esc или „Обратно“ за изход.',vw_pitch:'Гледка: от терена',vw_tix:'Гледка: от касите',vw_seat:'Гледка: от моето място',vw_seatNo:'Гледка от моето място (първо избери място)',vw_bus:'Гледка: паркинг и автобус',hintPitch:'На терена си, до страничната линия, с лице към главната трибуна. Влачи, за да се огледаш.',hintTix:'В коридора под трибуните си, до касите. Влачи, за да се огледаш.',
 apiSum:'API за свободни места',apiLocal:'Наличност: демо данни, пазени в този браузър. Резервираните места се пазят при презареждане.',apiRemote:'Наличност: API на живо на {0}.',apiUrl:'Адрес на API',apiConnect:'Свържи',apiDisc:'Ползвай демо данни',apiOk:'Свързано.',apiBlocked:'API не се достига ({0}). Ползвам демо данни. Страници, отворени в claude.ai, не могат да викат външни сървъри; отвори изтегления HTML файл.',
 aboutSum:'Кое е реално и кое е оценка',aboutReal:'От публични източници',aboutEst:'Оценка от мен',aboutSample:'Примерни данни'}};
@@ -211,7 +213,7 @@ try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catc
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const MAXA=renderer.capabilities.getMaxAnisotropy();   // sharpest texture filtering at grazing angles
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.25,900);
-GFX.init(renderer,scene);
+GFX.init(renderer,scene);WX.init(renderer,scene);
 scene.add(new THREE.HemisphereLight(0xdfe9ff,0x6a7480,.95));
 const sun=new THREE.DirectionalLight(0xfff4e0,.95);scene.add(sun);
 
@@ -1398,7 +1400,7 @@ const SPD=2.4,LROW=5;
 const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fv=new THREE.Vector3(),FPTS=[[0,.5,0],[22,.5,0],[-22,.5,0],[0,.5,14],[0,.5,-14]].map(p=>new THREE.Vector3(...p)),TV_LOS=new THREE.Vector3(0,.5,0);FPTS.push(TV_LOS);   // TV_LOS: what the TV camera looks at
 const flagStep=now=>{
   gateStep(now);
-  FU.t.value=now;FU.wind.value=clamp(.55+.3*Math.sin(now*.23)+.15*Math.sin(now*.71+1),.15,1);clothStep(now);
+  FU.t.value=now;FU.wind.value=clamp(.55+.3*Math.sin(now*.23)+.15*Math.sin(now*.71+1),.15,1)*WX.v.wind;clothStep(now);
   const seat=mode==='seat'||(mode==='tv'&&TV.shot!=='orbit');
   flags.forEach(f=>{let tgt=1;
     if(seat&&f.c){_fa.copy(seatPos);for(const P of FPTS){_fb.copy(P).sub(_fa);const L=_fb.length();_fb.multiplyScalar(1/L);_fv.copy(f.c).sub(_fa);const tt=_fv.dot(_fb);
@@ -1779,13 +1781,15 @@ const SKY={day:['#7FA9DD','#E6EEF8'],dusk:['#3B4B84','#F2A173'],night:D.nightSky
 const hx=s=>new THREE.Color(s),ss=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)};
 const dayCol=new THREE.Color(0xfff8ec),duskCol=new THREE.Color(0xff9a55),nightCol=new THREE.Color(0x6F82FF),hemiDay=new THREE.Color(0xdfe9ff),hemiNight=new THREE.Color(0x5566aa),gDay=new THREE.Color(0x6a7480),gNight=new THREE.Color(0x1a1a30);
 let nightK=0,nightT=0,nightE=0;
+const _wg=new THREE.Color(),_wl=new THREE.Color();
 function applyNight(k){
   const e=ss(0,1,k);nightE=e;
   const az=.9,el=1.05-1.25*e,cl=Math.cos(el);
   LIT.sunDir.set(Math.cos(az)*cl*EXT*2,Math.sin(el)*EXT*2+5,Math.sin(az)*cl*EXT*2);LIT.shadowDirty();
-  sun.intensity=2.3*(1-ss(.4,.92,e))+.04;
+  const W=WX.v,grey=(c,k)=>c.lerp(_wg.setScalar((c.r*.25+c.g*.6+c.b*.15)),k);
+  sun.intensity=(2.3*(1-ss(.4,.92,e))+.04)*W.sun;
   if(e<.55)sun.color.copy(dayCol).lerp(duskCol,e/.55);else sun.color.copy(duskCol).lerp(nightCol,(e-.55)/.45);
-  hemi.intensity=.8-.62*e;hemi.color.copy(hemiDay).lerp(hemiNight,e);hemi.groundColor.copy(gDay).lerp(gNight,e);
+  hemi.intensity=.8-.62*e;hemi.color.copy(hemiDay).lerp(hemiNight,e);hemi.groundColor.copy(gDay).lerp(gNight,e);grey(hemi.color,W.grey*.7);hemi.intensity*=W.sky*(1+.35*W.grey*(1-e));
   const on=ss(.3,.95,e);spots.forEach(l=>l.intensity=1.55*on);lamp.material.emissiveIntensity=4*on;floodMat.emissiveIntensity=.05+7*on;
   if(D.glow){fMat.emissive.setHex(D.glow);fMat.emissiveIntensity=.75*ss(.25,1,e);reds.forEach(l=>l.intensity=ss(.25,1,e))}
   busLights.forEach(m=>m.emissiveIntensity=on*3);MOD.lampU.value.set(on*.12,.12+.12*on);[lampHM,...LIT.lampM].forEach(m=>m.emissiveIntensity=.05+5*on);LIT.lampLight(on);
@@ -1793,12 +1797,12 @@ function applyNight(k){
   {const s=hemi.intensity,q=sun.intensity/2.3;LIT.mix([hemi.color.r*s,hemi.color.g*s,hemi.color.b*s],[sun.color.r*q,sun.color.g*q,sun.color.b*q],[on,on,on]);LIT.U.uGIk[1]=Math.max(.05,s*(hemi.color.r+hemi.color.g+hemi.color.b)/3)}
   const c=i=>e<.5?hx(SKY.day[i]).lerp(hx(SKY.dusk[i]),e*2):hx(SKY.dusk[i]).lerp(hx(SKY.night[i]),(e-.5)*2);
   // the sky dome, its reflections in glass and paint, and how readily bright light blooms
-  {const U=GFX.skyU;U.uTop.value.copy(c(0));U.uHor.value.copy(c(1));U.uGnd.value.copy(c(1)).multiplyScalar(.55).lerp(gDay,.35*(1-e));
-    const y=Math.sin(el);U.uSun.value.set(Math.cos(az)*cl,y,Math.sin(az)*cl);U.uSunC.value.copy(e<.55?sun.color:duskCol).multiplyScalar(ss(-.12,.05,y)*(1-.3*e));U.uNight.value=ss(.55,1,e);
+  {const U=GFX.skyU;U.uTop.value.copy(grey(c(0),W.grey*.8)).multiplyScalar(1-.18*W.grey*(1-e)*W.rain);U.uHor.value.copy(grey(c(1),W.grey*.75)).multiplyScalar(1-.3*W.rain*(1-e)-.12*W.grey*(1-e));WX.mist.copy(U.uHor.value).lerp(U.uTop.value,.12);if(e>.3)WX.mist.lerp(_wg.setRGB(.075,.045,.05),(W.fog*.55+W.rain*.2+W.snow*.35)*ss(.3,1,e));U.uGnd.value.copy(c(1)).multiplyScalar(.55).lerp(gDay,.35*(1-e));
+    const y=Math.sin(el);U.uSun.value.set(Math.cos(az)*cl,y,Math.sin(az)*cl);U.uSunC.value.copy(e<.55?sun.color:duskCol).multiplyScalar(ss(-.12,.05,y)*(1-.3*e)*(.12+.88*W.sun));U.uNight.value=ss(.55,1,e);
     GFX.envSoon();GFX.bloom(.035+.05*e,2.4-1.2*e)}
   mos.forEach(m=>m.mat.color.setScalar(1-.3*e));FENCEM.forEach(m=>m.color.setScalar(1-.35*e));FENCEP.forEach(m=>m.emissiveIntensity=.42*e);
 }
-function nightStep(dt){if(nightK===nightT)return;const d=dt/3.4;nightK=nightK<nightT?Math.min(nightT,nightK+d):Math.max(nightT,nightK-d);applyNight(nightK)}
+function nightStep(dt){const wx=WX.step(dt);MOD.snow.value=WX.v.white;MOD.wet.value=WX.v.wet;if(nightK===nightT){if(wx)applyNight(nightK);return}const d=dt/3.4;nightK=nightK<nightT?Math.min(nightT,nightK+d):Math.max(nightT,nightK-d);applyNight(nightK)}
 const SUN_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>';
 function dnLabel(){$('dn').innerHTML=(nightT?SUN_SVG:MOON_SVG)+(nightT?t('day'):t('night'))}
 $('dn').onclick=()=>{nightT=nightT?0:1;dnLabel()};
@@ -1938,7 +1942,7 @@ function tuftGeo(blades,tall,w,spread,r){   // tall: two-segment blade (bends), 
   for(let i=0;i<pos.length/3;i++)nrm.push(0,1,0);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));return g}
 function grassMat(i){const U={uGC:{value:new THREE.Vector2()},uGS:{value:new THREE.Vector2(...GTILE[i])}},m=new THREE.MeshLambertMaterial({color:TURFK,side:THREE.DoubleSide});
-  m.userData.U=U;m.defines={GWRAP:i<2?1:0};
+  m.userData.U=U;m.defines={GWRAP:i<2?1:0,NOWX:1};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,GU,U);
     s.vertexShader=`uniform float uGT,uGW,uGPx;uniform vec2 uGC,uGS;uniform sampler2D uGMap;varying vec3 vGC;vec3 gWorld;
 `+s.vertexShader.replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalMatrix*vec3(0.,1.,0.);')
@@ -1969,7 +1973,7 @@ function grassMat(i){const U={uGC:{value:new THREE.Vector2()},uGS:{value:new THR
       vec3 transformed=gWorld;`)
     .replace('#include <project_vertex>','vec4 mvPosition=viewMatrix*vec4(gWorld,1.);gl_Position=projectionMatrix*mvPosition;')
     .replace('#include <worldpos_vertex>','vec4 worldPosition=vec4(gWorld,1.);');
-    s.fragmentShader='varying vec3 vGC;\n'+s.fragmentShader.replace(/gl_FrontFacing/g,'true').replace('#include <color_fragment>','diffuseColor.rgb*=vGC;')};
+    s.fragmentShader='varying vec3 vGC;\n'+s.fragmentShader.replace(/gl_FrontFacing/g,'true').replace('#include <color_fragment>','diffuseColor.rgb*=vGC;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.89),uWx.y*.4);')};
   m.customProgramCacheKey=()=>'grass'+(i<2?1:0);return m}
 function buildGrass(){
   grassL.splice(0).forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose();m.dispose()});
@@ -2203,8 +2207,8 @@ if(D.env.type==='forest'){[SIMPLE.cars,SIMPLE.bus,SIMPLE.trees].forEach(l=>l.for
   const drop=l=>l.forEach(m=>{m.parent.remove(m);m.geometry.dispose()});
   MOD.load(scene,{cars:window.CARP||[],bus:window.BUSP&&{x:window.BUSP.x,z:window.BUSP.z,ry:-Math.PI/2},trees:SIMPLE.treeAt,bushes,tufts,flowers,
     onCars(){drop(SIMPLE.cars);drop(SIMPLE.bus);SIMPLE.cars=[];SIMPLE.bus=[];const s=SIMPLE.busG&&SIMPLE.busG.userData.sign;if(s){s.position.set(5.93,3.2,0);s.rotation.z=.19}},onPlants(){drop(SIMPLE.trees);SIMPLE.trees=[]}})
-   .then(([c,p])=>{if(!c)[SIMPLE.cars,SIMPLE.bus].forEach(l=>l.forEach(m=>{m.visible=true}));if(!p)SIMPLE.trees.forEach(m=>{m.visible=true});LIT.shadowDirty()})}
-['roof','facade','cover'].forEach(k=>$(k).addEventListener('change',()=>LIT.shadowDirty()));LIT.stand();LIT.quality(grassQ);
+   .then(([c,p])=>{if(!c)[SIMPLE.cars,SIMPLE.bus].forEach(l=>l.forEach(m=>{m.visible=true}));if(!p)SIMPLE.trees.forEach(m=>{m.visible=true});LIT.shadowDirty();WX.dirty()})}
+['roof','facade','cover'].forEach(k=>$(k).addEventListener('change',()=>{LIT.shadowDirty();WX.dirty()}));LIT.stand();LIT.quality(grassQ);
 
 // ---- contact shadows: soft decals where things touch the ground ----
 // One instanced draw. Each decal is a rounded box with a soft edge; it fades and spreads as its object leaves the ground.
@@ -2253,6 +2257,8 @@ const focus=new THREE.Vector3(0,2,0),wantFocus=new THREE.Vector3(0,2,0),look=new
 let wantRad=rad,snapCam=false,curView='ov';
 function resize(){const r=$('view').getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe($('view'));resize();
+// how far fog may reach in, and how bright drops and flakes are
+const wxDist=()=>mode==='orbit'?camera.position.distanceTo(focus):mode==='tv'?90:75,wxLight=()=>_wl.copy(hemi.color).multiplyScalar(hemi.intensity*.62+.02).addScalar(.02+.16*nightE);
 function frame(){
   const now=performance.now()/1000,dtt=Math.min(.05,now-(frame.l||now));frame.l=now;
   animateAll(now,dtt);nightStep(dtt);choStep(now,dtt);
@@ -2269,7 +2275,7 @@ function frame(){
   const nr=mode==='seat'?.25:clamp(camera.position.distanceTo(look)*.012,.25,2);
   const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}}
   menStep(dtt);grassStep(now);contactStep();
-  MOD.update(camera,grassQ);LIT.shadows(renderer,camera,look.z>EXT-26||Math.abs(look.x)>EXT);GFX.render(scene,camera);requestAnimationFrame(frame);
+  MOD.update(camera,grassQ);WX.frame(dtt,camera,wxDist(),wxLight(),curView==='tix');LIT.shadows(renderer,camera,look.z>EXT-26||Math.abs(look.x)>EXT);GFX.render(scene,camera);requestAnimationFrame(frame);
 }
 camera.position.set(0,EXT*1.5,EXT*1.5);
 // seat markers and number plates
@@ -2478,6 +2484,10 @@ async function apiConnect(u){
   try{await Seats.load();m.textContent=t('apiOk');apiStatus();await refreshAll()}catch(e){Seats.url=prev;m.textContent=t('apiBlocked',e.message)}}
 $('apic').onclick=()=>apiConnect($('apiurl').value);
 $('apid2').onclick=()=>{$('apiurl').value='';apiConnect('')};
+// weather: the choice and the reflections switch live in the same menu and are remembered
+function wxMenu(){$('weather').setAttribute('aria-label',t('wx'));$('weather').innerHTML=Object.keys(WX.KIND).map(k=>`<option value="${k}">${t('wx')}: ${t('wx_'+k)}</option>`).join('')+`<option value="ssr">${t('wxRef',t(WX.ssr?'wxOn':'wxOff'))}</option>`;$('weather').value=WX.kind}
+$('weather').onchange=e=>{const k=e.target.value;if(k==='ssr'){WX.ssr=!WX.ssr;LS.set('svReflect',WX.ssr?'1':'0')}else{WX.set(k);LS.set('svWeather',k)}wxMenu()};
+WX.ssr=LS.get('svReflect')!=='0';WX.set(LS.get('svWeather')||'clear',true);
 // language
 const choreoOpts=['off','auto','wave','star','text','crest','tifo','pyro'];
 function applyLang(){
@@ -2488,7 +2498,7 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
   $('lang').textContent=lang==='bg'?'EN':'BG';$('back').textContent=t('back');
   if(mode==='orbit')$('hint').textContent=t('hint');
-  const cv0=$('choreo').value;$('choreo').innerHTML=choreoOpts.map(c=>`<option value="${c}">${t('ch_'+c)}</option>`).join('');$('choreo').value=cv0||'off';
+  wxMenu();const cv0=$('choreo').value;$('choreo').innerHTML=choreoOpts.map(c=>`<option value="${c}">${t('ch_'+c)}</option>`).join('');$('choreo').value=cv0||'off';
   $('aq').innerHTML=Array.from({length:MAXSEATS},(_,i)=>`<option>${i+1}</option>`).join('');$('aq').value=$('aq').dataset.v||'2';
   $('maxo').textContent=maxP>=1e9?t('any'):money(maxP);
   const sv=$('secsel').value;$('secsel').innerHTML='<option value="">'+t('chooseSection')+'</option>'+secs.map(s=>`<option value="${s.id}">${esc(s.st.name)}, ${s.id}, ${s.sold?t('soldOut'):money(s.pmin)+'–'+money(s.pmax)}</option>`).join('');$('secsel').value=sv;

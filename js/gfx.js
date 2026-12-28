@@ -36,12 +36,12 @@ vec3 skyLights(vec3 d){vec3 c=vec3(0.);if(d.y<-.02)return c;float s=dot(d,uSun);
   if(uNight>.01){float m=dot(d,uMoon);c+=vec3(.95,.97,1.)*uNight*(1.4*smoothstep(.99978,.99986,m)*(.75+.25*sin(d.x*900.)*sin(d.y*700.))+.05*pow(max(m,0.),220.));
     vec3 q=d*170.,i=floor(q),f=fract(q)-.5;float r=sH(i);if(r>.9875){float a=smoothstep(.34,.0,length(f-(vec3(sH(i+7.),sH(i+13.),sH(i+19.))-.5)*.4));c+=vec3(1.,.95+.05*r,.9+.1*sH(i+3.))*a*a*uNight*(.25+1.3*sH(i+31.))*smoothstep(.0,.25,d.y);}}
   return c;}`;
-const skyMat=(lights)=>new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:SU,
+const skyMat=(lights)=>{const X=window.WX&&WX.SKYX;return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:SU,
   vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position=p.xyww;}',
-  fragmentShader:`varying vec3 vD;${GFX.SKYF}void main(){vec3 d=normalize(vD);gl_FragColor=vec4(skyCol(d)${lights?'+skyLights(d)':''},1.);
+  fragmentShader:`varying vec3 vD;${GFX.SKYF}${X||''}void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);${X?`vec4 cl=cloudAt(d);${lights?'c+=skyLights(d)*pow(1.-cl.a,3.);':''}c=c*(1.-cl.a)+cl.rgb;c=mix(c,uMist.rgb,uMist.a*(1.-.45*smoothstep(.1,.9,d.y)));`:lights?'c+=skyLights(d);':''}gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <encodings_fragment>
-  }`});
+  }`})};
 let R=null,pm=null,envRT=null,envScene=null,envDirty=true,envT=-1e9;
 const envMats=[];GFX.envK=1;
 // materials that mirror the surroundings register here; k: how much of the sky they see

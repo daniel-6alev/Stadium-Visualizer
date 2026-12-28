@@ -32,7 +32,7 @@ M.lots=lots;
 const PAL=[[1,1,1,.3,.45],[.012,.014,.017,.05,.6],[.022,.022,.024,.75,0],[.012,.012,.013,.92,0],[.55,.56,.58,.38,.55],[.8,.82,.84,.12,.2],[.42,.012,.016,.2,.1],[.75,.75,.72,.5,0]];
 M.lampU={value:new T.Vector2(0,.12)};
 function carMat(na){const m=LIT.std(0xffffff,.3,.4,{normalMap:na});GFX.env(m,1);
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPal:{value:PAL.map(p=>new T.Vector3(p[0],p[1],p[2]))},uFin:{value:PAL.map(p=>new T.Vector2(p[3],p[4]))},uLamp:M.lampU,uSnow:M.snow,uWet:M.wet});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPal:{value:PAL.map(p=>new T.Vector3(p[0],p[1],p[2]))},uFin:{value:PAL.map(p=>new T.Vector2(p[3],p[4]))},uLamp:M.lampU,uSnow:{value:0},uWet:M.wet});
     s.vertexShader='attribute vec4 aP;varying float vPt;varying vec3 vWN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPt=aP.r*255.;')
       .replace('#include <project_vertex>','#include <project_vertex>\nvWN=inverseTransformDirection(transformedNormal,viewMatrix);');
     s.fragmentShader='varying float vPt;varying vec3 vWN;uniform vec3 uPal[8];uniform vec2 uFin[8],uLamp;uniform float uSnow,uWet;\n'+s.fragmentShader
@@ -55,7 +55,7 @@ const swayV=(s,h)=>{Object.assign(s.uniforms,windU());s.vertexShader='attribute 
     #ifdef USE_INSTANCING
       {vec3 at=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);mat3 im=mat3(instanceMatrix);float s2=dot(im[0],im[0]);vec3 w=im*transformed;w=sway(w,at,aP,${h});transformed=w*im/s2;}
     #endif`)};
-function leafMat(map,nm){const m=LIT.std(0xffffff,.72,0,{map,normalMap:nm,alphaTest:.42,side:T.DoubleSide});m.alphaToCoverage=true;GFX.env(m,.35);
+function leafMat(map,nm){const m=LIT.std(0xffffff,.72,0,{map,normalMap:nm,alphaTest:.42,side:T.DoubleSide});m.alphaToCoverage=true;m.defines.NOWX=1;GFX.env(m,.35);
   m.onBeforeCompile=s=>{swayV(s,'1.');s.uniforms.uSnow=M.snow;
     s.fragmentShader='varying vec4 vAP;uniform float uSnow;\n'+s.fragmentShader
       // small mip levels lose coverage: lift the alpha with distance so that far trees do not thin out
@@ -76,7 +76,7 @@ function leafMat(map,nm){const m=LIT.std(0xffffff,.72,0,{map,normalMap:nm,alphaT
 function barkMat(map,nm){const m=LIT.std(0xffffff,.92,0,{map,normalMap:nm});
   m.onBeforeCompile=s=>{swayV(s,'1.');s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','vUv=vec2(uv.x,uv.y*8.);');s.uniforms.uSnow=M.snow;s.fragmentShader='varying vec4 vAP;uniform float uSnow;\n'+s.fragmentShader.replace('#include <color_fragment>','')};
   m.customProgramCacheKey=()=>'bark';return m}
-function grassMat(){const m=LIT.std(0xffffff,.8,0,{side:T.DoubleSide});
+function grassMat(){const m=LIT.std(0xffffff,.8,0,{side:T.DoubleSide});m.defines.NOWX=1;
   m.onBeforeCompile=s=>{swayV(s,'2.6');s.uniforms.uSnow=M.snow;s.fragmentShader='varying vec4 vAP;uniform float uSnow;\n'+s.fragmentShader
     .replace('#include <color_fragment>','vec3 gc=vec3(.115,.2,.055)*(.55+.75*vAP.a);diffuseColor.rgb=vAP.b>.6?mix(vec3(.75,.5,.04),vColor,vAP.a):gc;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.92),uSnow*.8*vAP.r);')
     .replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal),geometryNormal=normal;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vAP.r;')};

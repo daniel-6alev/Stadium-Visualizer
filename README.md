@@ -12,6 +12,9 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 | `js/gfx.js` | Picture quality: linear HDR colour, sky, reflections, ambient occlusion, bloom. On **Low** only the plain picture is drawn |
 | `js/light.js` | Sun shadows, surface relief (normal maps drawn in code), street lamps, and the light probes that bring bounced light |
 | `js/light-data.js` | The baked probes. Made by `tools/bake-light.js` (how to run it is at the top of that file); bake again after moving stands, roof, facade or paving |
+| `js/models.js` | Loads the cars, bus, trees, bushes, grass and flowers and draws them instanced, with simpler versions further away. If they cannot be loaded, the page shows simple shapes |
+| `assets/models/` | Those models (GLB) and their textures. All of it is original work made by the scripts in `tools/models/`; run them with Blender's Python (`pip install bpy==5.1.2` from https://download.blender.org/pypi/), for example `python tools/models/vehicles.py` |
+| `assets/vendor/GLTFLoader.js` | Model loader of three.js r128, unchanged (MIT licence, https://github.com/mrdoob/three.js) |
 | `songs/` | Crowd song recordings and `songs.json`, the list the page loads them from (see [Songs](#songs)) |
 | `scripts/build_songs_manifest.py` | Rebuilds `songs/songs.json` from the audio files in `songs/`. The **Update song list** workflow runs it on every push that touches `songs/` |
 | `data/games.json` | CSKA Sofia games for the 2026-27 season: past results and upcoming fixtures. The page also has a copy built in, so it works from `file://` |

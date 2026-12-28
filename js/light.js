@@ -110,7 +110,7 @@ function passes(S,camera){const outside=out,on=sun.intensity>.06;
   draw(S,sun2,on?dyn:[],camera)}
 // the shadow pass walks whatever it is given: here a flat list instead of the whole scene
 function draw(S,l,list,camera){const fake=list.map(o=>({visible:o.visible&&vis(o),layers:always,isMesh:true,o}));
-  const real=list.filter((o,i)=>fake[i].visible),keep=real.map(o=>o.children);real.forEach(o=>{o.children=none});hooked.call(S,[l],{visible:true,layers:always,children:real},camera);real.forEach((o,i)=>{o.children=keep[i]})}
+  const real=list.filter((o,i)=>fake[i].visible),keep=real.map(o=>o.children);real.forEach(o=>{o.children=none});camera.layers.enable(1);hooked.call(S,[l],{visible:true,layers:always,children:real},camera);camera.layers.disable(1);real.forEach((o,i)=>{o.children=keep[i]})}
 const none=[];const vis=o=>{for(let p=o.parent;p;p=p.parent)if(!p.visible)return false;return true};
 
 // ---- generated normal maps ----

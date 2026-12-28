@@ -885,6 +885,8 @@ const newBall=(x=0,z=0)=>({x,y:GROUND_Y,z,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,inG:fals
 // net depth behind the goal line at height y (the same bowed profile the net is drawn with)
 const NETD=(()=>{const a=[];for(let i=0;i<=48;i++){const y=NET_H*i/48;let lo=0,hi=1;for(let k=0;k<30;k++){const t=(lo+hi)/2,yy=(1-t)*(1-t)*NET_H+2*(1-t)*t*1.9;if(yy>y)lo=t;else hi=t}const t=(lo+hi)/2;a.push((1-t)*(1-t)+2*(1-t)*t*1.95+t*t*NET_B)}return a})();
 const netD=y=>{const q=clamp(y/NET_H,0,1)*48,i=Math.min(47,q|0);return NETD[i]+(NETD[i+1]-NETD[i])*(q-i)};
+// how far the net gives way: little next to the frame it is tied to, up to 70 cm in the middle
+const netGive=e=>clamp(.75*Math.max(0,e)+.08,.08,.7);
 // contact impulse with a surface of normal n (pointing at the ball): restitution e, Coulomb friction mu; friction turns slip into spin
 function ballHit(b,nx,ny,nz,e,mu){const vn=b.vx*nx+b.vy*ny+b.vz*nz;if(vn>=0)return 0;
   const jn=-(1+e)*vn,rx=-BR*nx,ry=-BR*ny,rz=-BR*nz,ux=b.vx-vn*nx+b.wy*rz-b.wz*ry,uy=b.vy-vn*ny+b.wz*rx-b.wx*rz,uz=b.vz-vn*nz+b.wx*ry-b.wy*rx,u=Math.hypot(ux,uy,uz);
@@ -914,9 +916,10 @@ function ballStep(b,dt){
       const f=1-3*dt;b.vx*=f;b.vz*=f;b.wx*=f;b.wy*=f;b.wz*=f;if(p>max){const q=p-max;b.x+=nx*q;b.y+=ny*q;b.z+=nz*q;const w=b.vx*nx+b.vy*ny+b.vz*nz;if(w<0){b.vx-=w*nx;b.vy-=w*ny;b.vz-=w*nz}}b.net=Math.max(b.net,p)};
     const zs=b.z<0?-1:1;
     if(b.inG){const sl=(netD(b.y+.05)-netD(b.y-.05))/.1,L=Math.hypot(1,sl),p=(d-netD(b.y)+BR)/L;
-      if(p>0)push(-s/L,b.y<NET_H-.1?sl/L:0,0,p,.7);if(b.y>NET_H-BR)push(0,-1,0,b.y-NET_H+BR,.35);if(az>POST_Z-BR)push(0,0,-zs,az-POST_Z+BR,.35)}
+      if(p>0)push(-s/L,b.y<NET_H-.1?sl/L:0,0,p,netGive(Math.min(POST_Z-az,b.y,NET_H-b.y)));if(b.y>NET_H-BR)push(0,-1,0,b.y-NET_H+BR,Math.min(.35,netGive(Math.min(d,POST_Z-az))));if(az>POST_Z-BR)push(0,0,-zs,az-POST_Z+BR,Math.min(.35,netGive(Math.min(d,b.y,netD(b.y)-d))))}
     else{const pb=netD(b.y)+BR-d,pt=NET_H+BR-b.y,ps=POST_Z+BR-az;
       if(pb>0&&pt>0&&ps>0){if(!b.face)b.face=pb<pt&&pb<ps?1:pt<ps?2:3;if(b.face===1)push(s,0,0,pb,.3);else if(b.face===2)push(0,1,0,pt,.3);else push(0,0,zs,ps,.3)}else b.face=0}}
+  if(b.y<GROUND_Y)b.y=GROUND_Y;   // the net must not push it into the grass
   // surroundings: fence, dugouts and the slope of the stands
   const ox=Math.abs(b.x)-HW,oz=Math.abs(b.z)-HH,D0=Math.max(ox,oz);
   if(D0>2.6){const nx=ox>oz?-Math.sign(b.x):0,nz=ox>oz?0:-Math.sign(b.z),W0=D.tiers[0].d0-.2-BR,ax=Math.abs(b.x);
@@ -1904,7 +1907,9 @@ function clothBuild(){const q=CLQ[grassQ];CLOTH={t:null,acc:0,n:0,nets:[]};
     f.S=clothSheet(P,q.f[0],q.f[1],i=>i===0,1);g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(P.length).fill(1),3));f.mat.vertexColors=true;f.mat.needsUpdate=true;
     g.attributes.position.usage=g.attributes.color.usage=THREE.DynamicDrawUsage;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(-f.w/2,0,0),Math.hypot(f.w,f.h/2)*1.08)});
   NETS.forEach(N=>{const o={N,b:0,still:0,awake:true,sh:N.shape.map((F,k)=>{const[nu,nv]=k?q.s:q.n,P=new Float32Array((nu+1)*(nv+1)*3);for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)P.set(F(i/nu,j/nv),(j*(nu+1)+i)*3);
-      const S=clothSheet(P,nu,nv,(i,j)=>i===0||i===nu||j===0||j===nv,1.004);S.O=Float32Array.from(P);return S})};
+      const S=clothSheet(P,nu,nv,(i,j)=>i===0||i===nu||j===0||j===nv,1.004);S.O=Float32Array.from(P);
+      // a mesh can only move as far as the string to the nearest tied edge allows
+      S.mx=new Float32Array(S.n).fill(9);for(let c=0;c<S.n;c++)for(let e=0;e<S.n;e++)if(!S.w[e])S.mx[c]=Math.min(S.mx[c],.8*Math.hypot(P[c*3]-P[e*3],P[c*3+1]-P[e*3+1],P[c*3+2]-P[e*3+2]));return S})};
     // the drawn mesh is finer than the simulated one: every line end follows the four nodes around it
     const m=N.map,n=m.length/3;o.ix=new Uint16Array(n*4);o.wt=new Float32Array(n*4);o.sn=new Uint8Array(n);
     for(let k=0;k<n;k++){const S=o.sh[m[k*3]],u=m[k*3+1]*S.nu,v=m[k*3+2]*S.nv,i=Math.min(S.nu-1,u|0),j=Math.min(S.nv-1,v|0),a=u-i,b=v-j,r=S.nu+1;o.sn[k]=m[k*3];o.ix.set([j*r+i,j*r+i+1,(j+1)*r+i,(j+1)*r+i+1],k*4);o.wt.set([(1-a)*(1-b),a*(1-b),(1-a)*b,a*b],k*4)}
@@ -1931,6 +1936,7 @@ function netPress(o,b){const s=o.N.s,d=b.x*s-HW,az=Math.abs(b.z);if(d<-.1||d>3||
   return hit}
 function netTick(o,dt,b){let m=0;for(const S of o.sh){const{P,Q,w}=S;for(let c=0;c<S.n;c++){if(!w[c])continue;const A=c*3;for(let k=0;k<3;k++){const x=P[A+k],v=(x-Q[A+k])*.965;Q[A+k]=x;P[A+k]=x+v+((S.O[A+k]-x)*9-(k===1?.6:0))*dt*dt}}}
   let hit=false;for(let i=0;i<3;i++){for(const S of o.sh)clothSolve(S,2);if(b&&netPress(o,b))hit=true}
+  for(const S of o.sh)for(let c=0;c<S.n;c++){const A=c*3,x=S.P[A]-S.O[A],y=S.P[A+1]-S.O[A+1],z=S.P[A+2]-S.O[A+2],d=Math.sqrt(x*x+y*y+z*z);if(d>S.mx[c]){const f=S.mx[c]/d;S.P[A]=S.O[A]+x*f;S.P[A+1]=S.O[A+1]+y*f;S.P[A+2]=S.O[A+2]+z*f}}
   for(const S of o.sh)for(let i=0;i<S.P.length;i++)m=Math.max(m,Math.abs(S.P[i]-S.Q[i]));
   o.still=m/dt<.03?o.still+1:0;if(o.still>30)o.awake=false;return hit}
 function netDraw(o){const p=o.N.g.attributes.position,a=p.array,R=o.N.rest,I=o.ix,w=o.wt;for(let k=0,n=o.sn.length;k<n;k++){const S=o.sh[o.sn[k]],P=S.P,O=S.O;let x=0,y=0,z=0;for(let q=k*4;q<k*4+4;q++){const A=I[q]*3,f=w[q];x+=(P[A]-O[A])*f;y+=(P[A+1]-O[A+1])*f;z+=(P[A+2]-O[A+2])*f}a[k*3]=R[k*3]+x;a[k*3+1]=R[k*3+1]+y;a[k*3+2]=R[k*3+2]+z}p.needsUpdate=true}

@@ -1586,11 +1586,11 @@ const entr={on:false,t:0,done:false,walk:[],ref:null,prevCho:'off'};
 const SPD=2.4,LROW=5;
 // does the canopy cover the line from an eye at x,y,z to a point on the pitch?
 function canHit(X,Y,Z,tx,tz){const d=[tx-X,.1-Y,tz-Z],o=[X,Y,Z],lo=[-CAN_W-.1,0,TUN_F],hi=[CAN_W+.1,CAN_H+.05,TUN_ZM];let a=0,c=1;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(o[i]<lo[i]||o[i]>hi[i])return false;continue}let u=(lo[i]-o[i])/d[i],w=(hi[i]-o[i])/d[i];if(u>w)[u,w]=[w,u];a=Math.max(a,u);c=Math.min(c,w)}return a<c}
-const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fv=new THREE.Vector3(),FPTS=[[0,.5,0],[22,.5,0],[-22,.5,0],[0,.5,14],[0,.5,-14]].map(p=>new THREE.Vector3(...p)),TV_LOS=new THREE.Vector3(0,.5,0);FPTS.push(TV_LOS);   // TV_LOS: what the TV camera looks at
+const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fv=new THREE.Vector3(),FPTS=[[0,.5,0],[22,.5,0],[-22,.5,0],[0,.5,14],[0,.5,-14]].map(p=>new THREE.Vector3(...p));
 const flagStep=now=>{
   gateStep(now);
   FU.t.value=now;FU.wind.value=clamp(.55+.3*Math.sin(now*.23)+.15*Math.sin(now*.71+1),.15,1)*WX.v.wind;clothStep(now);
-  const seat=mode==='seat'||(mode==='tv'&&TV.shot!=='orbit');
+  const seat=mode==='seat';   // the TV cameras stand in front of every flag that could cover the pitch
   flags.forEach(f=>{let tgt=1;
     if(seat&&f.c){_fa.copy(seatPos);for(const P of FPTS){_fb.copy(P).sub(_fa);const L=_fb.length();_fb.multiplyScalar(1/L);_fv.copy(f.c).sub(_fa);const tt=_fv.dot(_fb);
       if(tt>0&&tt<L&&_fv.addScaledVector(_fb,-tt).length()<f.r+1.4){tgt=.07;break}}}
@@ -2548,7 +2548,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(mode==='tv')return;auto=fa
 const TV={on:false,shot:'',cut:0,near:0,far:0,orb:0,f:0,pan:new THREE.Vector3(),pv:new THREE.Vector3(),rail:0,rv:0,fov:24,fv:0,bv:new THREE.Vector3(),bl:new THREE.Vector3(),want:new THREE.Vector3(),pos:new THREE.Vector3(),ui:''};
 // critically damped spring: reaches the target smoothly without overshooting; returns [value, velocity]
 function damp(x,v,to,T,dt){const w=2/T,q=w*dt,e=1/(1+q+.48*q*q+.235*q*q*q),c=x-to,m=(v+w*c)*dt;return[to+(c+m)*e,(v-w*m)*e]}
-const TV_MIN=4,TV_MAX=14,TV_SPOT=new THREE.Vector3(0,12.6,HH+16.4);
+const TV_MIN=4,TV_MAX=14,TV_SPOT=new THREE.Vector3(0,14,HH+13.2),TV_END=[6.3,6.8];   // TV_END: metres behind the goal line, height. Further back the flags in the stands swing in front of the lens
 function tvCut(shot){TV.shot=shot;TV.cut=0;TV.near=TV.far=0;TV.f=1}
 function tvStep(dt){
   const play=!entr.on&&ball.visible,cer=entr.on&&!!entr.cer,phs=cer?entr.cer.phase:'';
@@ -2569,12 +2569,12 @@ function tvStep(dt){
     else if(ft){TV.want.set(...FT.look);half=FT.half;sm=1.6}
     else{TV.want.copy(TV.bv).multiplyScalar(.55).clampLength(0,8).add(bp);TV.want.y=1;TV.want.x=clamp(TV.want.x,-HW+3,HW-3);TV.want.z=clamp(TV.want.z,-HH+6,HH-9);half=16+Math.min(5,TV.bv.length()*.3)}
     if(TV.shot==='main'){const rx=clamp(TV.want.x*.42,-20,20);if(snap){TV.rail=rx;TV.rv=0}else[TV.rail,TV.rv]=damp(TV.rail,TV.rv,rx,1.5,dt);P.copy(TV_SPOT);P.x=TV.rail}
-    else{const s=TV.shot==='goalE'?1:-1;P.set(s*(HW+9.5),8.6,clamp(TV.want.z*.12,-3,3));if(!snap)P.z=TV.pos.z;TV.want.x=s*Math.min(s*TV.want.x-3,HW-9);half=12;sm=.45}
+    else{const s=TV.shot==='goalE'?1:-1;P.set(s*(HW+TV_END[0]),TV_END[1],clamp(TV.want.z*.12,-3,3));if(!snap)P.z=TV.pos.z;TV.want.x=s*Math.min(s*TV.want.x-3,HW-9);half=12;sm=.45}
     if(snap){TV.pan.copy(TV.want);TV.pv.set(0,0,0)}else['x','y','z'].forEach(a=>{[TV.pan[a],TV.pv[a]]=damp(TV.pan[a],TV.pv[a],TV.want[a],sm,dt)});
     // zoom: keep about the same width of pitch in the frame, however far away the play is
     const dist=P.distanceTo(TV.pan);wf=clamp(2*Math.atan(half/Math.max(asp,.75)/dist)*180/Math.PI,13,TV.shot==='main'?46:58);
     if(snap){TV.fov=wf;TV.fv=0}else[TV.fov,TV.fv]=damp(TV.fov,TV.fv,wf,1.1,dt)}
-  camera.position.copy(P);look.copy(TV.pan);camera.lookAt(look);seatPos.copy(P);TV_LOS.set(TV.pan.x,.8,TV.pan.z);
+  camera.position.copy(P);look.copy(TV.pan);camera.lookAt(look);seatPos.copy(P);
   const nr=clamp(P.distanceTo(look)*.012,.25,2);if(Math.abs(camera.fov-TV.fov)>.005||Math.abs(camera.near-nr)>.01){camera.fov=TV.fov;camera.near=nr;camera.updateProjectionMatrix()}
   tvBug(play)}
 // score bug: teams, score and clock in the top-left corner, under the Back button (and under the top bar where that wraps)
@@ -2686,7 +2686,7 @@ const atBench=()=>curView==='benchH'||curView==='benchA';
 const mySeat=()=>{const p=picks[0];if(p)return p;const k=[...Seats.mine][0];if(!k)return null;const [id,r,q]=k.split('|'),s=secById[id];return s&&seatAt(s,+r,+q)?{s,r:+r,q:+q}:null};
 function viewsUI(){const el=$('views');if(!el)return;const ok=!!mySeat(),o=[['ov','vw_ov'],['tv','vw_tv'],['pitch','vw_pitch'],['benchH','vw_benchH'],['benchA','vw_benchA'],...(EYE.tix?[['tix','vw_tix']]:[]),['seat',ok?'vw_seat':'vw_seatNo'],...(BUSP?[['bus','vw_bus']]:[])];
   el.innerHTML=o.map(([v,k])=>`<option value="${v}"${v==='seat'&&!ok?' disabled':''}>${esc(t(k))}</option>`).join('');el.value=curView;el.setAttribute('aria-label',t('views'))}
-function leaveView(v){const cut=q=>q==='tix'||q==='benchH'||q==='benchA';if(cut(curView)||cut(v)||(curView==='tv')!==(v==='tv'))snapCam=true;if(v!=='tv')TV_LOS.set(0,.5,0);curView=v;viewsUI()}
+function leaveView(v){const cut=q=>q==='tix'||q==='benchH'||q==='benchA';if(cut(curView)||cut(v)||(curView==='tv')!==(v==='tv'))snapCam=true;curView=v;viewsUI()}
 function setView(v){
   if(v==='seat'){const p=mySeat();if(p){viewFrom(p);return}v='ov'}
   leaveView(v);auto=false;focusBus=v==='bus';

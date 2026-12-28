@@ -594,16 +594,32 @@ if(D.letters){const L=D.letters,T=D.tiers[L.tier],cs=document.createElement('can
   m.rotation.x=-(Math.PI/2-al);m.position.set(0,T.y0+T.h*L.frac+T.h/(T.rows||8)+.15,-(HH+dd));scene.add(m)}
 // ---- Borisova gradina feel: park alleys, benches, lamps (CSKA page only) ----
 const PARKP=D.env.type==='forest'?[.35,1.95,3.45,5.1]:[];
+// the six gates: a point on the facade and the direction straight out of it. The paths, the check points and the
+// people walking in all use this one line, so they cannot drift apart
+const GATEP=(()=>{if(D.env.type!=='forest')return[];const A=HW+D.roof.d1,B=HH+D.roof.d1,out=[];
+  [[.35,'Г1'],[1.95,'В1'],[3.45,'Б1'],[5.1,'А1']].forEach(([a,nm])=>{const c=Math.cos(a),s=Math.sin(a),r=1/Math.pow(Math.pow(c/A,4)+Math.pow(s/B,4),.25);out.push({x:r*c,z:r*s,nm,L:95,len:180})});
+  [17,29].forEach((x,i)=>out.push({x,z:B*Math.pow(1-Math.pow(x/A,4),.25),nm:'В'+(i+2),L:47,len:50}));
+  out.forEach(g=>{let nx=Math.pow(Math.abs(g.x)/A,3)*Math.sign(g.x)/A,nz=Math.pow(Math.abs(g.z)/B,3)*Math.sign(g.z)/B;const l=Math.hypot(nx,nz);nx/=l;nz/=l;
+    if(Math.abs(nx)<.06){nx=0;nz=Math.sign(nz)}g.nx=nx;g.nz=nz});return out})();
+const PATHW=7,LOTX=70,LOTW=60;   // width of a gate path; middle and width of the car park, clear of the forecourt
+// paving slabs, two metres per texture tile
+const paveT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);
+  [[0,0,'#f4f1ea'],[64,0,'#e6e2d9'],[0,64,'#eae6dd'],[64,64,'#f7f4ee']].forEach(([a,b,k])=>{x.fillStyle=k;x.fillRect(a,b,64,64)});x.strokeStyle='#b9b3a8';x.lineWidth=3;[[0,0],[64,0],[0,64],[64,64]].forEach(([a,b])=>x.strokeRect(a,b,64,64));
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;return t})();
+const paveM=c=>new THREE.MeshLambertMaterial({color:c,map:paveT});
+function paveGeo(w,l){const g=new THREE.PlaneGeometry(w,l),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/2,u.getY(i)*l/2);return g}
+const gateClear=(x,z,m)=>{for(const g of GATEP){const dx=x-g.x,dz=z-g.z,s=dx*g.nx+dz*g.nz;if(s>-2&&s<g.len+m&&Math.abs(dx*g.nz-dz*g.nx)<PATHW/2+m)return false}return true};
 const pathOK=(x,z)=>{for(const a of PARKP){const dx=Math.cos(a),dz=Math.sin(a),r=x*dx+z*dz;if(r>0&&Math.abs(-x*dz+z*dx)<3.8)return false}return true};
 function buildPark(){
   if(!PARKP.length)return;
-  const pm=new THREE.MeshLambertMaterial({color:0xB8B2A4}),o2=new THREE.Object3D(),R=D.roof.d1+HW*.5;
+  const pm=paveM(0x88827A),o2=new THREE.Object3D(),R=D.roof.d1+HW*.5;
   const bn=[],lm=[];
-  PARKP.forEach((a,k)=>{// path starts at the outer facade, so it never pokes through the stands onto the pitch
-    const fd=Math.max(maxD+3.4,D.roof.d1),r0=1/Math.pow(Math.pow(Math.abs(Math.cos(a))/(HW+fd),4)+Math.pow(Math.abs(Math.sin(a))/(HH+fd),4),.25)-1,r1=R+180,L=r1-r0;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(L,5),pm);m.rotation.x=-Math.PI/2;m.rotation.z=-a;m.position.set(Math.cos(a)*(r0+L/2),.03,Math.sin(a)*(r0+L/2));m.receiveShadow=true;scene.add(m);
-    for(let r=R+14;r<R+170;r+=22){const side=((r/22)|0)%2?1:-1,px=Math.cos(a)*r-Math.sin(a)*side*3.4,pz=Math.sin(a)*r+Math.cos(a)*side*3.4;lm.push([px,pz])}
-    for(let r=R+30;r<R+170;r+=38){const side=((r/38)|0)%2?-1:1,px=Math.cos(a)*r-Math.sin(a)*side*3.2,pz=Math.sin(a)*r+Math.cos(a)*side*3.2;bn.push([px,pz,a+(side>0?Math.PI/2:-Math.PI/2)])}});
+  const strip=(g,s0,s1)=>{const m=new THREE.Mesh(paveGeo(PATHW,s1-s0),pm),c=(s0+s1)/2;m.rotation.set(-Math.PI/2,0,Math.atan2(g.nx,g.nz));m.position.set(g.x+g.nx*c,.05,g.z+g.nz*c);m.receiveShadow=true;scene.add(m)};
+  GATEP.forEach((g,k)=>{const at=(s,l)=>[g.x+g.nx*s+g.nz*l,g.z+g.nz*s-g.nx*l],front=g.nz>.5;   // front: the gate opens on the forecourt, 22 m deep
+    const S0=HH+D.roof.d1+22-g.z;if(k>3){strip(g,S0,S0+2);strip(g,S0+10,S0+28);return}   // broken by the car park's drive
+    strip(g,front?S0:0,g.len);
+    for(let s=27,i=0;s<g.len-8;s+=22,i++)lm.push(at(s,(i%2?1:-1)*(PATHW/2+.7)));
+    for(let s=36,i=0;s<g.len-8;s+=38,i++){const q=i%2?-1:1,[x,z]=at(s,q*(PATHW/2+.6));bn.push([x,z,Math.atan2(-q*g.nx,q*g.nz)+Math.PI])}});
   const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.1,4.2,6),new THREE.MeshLambertMaterial({color:0x2F353C}),lm.length),
     head=new THREE.InstancedMesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.5}),lm.length);
   lm.forEach(([x,z],i)=>{o2.position.set(x,2.1,z);o2.rotation.set(0,0,0);o2.scale.set(1,1,1);o2.updateMatrix();pole.setMatrixAt(i,o2.matrix);o2.position.set(x,4.3,z);o2.updateMatrix();head.setMatrixAt(i,o2.matrix)});
@@ -683,27 +699,42 @@ function makeBus(){
  const rc=document.createElement('canvas');rc.width=128;rc.height=256;
  {const x=rc.getContext('2d');x.fillStyle='#3A3D42';x.fillRect(0,0,128,256);for(let i=0;i<500;i++){x.fillStyle='rgba(255,255,255,'+Math.random()*.06+')';x.fillRect(Math.random()*128,Math.random()*256,2,2)}x.fillStyle='#E8E8E8';x.fillRect(60,20,8,90);x.fillRect(4,0,3,256);x.fillRect(121,0,3,256)}
  const rt=new THREE.CanvasTexture(rc);rt.wrapT=THREE.RepeatWrapping;rt.repeat.set(1,Lr/16);rt.anisotropy=MAXA;
- const road=new THREE.Mesh(new THREE.PlaneGeometry(12,Lr),new THREE.MeshLambertMaterial({map:rt}));road.rotation.x=-Math.PI/2;road.position.set(0,.045,zc0+Lr/2+2);road.receiveShadow=true;scene.add(road);
- [-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(3,Lr),rm(0xB9B3A8));w.rotation.x=-Math.PI/2;w.position.set(s*7.5,.075,zc0+Lr/2+2);scene.add(w)});
- const pl=new THREE.Mesh(new THREE.PlaneGeometry(46,22),rm(0xC8C0B2));pl.rotation.x=-Math.PI/2;pl.position.set(0,.09,zc0+11);pl.receiveShadow=true;scene.add(pl);
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(12,Lr),new THREE.MeshLambertMaterial({map:rt}));road.rotation.x=-Math.PI/2;road.position.set(0,.045,zc0+Lr/2+22);road.receiveShadow=true;scene.add(road);
+ [-1,1].forEach(s=>{const w=new THREE.Mesh(paveGeo(3,Lr),paveM(0x88827A));w.rotation.x=-Math.PI/2;w.position.set(s*7.5,.075,zc0+Lr/2+22);scene.add(w)});
+ // forecourt: follows the facade in front of the gates on this side and ends well before the car park
+ if(D.env.type==='forest'){const A=HW+D.roof.d1,W=36,sh=new THREE.Shape();sh.moveTo(-W,-(zc0+22));sh.lineTo(W,-(zc0+22));for(let i=0;i<=24;i++){const x=W-2*W*i/24;sh.lineTo(x,-zc0*Math.pow(1-Math.pow(x/A,4),.25))}
+   const g=new THREE.ShapeGeometry(sh),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/2,u.getY(i)/2);
+   const pl=new THREE.Mesh(g,paveM(0x8E887E));pl.rotation.x=-Math.PI/2;pl.position.y=.09;pl.receiveShadow=true;scene.add(pl);
+   // the two paths beside the road meet a footway that leads to the pavement
+   const fw=new THREE.Mesh(paveGeo(20+PATHW/2,4),paveM(0x88827A));fw.rotation.x=-Math.PI/2;fw.position.set((9+29+PATHW/2)/2,.05,zc0+52);fw.receiveShadow=true;scene.add(fw);
+   // the one footway from the car park's aisle to the forecourt
+   const lk=new THREE.Mesh(paveGeo(LOTX-LOTW/2-.3-W,2.4),paveM(0x88827A));lk.rotation.x=-Math.PI/2;lk.position.set((LOTX-LOTW/2-.3+W)/2,.09,zc0+20.8);lk.receiveShadow=true;scene.add(lk)}
+ else{const pl=new THREE.Mesh(new THREE.PlaneGeometry(46,22),rm(0xC8C0B2));pl.rotation.x=-Math.PI/2;pl.position.set(0,.09,zc0+11);pl.receiveShadow=true;scene.add(pl)}
  for(let i=0;i<10;i++)[-1,1].forEach(s=>{const z=zc0+26+i*14,p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,6.5,6),rm(0x555B63)),h=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.8}));
    p.position.set(s*8.6,3.25,z);h.position.set(s*8.6,6.7,z);scene.add(p,h)});
   // car park beside the road
- {const cx=48,cz=zc0+28,LW=60,LD=34,lcz=cz-2,pal=[0xB5121B,0xE5E5E5,0x1C1C22,0x2A4D8F,0x8A8F96,0xF2F2F2,0x3E3E46,0x0F5A3A];
+ {const cx=LOTX,cz=zc0+28,LW=LOTW,LD=34,lcz=cz-2,pal=[0xB5121B,0xE5E5E5,0x1C1C22,0x2A4D8F,0x8A8F96,0xF2F2F2,0x3E3E46,0x0F5A3A];
   const pk=new THREE.Mesh(new THREE.PlaneGeometry(LW,LD),rm(0x34373C));pk.rotation.x=-Math.PI/2;pk.position.set(cx,.06,lcz);pk.receiveShadow=true;scene.add(pk);
-  const dw=new THREE.Mesh(new THREE.PlaneGeometry(cx-LW/2-6,8),rm(0x34373C));dw.rotation.x=-Math.PI/2;dw.position.set((cx-LW/2+6)/2,.06,cz);scene.add(dw);
+  const dw=new THREE.Mesh(new THREE.PlaneGeometry(cx-LW/2-9,8),rm(0x34373C));dw.rotation.x=-Math.PI/2;dw.position.set((cx-LW/2+9)/2,.06,cz);scene.add(dw);
+  // kerb round the car park, open at the drive, and zebra crossings where the gate paths meet the drive
+  {const km=rm(0x8E9298),K=(w,d,x,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),km);b.position.set(x,.09,z);b.receiveShadow=true;scene.add(b)},x0=cx-LW/2,x1=cx+LW/2,z0=lcz-LD/2,z1=lcz+LD/2;
+   K(LW+.6,.3,cx,z0-.15);K(LW+.6,.3,cx,z1+.15);K(.3,LD,x1+.15,lcz);K(.3,zc0+19.6-z0,x0-.15,(z0+zc0+19.6)/2);K(.3,2,x0-.15,cz-5);K(.3,z1-cz-4,x0-.15,(z1+cz+4)/2);
+   const zm=rm(0xE8E8E8);GATEP.slice(4).forEach(g=>{for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.PlaneGeometry(PATHW-1,.5),zm);b.rotation.x=-Math.PI/2;b.position.set(g.x,.085,cz-3.5+i);scene.add(b)}})}
   const lp=[],cars=[];
   [cz-16,cz-11.2,cz,cz+4.8].forEach(zr=>{for(let i=0;i<=22;i++){const x=cx-29.7+i*2.7;lp.push(x,.08,zr-2.4,x,.08,zr+2.4)}
     for(let i=0;i<22;i++)if(rnd()<.72)cars.push([cx-28.35+i*2.7,zr,rnd()<.5?0:Math.PI,pal[(rnd()*pal.length)|0]])});
-  scene.add(...makeCars(cars.filter(c=>!(D.env.type==='forest'&&c[0]>10&&c[0]<36&&c[1]<zc0+54))),new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lp,3)),new THREE.LineBasicMaterial({color:0xE8E8E8})));
+  scene.add(...makeCars(cars),new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lp,3)),new THREE.LineBasicMaterial({color:0xE8E8E8})));
   const sg=document.createElement('canvas');sg.width=256;sg.height=128;
   {const x=sg.getContext('2d');x.fillStyle='#1F5AA6';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='bold 96px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('P',58,66);x.font='bold 36px Arial';x.fillText(D.parkText,172,68)}
   const sn=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sg)})),pole=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,5,6),rm(0x555B63));
   sn.position.set(11,5,cz+9);pole.position.set(11,2.5,cz+8.9);scene.add(sn,pole);
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const x=cx+a*29,z=lcz+b*16,p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,6.5,6),rm(0x555B63)),h=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.8}));
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const x=cx+a*(LW/2+.9),z=lcz+b*(LD/2+.9),p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,6.5,6),rm(0x555B63)),h=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.8}));
     p.position.set(x,3.25,z);h.position.set(x,6.7,z);scene.add(p,h)})}
- if(D.bus){const bg=makeBus(),bx=48-8,bz=zc0+28+11.6;bg.position.set(bx,0,bz);bg.rotation.y=Math.PI;scene.add(bg);window.BUSP={x:bx,z:bz}}
- const scat=(n,a,b,f)=>{for(let i=0;i<n;i++){let x,z,k=0;do{const p=se(rnd()*TAU,a+rnd()*(b-a));x=p[0];z=-p[1]}while(!ok(x,z)&&k++<30);f(x,z,i)}};
+ if(D.bus){const bg=makeBus(),bx=LOTX-8,bz=zc0+28+11.6;bg.position.set(bx,0,bz);bg.rotation.y=Math.PI;scene.add(bg);window.BUSP={x:bx,z:bz}}
+ const r2=prng(4711),free=(x,z)=>gateClear(x,z,6)&&!(Math.abs(x)<42&&z>zc0-6&&z<zc0+28)&&!(Math.abs(x)<15&&z>zc0-8)&&!(x>0&&x<39&&z>zc0&&z<zc0+60)&&!(x>LOTX-LOTW/2-6&&x<LOTX+LOTW/2+6&&z>zc0+3&&z<zc0+49);
+ const scat=(n,a,b,f)=>{for(let i=0;i<n;i++){let x,z,k=0;do{const p=se(rnd()*TAU,a+rnd()*(b-a));x=p[0];z=-p[1]}while(!ok(x,z)&&k++<30);
+   // trees that would stand on the paths, the forecourt or the car park move elsewhere; a generator of their own keeps the page's random sequence
+   for(k=0;D.env.type==='forest'&&!free(x,z)&&k<60;k++){const p=se(r2()*TAU,a+r2()*(b-a));x=p[0];z=-p[1]}f(x,z,i)}};
  const trees=(nB,nP,a,b)=>{
    const mkI=(g,n)=>new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0xffffff}),n);
    const trunkG=new THREE.CylinderGeometry(.18,.28,1,5),blobG=new THREE.IcosahedronGeometry(1,1),coneG=new THREE.ConeGeometry(1,1,7);
@@ -1235,15 +1266,10 @@ function animateAll(now,dt){if(entr.on)entrStep(now,dt);else animateGame(now,dt)
 
 // ---- stadium entrance gates with fans walking in (CSKA page only) ----
 let GATES=null,GW=null,_gT=0;
+const LANES=[-1.65,-.55,.55,1.65];   // the gaps between the five turnstiles
 (function buildGates(){
   if(D.env.type!=='forest')return;
-  const A=HW+D.roof.d1,B=HH+D.roof.d1,dk=Math.PI/2;
-  const sup=(x,z)=>(Math.pow(Math.abs(x)/A,4)+Math.pow(Math.abs(z)/B,4));
-  const defs=[];
-  [[.35,'Г1'],[1.95,'В1'],[3.45,'Б1'],[5.1,'А1']].forEach(([a,nm])=>{
-    const c=Math.cos(a),s=Math.sin(a),r=1/Math.pow(Math.pow(c/A,4)+Math.pow(s/B,4),.25);
-    defs.push({x:r*c,z:r*s,dx:c,dz:s,nm,L:95})});
-  [17,29].forEach((x,i)=>{const z=B*Math.pow(1-Math.pow(x/A,4),.25);defs.push({x,z,dx:null,nm:'В'+(i+2),L:48})});
+  const defs=GATEP;
   const redM=new THREE.MeshLambertMaterial({color:0xC8102E}),darkM=new THREE.MeshLambertMaterial({color:0x23272D}),
     grayM=new THREE.MeshLambertMaterial({color:0x8E949B}),padM=new THREE.MeshLambertMaterial({color:0xB1ABA0}),
     glowM=new THREE.MeshLambertMaterial({color:0xFFE9B8,emissive:0xFFD98A,emissiveIntensity:.35}),
@@ -1251,22 +1277,18 @@ let GATES=null,GW=null,_gT=0;
   busLights.push(glowM);
   const box=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);return q};
   defs.forEach(g=>{
-    // outward normal of the facade at the gate (superellipse gradient)
-    let nx=Math.pow(Math.abs(g.x)/A,3)*Math.sign(g.x)/A,nz=Math.pow(Math.abs(g.z)/B,3)*Math.sign(g.z)/B;const nl=Math.hypot(nx,nz);nx/=nl;nz/=nl;
-    g.nx=nx;g.nz=nz;
-    if(g.dx===null){g.dx=nx;g.dz=nz}
+    const nx=g.nx,nz=g.nz;g.dx=nx;g.dz=nz;
     const grp=new THREE.Group();grp.position.set(g.x+nx*.9,0,g.z+nz*.9);grp.rotation.y=Math.atan2(nx,nz);
     // portal: dark opening, lit interior, red frame, header, sign
     grp.add(box(5.6,4.4,.5,darkM,0,2.2,-.5),box(5,3.9,.08,glowM,0,2.15,-.2));
     grp.add(box(.45,4.6,1.4,redM,-3,2.3,0),box(.45,4.6,1.4,redM,3,2.3,0),box(6.5,.7,1.6,redM,0,4.75,0),box(6.7,.25,2,grayM,0,5.2,.1));
     // turnstiles
-    for(let i=-2;i<=2;i++){grp.add(box(.12,1,.9,tsM,i*.95-.5,.5,.35));grp.add(box(.14,.06,.92,tsT,i*.95-.5,1.02,.35))}
+    for(let i=-2;i<=2;i++){grp.add(box(.12,1,.9,tsM,i*1.1,.5,.35));grp.add(box(.14,.06,.92,tsT,i*1.1,1.02,.35))}
     // sign
     const cv=document.createElement('canvas');cv.width=512;cv.height=96;const x=cv.getContext('2d');x.fillStyle='#C8102E';x.fillRect(0,0,512,96);x.fillStyle='#fff';x.font='bold 58px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ВХОД '+g.nm,256,52);
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.0),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));sg.position.set(0,6.1,.2);
     const bk=box(5.5,1.1,.2,darkM,0,6.1,.05);grp.add(bk,sg);
-    // paved apron and queue barriers
-    const ap=new THREE.Mesh(new THREE.PlaneGeometry(10,16),padM);ap.rotation.x=-Math.PI/2;ap.position.set(0,.105,9);ap.receiveShadow=true;grp.add(ap);
+    // queue barriers along both edges of the path
     [-3.1,3.1].forEach(sx=>{grp.add(box(.06,.06,13,railM,sx,.95,8.5),box(.06,.06,13,railM,sx,.55,8.5));for(let k=0;k<=4;k++)grp.add(box(.08,1,.08,railM,sx,.5,2.3+k*3.2))});
     scene.add(grp);
     // walker path: start far out along the approach direction, end at the portal
@@ -1287,9 +1309,9 @@ let GATES=null,GW=null,_gT=0;
   const col=new THREE.Color(),pick=a=>a[(Math.random()*a.length)|0];
   GW=[];
   for(let k=0;k<N;){// walk in small groups (1-4) that share pace and stay close together
-    const gi=k<160?((k*7)%4):4+(k%2),gg=defs[gi],size=1+((Math.random()*Math.random()*4)|0),s0=Math.random()*gg.len,lat0=(Math.random()-.5)*5,sp=1.1+Math.random()*.55;
+    const gi=k<160?((k*7)%4):4+(k%2),gg=defs[gi],size=1+((Math.random()*Math.random()*4)|0),s0=Math.random()*gg.len,lat0=(Math.random()-.5)*3.6,sp=1.1+Math.random()*.55;
     for(let q=0;q<size&&k<N;q++,k++){
-      const w={g:gg,s:s0-q*.55-Math.random()*.4,lat:lat0+(q%2?1:-1)*.5*(1+Math.random()),sp:sp*(.95+Math.random()*.1),ph:Math.random()*6.3,wp:Math.random()*6.3,sc:.93+Math.random()*.16,lean:Math.random()};
+      const w={g:gg,s:s0-q*.55-Math.random()*.4,lat:clamp(lat0+(q%2?1:-1)*.5*(1+Math.random()),-2.6,2.6),sp:sp*(.95+Math.random()*.1),ph:Math.random()*6.3,wp:Math.random()*6.3,sc:.93+Math.random()*.16,lean:Math.random(),lane:LANES[(Math.random()*4)|0]};
       if(w.s<0)w.s+=gg.len;GW.push(w);
       const jc=pick(jackets),pc=pick(pants),sk=pick(skin),hc=pick(hairC),scf=Math.random()<.8;
       M.torso.setColorAt(k,col.setHex(jc));[0,1].forEach(j=>{M.leg.setColorAt(k*2+j,col.setHex(pc));M.arm.setColorAt(k*2+j,col.setHex(jc));M.shoe.setColorAt(k*2+j,col.setHex(pick(shoeC)));M.hand.setColorAt(k*2+j,col.setHex(sk))});
@@ -1304,8 +1326,8 @@ function gateStep(now){
   const part=(mesh,i,px,py,pz,rx)=>{m4.copy(root.matrix);l4.makeRotationX(rx);l4.setPosition(px,py,pz);m4.multiply(l4);mesh.setMatrixAt(i,m4)};
   GW.forEach((w,i)=>{const g=w.g,rem0=g.len-w.s,stopgo=rem0<10?(.35+.65*Math.max(0,Math.sin(now*.7+w.ph))):1,
       v=w.sp*(.3+.7*Math.min(1,rem0/9))*stopgo;w.s+=v*dt;w.wp+=v*dt*3.4;
-    if(w.s>=g.len-.5){w.s=0;w.lat=(Math.random()-.5)*5}
-    const rem=g.len-w.s,f=Math.max(0,Math.min(1,(rem-1)/12)),lat=w.lat*f,
+    if(w.s>=g.len-.5){w.s=0;w.lat=(Math.random()-.5)*5;w.lane=LANES[(Math.random()*4)|0]}
+    const rem=g.len-w.s,f=Math.max(0,Math.min(1,(rem-1)/12)),lat=w.lat*f+w.lane*(1-f),
       x=g.sx-g.ux*w.s+g.px*lat,z=g.sz-g.uz*w.s+g.pz*lat,k=Math.max(.01,Math.min(1,w.s/2.5,rem/1.4))*w.sc,
       amp=Math.min(.6,v*.5),sw=Math.sin(w.wp)*amp,bob=Math.abs(Math.sin(w.wp))*.035*Math.min(1,v);
     root.position.set(x,bob*k,z);root.rotation.set(0,Math.atan2(-g.ux,-g.uz)+Math.sin(w.wp*.5)*.05,0);root.scale.setScalar(k);root.updateMatrix();

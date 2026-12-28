@@ -8,7 +8,10 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app in one file: 3D stadium (three.js), seat picker, game timetable, and seat-data loader |
+| `index.html` | The app: 3D stadium (three.js), seat picker, game timetable, and seat-data loader |
+| `js/gfx.js` | Picture quality: linear HDR colour, sky, reflections, ambient occlusion, bloom. On **Low** only the plain picture is drawn |
+| `js/light.js` | Sun shadows, surface relief (normal maps drawn in code), street lamps, and the light probes that bring bounced light |
+| `js/light-data.js` | The baked probes. Made by `tools/bake-light.js` (how to run it is at the top of that file); bake again after moving stands, roof, facade or paving |
 | `songs/` | Crowd song recordings and `songs.json`, the list the page loads them from (see [Songs](#songs)) |
 | `scripts/build_songs_manifest.py` | Rebuilds `songs/songs.json` from the audio files in `songs/`. The **Update song list** workflow runs it on every push that touches `songs/` |
 | `data/games.json` | CSKA Sofia games for the 2026-27 season: past results and upcoming fixtures. The page also has a copy built in, so it works from `file://` |

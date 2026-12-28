@@ -45,7 +45,7 @@ const skyMat=(lights)=>new T.ShaderMaterial({side:T.BackSide,depthWrite:false,un
 let R=null,pm=null,envRT=null,envScene=null,envDirty=true,envT=-1e9;
 const envMats=[];GFX.envK=1;
 // materials that mirror the surroundings register here; k: how much of the sky they see
-GFX.env=(m,k=1)=>{m.userData.envK=k;m.envMapIntensity=k*GFX.envK;if(envRT)m.envMap=envRT.texture;envMats.push(m);return m};
+GFX.env=(m,k=1)=>{m.userData.envK=k;m.envMapIntensity=k*GFX.envK;if(envRT)m.envMap=envRT.texture;if(!envMats.includes(m))envMats.push(m);return m};
 function envUpdate(){envDirty=false;envT=performance.now();const o=pm.fromScene(envScene,.015,.1,300);
   envMats.forEach(m=>{const first=!m.envMap;m.envMap=o.texture;if(first)m.needsUpdate=true});if(envRT)envRT.dispose();envRT=o}
 GFX.envNow=()=>envUpdate();GFX.envSoon=()=>{envDirty=true};

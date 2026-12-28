@@ -609,6 +609,11 @@ const paveT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;return t})();
 const paveM=c=>new THREE.MeshLambertMaterial({color:c,map:paveT});
 function paveGeo(w,l){const g=new THREE.PlaneGeometry(w,l),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/2,u.getY(i)*l/2);return g}
+// street sign: a board with the same picture on both faces. The post comes up from below and ends inside the board,
+// so it never shows across the picture or above the top edge
+function signBoard(w,h,tex,x,y,z,ry){const T=.2,r=.07,face=new THREE.MeshBasicMaterial({map:tex}),edge=new THREE.MeshLambertMaterial({color:0x8E959D}),g=new THREE.Group(),top=y-h/2+.12;
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,T),[edge,edge,edge,edge,face,face]),p=new THREE.Mesh(new THREE.CylinderGeometry(r,r,top,8),new THREE.MeshLambertMaterial({color:0x555B63}));
+  tex.anisotropy=MAXA;b.position.y=y;p.position.y=top/2;b.castShadow=p.castShadow=true;g.add(b,p);g.position.set(x,0,z);g.rotation.y=ry;g.userData.sign=[w,h,T,r,top];scene.add(g);return g}
 const gateClear=(x,z,m)=>{for(const g of GATEP){const dx=x-g.x,dz=z-g.z,s=dx*g.nx+dz*g.nz;if(s>-2&&s<g.len+m&&Math.abs(dx*g.nz-dz*g.nx)<PATHW/2+m)return false}return true};
 const pathOK=(x,z)=>{for(const a of PARKP){const dx=Math.cos(a),dz=Math.sin(a),r=x*dx+z*dz;if(r>0&&Math.abs(-x*dz+z*dx)<3.8)return false}return true};
 function buildPark(){
@@ -632,8 +637,7 @@ function buildPark(){
   scene.add(seat,leg);
   // street name sign and a bus stop on the boulevard (the stadium address is bul. Dragan Tsankov 3)
   const zc0=HH+D.roof.d1,sc=document.createElement('canvas');sc.width=512;sc.height=128;{const x=sc.getContext('2d');x.fillStyle='#1F6B3A';x.fillRect(0,0,512,128);x.strokeStyle='#fff';x.lineWidth=6;x.strokeRect(6,6,500,116);x.fillStyle='#fff';x.font='bold 44px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('бул. „Драган Цанков“',256,66,470)}
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),side:THREE.DoubleSide})),sp=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,4.6,6),new THREE.MeshLambertMaterial({color:0x555B63}));
-  sg.position.set(-9.6,4.4,zc0+34);sp.position.set(-9.6,2.3,zc0+34);scene.add(sg,sp);
+  signBoard(4,1,new THREE.CanvasTexture(sc),-9.6,4.4,zc0+34,0);
   const bm=new THREE.MeshLambertMaterial({color:0x2F353C}),gl=new THREE.MeshLambertMaterial({color:0xBFD6E6,transparent:true,opacity:.45}),bs=new THREE.Group();
   [[3.2,.12,1.6,0,2.6,0,bm],[3.2,2.4,.06,0,1.4,-.7,gl],[.06,2.4,1.6,-1.6,1.4,0,gl],[.1,2.6,.1,-1.55,1.3,.7,bm],[.1,2.6,.1,1.55,1.3,.7,bm],[2.2,.08,.5,0,.5,-.4,new THREE.MeshLambertMaterial({color:0x7A5A3A})]].forEach(([w,h,d,x,y,z,m])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);bs.add(b)});
   bs.position.set(9.8,0,zc0+56);scene.add(bs);
@@ -727,8 +731,7 @@ function makeBus(){
   scene.add(...makeCars(cars),new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lp,3)),new THREE.LineBasicMaterial({color:0xE8E8E8})));
   const sg=document.createElement('canvas');sg.width=256;sg.height=128;
   {const x=sg.getContext('2d');x.fillStyle='#1F5AA6';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='bold 96px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('P',58,66);x.font='bold 36px Arial';x.fillText(D.parkText,172,68)}
-  const sn=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sg)})),pole=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,5,6),rm(0x555B63));
-  sn.position.set(11,5,cz+9);pole.position.set(11,2.5,cz+8.9);scene.add(sn,pole);
+  signBoard(5,2.5,new THREE.CanvasTexture(sg),11,5,cz+9,0);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const x=cx+a*(LW/2+.9),z=lcz+b*(LD/2+.9),p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,6.5,6),rm(0x555B63)),h=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshLambertMaterial({color:0xFFF2C8,emissive:0xFFE9A8,emissiveIntensity:.8}));
     p.position.set(x,3.25,z);h.position.set(x,6.7,z);scene.add(p,h)})}
  if(D.bus){const bg=makeBus(),bx=LOTX-8,bz=zc0+28+11.6;bg.position.set(bx,0,bz);bg.rotation.y=Math.PI;scene.add(bg);window.BUSP={x:bx,z:bz}}

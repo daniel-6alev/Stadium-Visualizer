@@ -233,10 +233,11 @@ const sun=new THREE.DirectionalLight(0xfff4e0,.95);scene.add(sun);
 
 const HW=D.pitch[0]/2,HH=D.pitch[1]/2,maxD=Math.max(...D.tiers.map(t=>t.d1));
 const EXT=Math.max(HW,HH)+Math.max(maxD,D.roof.d1)+8;
-// players' tunnel: a passage cut into the south stand, from the front row (TUN_Z0) 6 m back under the seats (TUN_Z1)
-// TUN_F: the front end of the canopy and its walkway, 2.2 m behind the touchline
-const FENCE_H=2.8,TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=3.4,TUN_Z0=HH+D.tiers[0].d0,TUN_Z1=TUN_Z0+6,TUN_F=HH+2.2;
-const inTun=(x,y,z)=>Math.abs(x)<TUN_X+.3&&z>TUN_Z0-1&&z<TUN_Z1+.3&&y<TUN_H;
+// players' tunnel: an open passage through the first three rows of the south stand (from TUN_Z0), then a tunnel under the seats
+// from TUN_ZM to TUN_Z1. Everything in front of the seats stays below the line from their eyes to the touchline.
+// TUN_F: the front end of the walkway, and of the canopy when it is out, 2.2 m behind the touchline
+const FENCE_H=2.8,TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=2.75,TUN_Z0=HH+D.tiers[0].d0,TUN_ZM=TUN_Z0+3*(D.tiers[0].d1-D.tiers[0].d0)/D.tiers[0].rows,TUN_Z1=TUN_Z0+6,TUN_F=HH+2.2;
+const inTun=(x,y,z)=>Math.abs(x)<TUN_X+.3&&z>TUN_Z0-1&&z<TUN_Z1+.3&&y<3.4;   // no seats in rows 1 to 4 here
 // clip the stand out of the tunnel's box (planes intersect: only the inside of the box is cut)
 const TUNCLIP=[new THREE.Plane(new THREE.Vector3(1,0,0),-TUN_X),new THREE.Plane(new THREE.Vector3(-1,0,0),-TUN_X),
   new THREE.Plane(new THREE.Vector3(0,0,1),-TUN_Z1),new THREE.Plane(new THREE.Vector3(0,0,-1),TUN_Z0-.6),new THREE.Plane(new THREE.Vector3(0,1,0),-TUN_H)];
@@ -245,6 +246,10 @@ sun.castShadow=true;LIT.sunInit(sun,scene);LIT.sunDir=new THREE.Vector3(.6,1.5,.
 const gc=document.createElement('canvas');gc.width=gc.height=256;
 {const x=gc.getContext('2d'),g=x.createRadialGradient(128,128,40,128,128,128);g.addColorStop(0,D.ground);g.addColorStop(.6,D.ground);g.addColorStop(1,D.ground+'00');x.fillStyle=g;x.fillRect(0,0,256,256);if(D.env.type==='forest')for(let i=0;i<1500;i++){x.fillStyle='rgba('+(40+Math.random()*50|0)+','+(70+Math.random()*60|0)+',40,.25)';x.fillRect(Math.random()*256,Math.random()*256,3,3)}}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(EXT*7,EXT*7),LIT.ground('grass',0xffffff,.95,3.1,.6,{map:new THREE.CanvasTexture(gc),transparent:true}));ground.material.map.anisotropy=MAXA;ground.material.envMapIntensity=0;ground.material.userData.envK=0;
+// the benches stand in pits: PITS are their outlines [x0,z0,x1,z1], cut out of the grass and the ground
+const SINK=.7,PITS=[-12,12].map(x=>[x-4.55,HH+2.95,x+4.55,HH+4.72]);
+const pitHoles=sh=>{PITS.forEach(([a,b,c,d])=>{const h=new THREE.Path();h.moveTo(a,-b);h.lineTo(a,-d);h.lineTo(c,-d);h.lineTo(c,-b);h.closePath();sh.holes.push(h)});return sh};
+{const E=EXT*3.5,sh=new THREE.Shape();sh.moveTo(-E,-E);sh.lineTo(E,-E);sh.lineTo(E,E);sh.lineTo(-E,E);sh.closePath();const g=new THREE.ShapeGeometry(pitHoles(sh)),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/E/2+.5,p.getY(i)/E/2+.5);ground.geometry.dispose();ground.geometry=g}
 ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;scene.add(ground);
 // turf with mowing stripes, noise and full markings; the grass runs on past the lines right up to the stands
 const TURFK=0xB2B2AC;   // tones the turf down so the day light does not clip the green
@@ -265,10 +270,16 @@ for(const s of [0,1]){const x0=s?1024:0,dr=s?-1:1;
   c.beginPath();c.arc(x0+dr*X(11),320,X(9.15),s?Math.PI-.93:-.93,s?Math.PI+.93:.93);c.stroke()}
 c.setTransform(1,0,0,1,0,0);
 const pt=new THREE.CanvasTexture(pc);pt.anisotropy=MAXA;
-// dugouts
-[-12,12].forEach(x=>{const z=HH+3.8,L=c=>new THREE.MeshLambertMaterial({color:c}),G=c=>new THREE.MeshLambertMaterial({color:0xBFD6E6,transparent:true,opacity:c});
-  const add=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=true;scene.add(b)};
-  add(9,2,.12,x,1,z+.75,L(0x1E232C));add(9.4,.1,2,x,2.1,z,G(.45));add(.1,2,1.8,x-4.6,1,z,G(.35));add(.1,2,1.8,x+4.6,1,z,G(.35))});
+// dugouts: sunk SINK m into the ground, with a clear roof and back. The roof rises towards the stand just below the line from the
+// eyes of the first row to the touchline, so nobody behind has to look through a bench
+PITS.forEach(([x0,z0,x1,z1])=>{const L=c=>new THREE.MeshLambertMaterial({color:c}),conc=L(0x9FA3A6),floor=L(0x3A3F47),bar=L(0xE9ECEF),step=L(0xC9C6BE),glass=new THREE.MeshLambertMaterial({color:0xCFE4F2,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}),
+    W=x1-x0,D1=z1-z0,x=(x0+x1)/2,z=(z0+z1)/2,HF=.96,HB=1.5,sl=Math.hypot(D1,HB-HF),an=Math.atan2(HB-HF,D1);
+  const add=(w,h,d,px,py,pz,m,rx)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);if(rx)b.rotation.x=rx;b.castShadow=m!==glass;b.receiveShadow=true;scene.add(b)};
+  add(W+.2,.1,D1+.2,x,-SINK-.05,z,floor);[[W+.2,.1,x,z0-.05],[W+.2,.1,x,z1+.05],[.1,D1,x0-.05,z],[.1,D1,x1+.05,z]].forEach(([w,d,px,pz])=>add(w,SINK+.05,d,px,-SINK/2+.005,pz,conc));
+  [x0+.35,x1-.35].forEach(q=>{add(.6,SINK*.66,.3,q,-SINK*.67,z0+.15,step);add(.6,SINK*.33,.3,q,-SINK*.835,z0+.45,step)});   // steps up to the grass
+  add(W,.02,sl,x,(HF+HB)/2,z,glass,-an);add(W,HB,.02,x,HB/2,z1,glass);
+  {const g=new THREE.BufferGeometry(),v=[];[x0,x1].forEach(q=>v.push(q,0,z0,q,HF,z0,q,HB,z1,q,0,z0,q,HB,z1,q,0,z1));g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=new THREE.Mesh(g,glass);scene.add(m)}
+  add(W,.05,.05,x,HF,z0,bar);add(W,.05,.05,x,HB,z1,bar);for(let i=0;i<=3;i++){const q=x0+W*i/3;add(.04,.04,sl,q,(HF+HB)/2,z,bar,-an);add(.04,HB,.04,q,HB/2,z1,bar)}[x0,x1].forEach(q=>add(.04,HF,.04,q,HF/2,z0,bar))});
 // seat texture: rows of seats with spectators (grayscale, tinted per section)
 const sk=document.createElement('canvas');sk.width=256;sk.height=64;
 {const x=sk.getContext('2d');x.fillStyle='#cfcfcf';x.fillRect(0,0,256,32);x.fillStyle='#bdbdbd';x.fillRect(0,32,256,32);
@@ -286,7 +297,7 @@ const se=(t,d)=>{const c=Math.cos(t),s=Math.sin(t),A=HW+d,B=HH+d,x=Math.sign(c)*
 // lit per pixel (Phong without highlight): the shape only has rim vertices, so vertex lighting would miss the floodlights
 // one grass surface: the marked 105x68 pitch plus grass run-off filling the floor out under the first row of seats
 const pitch=(()=>{const pts=[];for(let i=0;i<256;i++)pts.push(new THREE.Vector2(...se(TAU*i/256,D.tiers[0].d0+1.5)));
-  const g=new THREE.ShapeGeometry(new THREE.Shape(pts)),P=g.attributes.position,uv=g.attributes.uv;
+  const g=new THREE.ShapeGeometry(pitHoles(new THREE.Shape(pts))),P=g.attributes.position,uv=g.attributes.uv;
   for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+TGW/2)/TGW,(P.getY(i)+TGH/2)/TGH);
   const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({map:pt,color:TURFK,specular:0,shininess:1}));m.rotation.x=-Math.PI/2;m.position.y=.02;m.receiveShadow=true;scene.add(m);return m})();
 const W=(p,y)=>[p[0],y,-p[1]];
@@ -513,7 +524,7 @@ const PMIN=Math.min(...secs.map(s=>s.pmin)),PMAX=Math.max(...secs.map(s=>s.pmax)
 
 // ---- people: seated spectators (taken seats) and bench staff ----
 const crowdG=new THREE.Group(),benchG=new THREE.Group();scene.add(crowdG,benchG);
-const PB=[];[-12,12].forEach((x0,ti)=>{const col=ti?D.kits.away.shirt:D.kits.home.shirt;for(let i=0;i<7;i++)PB.push([x0-3.45+i*1.15,.05,HH+3.7,Math.PI,col])});
+const PB=[];[-12,12].forEach((x0,ti)=>{const col=ti?D.kits.away.shirt:D.kits.home.shirt;for(let i=0;i<7;i++)PB.push([x0-3.45+i*1.15,.05-SINK,HH+3.7,Math.PI,col])});
 const PG={S1:new THREE.SphereGeometry(1,7,6),C1:new THREE.CylinderGeometry(1,1,1,8),T1:new THREE.TorusGeometry(1,.3,5,10)};
 function buildPeople(list,grp,rr){
   const n=list.length;if(!n)return;
@@ -621,7 +632,7 @@ const AWAYSEAT=new THREE.MeshLambertMaterial({color:D.kits.away.shirt});
    const add=(w,h,d,x,y,z,mt)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);b.position.set(x,y,z);b.castShadow=true;g.add(b)};
    add(.5,.1,.5,0,.4,0,m);add(.5,.85,.1,0,.8,-.2,m);add(.05,.6,.3,-.28,.62,-.05,wm);add(.05,.6,.3,.28,.62,-.05,wm);
    if(ti===0&&D.crestImg){const cm=new THREE.Mesh(new THREE.PlaneGeometry(.2,.26),new THREE.MeshBasicMaterial({map:crestTex,transparent:true}));cm.position.set(0,1.05,-.145);g.add(cm)}
-   g.position.set(x0-3.45+i*1.15,0,HH+3.7);g.rotation.y=Math.PI;scene.add(g)}})}
+   g.position.set(x0-3.45+i*1.15,-SINK,HH+3.7);g.rotation.y=Math.PI;scene.add(g)}})}
 if(SK)roofTop.add(ringMesh(D.roof.d0+SK+.15,D.roof.d0,.3,D.roof.y+.5,new THREE.MeshLambertMaterial({color:0x9FC2E8,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false})));
 {const NR=64,NS=96,beams=new THREE.InstancedMesh(U1,aniso(new THREE.MeshLambertMaterial({color:0x4A4036}),'long',.4,.1,.5),NR+3*NS),by=D.roof.y-.3,dI=D.roof.d0,dO=D.roof.d1;let k=0;
  const beam1=(p,q,w)=>{const dx=q[0]-p[0],dz=-(q[1]-p[1]);PAR.position.set((p[0]+q[0])/2,by,-(p[1]+q[1])/2);PAR.rotation.y=Math.atan2(dx,dz);PAR.scale.setScalar(1);PAR.updateMatrix();setPart(beams,k++,PAR,0,0,0,.35,.5,Math.hypot(dx,dz)+w)};
@@ -1116,7 +1127,7 @@ function ballStep(b,dt){
   const ox=Math.abs(b.x)-HW,oz=Math.abs(b.z)-HH,D0=Math.max(ox,oz);
   if(D0>2.6){const nx=ox>oz?-Math.sign(b.x):0,nz=ox>oz?0:-Math.sign(b.z),W0=D.tiers[0].d0-.2-BR,ax=Math.abs(b.x);
     const back=q=>{b.x-=0;if(nx)b.x=Math.sign(b.x)*(HW+q);else b.z=Math.sign(b.z)*(HH+q)};
-    if(b.z>0&&!nx&&ax>7.2&&ax<16.8&&b.y<2.1&&D0>2.7&&D0<3.4){back(2.7);ballHit(b,nx,0,nz,.3,.4)}
+    if(b.z>0&&!nx&&ax>7.2&&ax<16.8&&b.y<1.1&&D0>2.7&&D0<3.4){back(2.7);ballHit(b,nx,0,nz,.3,.4)}
     else if(D0>W0&&b.y<2.8){if(D0<W0+.8)back(W0);ballHit(b,nx,0,nz,.35,.4)}
     if(D0>W0+.3){const ys=(D0-W0-.3)*.625+BR+.8;if(b.y<ys){b.y=ys;ballHit(b,nx*.53,.848,nz*.53,.25,.5)}if(D0>17){back(17);ballHit(b,nx,0,nz,.2,.4)}}}}
 // a kick is the impulse that takes the ball from its velocity now to the wanted one; its size is limited by what a leg can do
@@ -1450,14 +1461,14 @@ const FENCEM=[],FENCEP=[];   // the fence's mesh and its posts, which stay white
   const inGap=p=>p[1]>HH&&Math.abs(p[0])<GAP;let g0=pts.findIndex(inGap);while(inGap(pts[(g0+1)%N]))g0=(g0+1)%N;
   const run=[];for(let k=1;k<=N;k++){const p=pts[(g0+k)%N];if(inGap(p))break;run.push(p)}
   const cum=[0];for(let i=1;i<run.length;i++)cum.push(cum[i-1]+Math.hypot(run[i][0]-run[i-1][0],run[i][1]-run[i-1][1]));
-  const tot=cum[cum.length-1],ns=Math.round(tot/2.5);let j=0;
+  const tot=cum[cum.length-1],ns=Math.round(tot/4);let j=0;
   const at=s=>{while(j<cum.length-2&&cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]||1);return[run[j][0]+(run[j+1][0]-run[j][0])*f,run[j][1]+(run[j+1][1]-run[j][1])*f]};
   const posts=[];for(let i=0;i<=ns;i++)posts.push(at(tot*i/ns));
   const pm=aniso(new THREE.MeshLambertMaterial({color:0xF1F3F5,emissive:0xE6EAF0,emissiveIntensity:0}),'long',.25,.09,.5),o=new THREE.Object3D(),
     pole=new THREE.InstancedMesh(U1,pm,posts.length),rail=new THREE.InstancedMesh(U1,pm,ns*2),v=[],vn=[],CELL=.1;
-  posts.forEach((p,i)=>{o.position.set(p[0],FH/2,p[1]);o.rotation.set(0,0,0);o.scale.set(.055,FH,.055);o.updateMatrix();pole.setMatrixAt(i,o.matrix)});FENCEP.push(pm);
+  posts.forEach((p,i)=>{o.position.set(p[0],FH/2,p[1]);o.rotation.set(0,0,0);o.scale.set(.04,FH,.04);o.updateMatrix();pole.setMatrixAt(i,o.matrix)});FENCEP.push(pm);
   for(let i=0;i<ns;i++){const a=posts[i],b=posts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ang=-Math.atan2(dz,dx);
-    [[FH-.02,0],[YB,1]].forEach(([y,q])=>{o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.set(0,ang,0);o.scale.set(L,.05,.05);o.updateMatrix();rail.setMatrixAt(i*2+q,o.matrix)});
+    [[FH-.02,0],[YB,1]].forEach(([y,q])=>{o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.set(0,ang,0);o.scale.set(L,.035,.035);o.updateMatrix();rail.setMatrixAt(i*2+q,o.matrix)});
     // diamond mesh between the rails, in the plane of the span
     const P=(u,y)=>[a[0]+dx*u/L,y,a[1]+dz*u/L],y0=YB,y1=FH-.02,seg=(u0,yA,u1,yB2)=>{v.push(...P(u0,yA),...P(u1,yB2));vn.push(-dz/L,dx/L,-dz/L,dx/L)};
     for(let c=y0;c<L+y1;c+=CELL){const ua=Math.max(0,c-y1),ub=Math.min(L,c-y0);if(ub>ua)seg(ua,c-ua,ub,c-ub)}
@@ -1474,7 +1485,7 @@ const FENCEM=[],FENCEP=[];   // the fence's mesh and its posts, which stay white
   [pole,rail,net].forEach(m=>{m.castShadow=false;m.frustumCulled=false;scene.add(m)});
 }
 const tunnelG=new THREE.Group();
-{const z0=TUN_Z0-.3,z1=TUN_Z1,len=z1-z0,IH=2.8,mk2=c=>new THREE.MeshLambertMaterial({color:c}),wall=mk2(0x3A3F49),red=mk2(0xC8102E),white=mk2(0xF4F5F6),rub=mk2(0x22262C),
+{const z0=TUN_ZM,z1=TUN_Z1,len=z1-z0,IH=2.5,mk2=c=>new THREE.MeshLambertMaterial({color:c}),wall=mk2(0x3A3F49),red=mk2(0xC8102E),white=mk2(0xF4F5F6),rub=mk2(0x22262C),
     lit=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.2});busLights.push(lit);
   const add=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;b.receiveShadow=true;tunnelG.add(b);return b};
   // inside: walls, ceiling and floor fade from lit grey at the mouth to black under the stand
@@ -1491,23 +1502,25 @@ const tunnelG=new THREE.Group();
   [-1,1].forEach(s=>add(.4,TUN_H,len,s*(TUN_W+.2),TUN_H/2,z0+len/2,wall));
   add(TUN_X*2,TUN_H-IH,len,0,(TUN_H+IH)/2,z0+len/2,wall);
   // soft ceiling lights, dimmer deeper in
-  for(let i=0;i<4;i++){const m=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.2*(1-i*.22)});busLights.push(m);add(TUN_W*2-1.2,.04,.3,0,IH-.03,z0+.8+i*1.3,m)}
-  // portal: red frame around the mouth and a fascia with the sign and crest
-  [-1,1].forEach(s=>add(.5,TUN_H+.2,.35,s*(TUN_X-.05),(TUN_H+.2)/2,z0-.12,red));
-  add(TUN_X*2+.3,1.3,.35,0,TUN_H+.2,z0-.12,red);
-  // telescopic canopy: three nested half-tubes with ribs, reaching out towards the touchline but ending at TUN_F
-  const cL=z0-TUN_F-.03,sL=cL*.42,segs=[[TUN_X+.05,z0-sL/2,sL],[TUN_X-.08,z0-cL/2,sL],[TUN_X-.21,z0-cL+sL/2,sL]];
-  const shell=new THREE.MeshLambertMaterial({color:0xF4F5F6,side:THREE.DoubleSide}),rib=red,wheel=mk2(0x1B1E24);
-  segs.forEach(([r,zc,L],k)=>{
-    const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,28,1,true,-Math.PI/2,Math.PI),shell);g.rotation.x=-Math.PI/2;g.position.set(0,.45,zc);g.castShadow=true;g.receiveShadow=true;tunnelG.add(g);
-    [-1,1].forEach(s=>{add(.08,.45,L,s*r,.225,zc,shell);add(.18,.18,.18,s*r,.09,zc-L/2+.25,wheel);add(.18,.18,.18,s*r,.09,zc+L/2-.25,wheel)});
-    [zc-L/2+.06,zc+L/2-.06].forEach(zz=>{const t=new THREE.Mesh(new THREE.TorusGeometry(r+.03,.05,6,28,Math.PI),rib);t.position.set(0,.45,zz);tunnelG.add(t)});
-    const band=new THREE.Mesh(new THREE.CylinderGeometry(r+.01,r+.01,.24,28,1,true,-Math.PI/2,Math.PI),red);band.rotation.x=-Math.PI/2;band.position.set(0,.45,zc-L/2+.22);tunnelG.add(band)});
-  // rubber walkway from the canopy's end into the tunnel
-  {const q=new THREE.Mesh(new THREE.PlaneGeometry(TUN_W*2-.4,z0-TUN_F),rub);q.rotation.x=-Math.PI/2;q.position.set(0,.03,(z0+TUN_F)/2);q.receiveShadow=true;tunnelG.add(q)}
+  for(let i=0;i<2;i++){const m=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.2*(1-i*.3)});busLights.push(m);add(TUN_W*2-1.2,.04,.3,0,IH-.03,z0+.6+i*1.2,m)}
+  // the open part in front: walls as high as the rows beside it, with a red coping
+  for(let k=0;k<3;k++){const st=(z0-TUN_Z0)/3,h=RISE*(k+1)+.03,zc=TUN_Z0+st*(k+.5);[-1,1].forEach(q=>{add(.4,h,st,q*(TUN_W+.2),h/2,zc,wall);add(.44,.05,st+.02,q*(TUN_W+.2),h+.025,zc,red)})}
+  // portal: red frame round the mouth; the sign and the crests are on the fascia in front of the empty fourth row
+  [-1,1].forEach(s=>add(.42,IH,.3,s*(TUN_W+.2),IH/2,z0-.12,red));
+  add(TUN_X*2+.3,.98,.3,0,IH+.47,z0-.12,red);
+  // telescopic canopy: three nested arches that come out for the teams (CANOPY.to=1) and slide back under the stand before the match
+  const sL=2.3,parts=[],shell=new THREE.MeshLambertMaterial({color:0xF4F5F6,side:THREE.DoubleSide}),redD=new THREE.MeshLambertMaterial({color:0xC8102E,side:THREE.DoubleSide});
+  const arch=(w,h,L,m)=>{const v=[],ix=[],n=28;for(let i=0;i<=n;i++){const a=Math.PI*i/n,c=Math.cos(a),q=Math.sin(a),x=Math.sign(c)*w*Math.pow(Math.abs(c),.4),y=h*Math.pow(q,.4);v.push(x,y,-L/2,x,y,L/2);if(i<n){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;return q};
+  for(let k=0;k<3;k++){const g=new THREE.Group(),w=2.4-k*.09,h=2.4-k*.09;g.add(arch(w,h,sL,shell));[-1,1].forEach(q=>{const r=arch(w+.035,h+.035,.1,redD);r.position.z=q*(sL/2-.05);g.add(r)});tunnelG.add(g);
+    parts.push([g,z0+.12+sL/2,z0-.3-sL/2-(z0-.3-sL-TUN_F)*k/2])}
+  const C=window.CANOPY={e:0,to:0,groups:parts.map(q=>q[0]),place(){const f=C.e*C.e*(3-2*C.e);parts.forEach(([g,a,b])=>{g.position.z=a+(b-a)*f})},
+    step(dt){if(C.e===C.to)return;C.e=C.to>C.e?Math.min(C.to,C.e+dt/1.6):Math.max(C.to,C.e-dt/3);C.place();LIT.shadowDirty()}};C.place();
+  // rubber walkway from the grass into the tunnel
+  [[TUN_W*2-.4,TUN_F,TUN_Z0-.1],[TUN_W*2,TUN_Z0-.1,z0]].forEach(([w,a,b])=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,b-a),rub);q.rotation.x=-Math.PI/2;q.position.set(0,.03,(a+b)/2);q.receiveShadow=true;tunnelG.add(q)});
   const stc2=document.createElement('canvas');stc2.width=512;stc2.height=104;{const x=stc2.getContext('2d');x.fillStyle='#C8102E';x.fillRect(0,0,512,104);x.fillStyle='#fff';x.font='bold 64px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(D.tunnelText||'TUNNEL',256,56,480)}
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.94),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stc2)}));sg.position.set(0,TUN_H+.2,z0-.31);sg.rotation.y=Math.PI;tunnelG.add(sg);
-  if(D.crestImg){const cr=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4*466/358),new THREE.MeshBasicMaterial({map:crestTex,transparent:true}));cr.position.set(0,TUN_H+1.85,z0-.31);cr.rotation.y=Math.PI;tunnelG.add(cr)}
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.7,.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stc2)}));sg.position.set(0,IH+.48,z0-.28);sg.rotation.y=Math.PI;tunnelG.add(sg);
+  if(D.crestImg)[-1,1].forEach(q=>{const cr=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62*466/358),new THREE.MeshBasicMaterial({map:crestTex,transparent:true}));cr.position.set(q*2.3,IH+.48,z0-.28);cr.rotation.y=Math.PI;tunnelG.add(cr)});
   scene.add(tunnelG);
 }
 
@@ -1547,7 +1560,7 @@ const NOTE_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stro
 function anthLabel(){const C=entr.cer,on=!!C&&(C.phase==='walk'||C.phase==='line');
   $('hudanth').innerHTML=(on?STOP_SVG:NOTE_SVG)+t(on?'anthemStop':'anthemHud');$('hudanth').setAttribute('aria-pressed',on)}
 function entrStart(anth){
-  entr.on=true;entr.t=0;entr.done=false;entr.cer=anth?{phase:'walk',t:0}:null;
+  CANOPY.to=1;entr.on=true;entr.t=0;entr.done=false;entr.cer=anth?{phase:'walk',t:0}:null;
   if(!entr.ref){entr.ref=mkPlayer(REFKIT,0x111214,2,0,0x111214);entr.refRoute=mkRoute(0,0,LROW)}
   if(anth&&!entr.ars)entr.ars=[mkPlayer(REFKIT,0x111214,1,0,0x111214),mkPlayer(REFKIT,0x111214,3,0,0x111214)];
   const sz=anth?ANTH_Z:LROW,x0=anth?2:1.1,gap=anth?1:1.4;
@@ -1563,7 +1576,7 @@ function entrStart(anth){
   entr.prevCho=choSel;const c=$('choreo');c.value='auto';c.dispatchEvent(new Event('change'));
   if(anth)cerMsg('cerWalk');
   anthLabel()}
-function entrEnd(){
+function entrEnd(){CANOPY.to=0;
   entr.on=false;entr.done=false;entr.cer=null;[entr.ref,...(entr.ars||[])].forEach(o=>{if(o){o.g.visible=false;still(o)}});
   players.forEach(p=>{p.g.visible=$('players').checked;p.g.rotation.z=0});wantFocus.set(0,2,0);wantRad=EXT*1.7;
   const c=$('choreo');c.value=entr.prevCho||'off';c.dispatchEvent(new Event('change'));anthLabel()}
@@ -1612,7 +1625,7 @@ function whistle(){if(!audInit())return;const c=AUD.ctx,t0=c.currentTime+.03,out
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.025);g.gain.setValueAtTime(.3,t+len-.06);g.gain.linearRampToValueAtTime(0,t+len);g.connect(out);
     [2850,3020].forEach(f=>{const o=c.createOscillator();o.frequency.value=f;lg.connect(o.frequency);o.connect(g);o.start(t);o.stop(t+len+.05)});lfo.start(t);lfo.stop(t+len+.05)};
   blast(t0,.2);blast(t0+.3,.6)}
-function animateAll(now,dt){if(entr.on)entrStep(now,dt);else animateGame(now,dt)}
+function animateAll(now,dt){CANOPY.step(dt);if(entr.on)entrStep(now,dt);else animateGame(now,dt)}
 
 // ---- stadium entrance gates with fans walking in (CSKA page only) ----
 let GATES=null,GW=null,_gT=0;
@@ -2087,9 +2100,9 @@ function grassMat(i){const U={uGC:{value:new THREE.Vector2()},uGS:{value:new THR
         float keep=1.;
       #endif
       vec2 aq=abs(gp)/vec2(${f3(HW+D.tiers[0].d0-.35)},${f3(HH+D.tiers[0].d0-.35)});
-      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),2.9)*step(${f3(TUN_F-.05)},gp.y));   // not under the stands or on the tunnel walkway
+      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),2.9)*step(${f3(TUN_F-.05)},gp.y))*(1.-step(abs(abs(gp.x)-12.),4.7)*step(${f3(HH+2.8)},gp.y));   // not under the stands, on the tunnel walkway or in the benches' pits
       float hgt=length(instanceMatrix[1].xyz)*keep,f=position.y;
-      vec3 lp=mat3(instanceMatrix)*vec3(position.x,0.,position.z);
+      vec3 lp=mat3(instanceMatrix)*vec3(position.x,0.,position.z)*step(.001,keep);
       lp.xz*=max(1.,min(px/.012,3.));                                   // far blades get wider so they do not break up into sparkle
       float gust=sin(gp.x*.55+gp.y*.32-uGT*1.7)*.6+sin(gp.x*.21-gp.y*.47-uGT*1.1)*.4,flut=sin(uGT*6.+rk*40.+gp.x*3.);
       vec2 bend=vec2(.86,.5)*(.35+.65*gust+.18*flut)*uGW*.55*f*f*hgt;
@@ -2350,7 +2363,7 @@ if(D.env.type==='forest'){
    .then(([c,p])=>{failed[0]=!c;failed[1]=!p;swap()})};lean=grassQ==='vlow';swap();loadModels()}
 {const poles=new THREE.Group(),tops=o=>{const l=[];for(;o&&o!==scene;o=o.parent)l.push(o);return l};
  if(fanG.length){scene.add(poles);poles.visible=fanG[0].visible}
- PERF.join(scene,[...LIT.movers(),...meshes,...SIMPLE.cars,...SIMPLE.bus,...SIMPLE.trees,cover,roof,truss,beam,concCeil,CONC_OUT],[roof,roofTop,cover,facade,CONC_OUT,truss,beam,concCeil,crowdG,benchG,bowl,...players.flatMap(p=>tops(p.g))],new Map(flags.filter(f=>fanG.includes(f.g)).map(f=>[f.g,poles])));
+ PERF.join(scene,[...LIT.movers(),...meshes,...SIMPLE.cars,...SIMPLE.bus,...SIMPLE.trees,cover,roof,truss,beam,concCeil,CONC_OUT],[roof,roofTop,cover,facade,CONC_OUT,truss,beam,concCeil,crowdG,benchG,bowl,...CANOPY.groups,...players.flatMap(p=>tops(p.g))],new Map(flags.filter(f=>fanG.includes(f.g)).map(f=>[f.g,poles])));
  if(fanG.length)fanG.push(poles)}
 ['roof','facade','cover'].forEach(k=>$(k).addEventListener('change',()=>{LIT.shadowDirty();WX.dirty()}));LIT.stand();LIT.quality(grassQ);
 
@@ -2565,14 +2578,13 @@ async function doRelease(expired){await Seats.release();await refreshAll().catch
 setInterval(()=>{if(Seats.held)tickHold()},1000);
 // auto pick
 const MAXSEATS=8;
-// how much of the pitch a seat cannot see well: 1 for a sight line through the tunnel, a dugout, a banner or a fence post row
-// head-on, 0.35 for one through the fence's mesh. Worked out once per seat, when first asked for
-const seatBad=(()=>{const memo=new Map(),B=[[-TUN_X,0,TUN_F,TUN_X,TUN_H-.35,TUN_Z0+.4]];[-12,12].forEach(x=>B.push([x-4.65,0,HH+2.8,x+4.65,2.15,HH+4.8]));
+// how much of the pitch a seat cannot see well: 1 for a sight line through a banner behind the goals (the benches
+// and the tunnel lie below every sight line), 0.35 for one through the fence's mesh. Worked out once per seat, when first asked for
+const seatBad=(()=>{const memo=new Map();
   const dF=D.tiers[0].d0-.4,out=(x,z,d)=>{const n=seN(d);return Math.pow(Math.abs(x)/(HW+d),n)+Math.pow(Math.abs(z)/(HH+d),n)>1};
   const T=[];for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++)T.push([i*HW/3.05,j*HH/2.05]);
   return(s,r,q)=>{const k=s.id+'|'+r+'|'+q;let v=memo.get(k);if(v!==undefined)return v;const p=s.rows[r].seats[q],X=p[0],Y=p[1]+1.2,Z=p[2];v=0;
     if(Y<7)for(const[tx,tz]of T){const dx=tx-X,dy=.1-Y,dz=tz-Z;let hit=0;
-      for(const b of B){let a=0,c=1;for(let i=0;i<3;i++){const o=[X,Y,Z][i],d=[dx,dy,dz][i];if(Math.abs(d)<1e-9){if(o<b[i]||o>b[i+3])c=-1;continue}let u=(b[i]-o)/d,w=(b[i+3]-o)/d;if(u>w)[u,w]=[w,u];a=Math.max(a,u);c=Math.min(c,w)}if(a<c){hit=1;break}}
       if(!hit){let a=0,c=1;for(let i=0;i<12;i++){const m=(a+c)/2;if(out(X+dx*m,Z+dz*m,dF))a=m;else c=m}if(Y+dy*c<FENCE_H)hit=.35;
         if((window.BANN||[]).length&&Math.abs(X)>HW&&Math.abs(Z+dz*c)<16&&Y+dy*c<1.35)hit=1}
       v+=hit}

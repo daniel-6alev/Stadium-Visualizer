@@ -109,13 +109,13 @@ void main(){vec2 q=(vUv*2.-1.)/.985;float r2=dot(q,q);if(r2>1.06){oC=vec4(0.);re
     float h=(p.y-H0)/(H1-H0),e=.0052*s,be=exp(-od*.0052),sc=max(be,.32*exp(-od*.0012))*(1.-.55*exp(-s*9.));
     vec3 li=Lc*sc*ph*3.1+mix(lo,up,clamp(h*1.5,0.,1.))*(.62+.5*h)*(1.-.35*uGry*(1.-h));float a=exp(-e*dt);col+=tr*(1.-a)*li;tr*=a;if(tr<.015){tr=0.;break;}}
   oC=vec4(col*far,(1.-tr)*far);}`;
-const NQ={low:[640,22,8],med:[1536,36,8],high:[2048,52,10]};let rt=[null,null],size=0,cur=0,tile=0,tiles=0,fade=1,cq='';
-function clouds(R,dt){if(!noise)return;const Q=NQ[GFX.q]||NQ.med;if(cq!==GFX.q||!rt[0]){cq=GFX.q;rt.forEach(r=>r&&r.dispose());size=Q[0];clU.uCt.value=1/size;rt=[0,1].map(()=>new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false,generateMipmaps:false}));clU.uC0.value=clU.uC1.value=rt[0].texture;clU.uCm.value=0;cur=1;tile=0;tiles=Q[2]*Q[2];fade=1;WX.full=2}
+const NQ={vlow:[384,16,4],low:[640,22,8],med:[1536,36,8],high:[2048,52,10]};let still=0,rt=[null,null],size=0,cur=0,tile=0,tiles=0,fade=1,cq='';
+function clouds(R,dt){if(!noise)return;const Q=NQ[GFX.q]||NQ.med;if(cq!==GFX.q||!rt[0]){cq=GFX.q;rt.forEach(r=>r&&r.dispose());size=Q[0];clU.uCt.value=1/size;rt=[0,1].map(()=>new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false,generateMipmaps:false}));clU.uC0.value=clU.uC1.value=rt[0].texture;clU.uCm.value=0;cur=1;tile=0;tiles=Q[2]*Q[2];fade=1;WX.full=2;still=0}
   if(!cloudM){cmU.uNz.value=noise;Object.assign(cmU,{uTop:GFX.skyU.uTop,uHor:GFX.skyU.uHor,uGnd:GFX.skyU.uGnd,uSun:GFX.skyU.uSun,uSunC:GFX.skyU.uSunC,uMoon:GFX.skyU.uMoon,uNight:GFX.skyU.uNight,uDisc:GFX.skyU.uDisc});cloudM=GFX.pass(cloudFrag,cmU)}
   const v=WX.v,w=.5+v.wind*7;cmU.uOff.value.x-=w*.86*dt*2.2;cmU.uOff.value.y-=w*.5*dt*2.2;cmU.uT.value+=dt;cmU.uCov.value=v.cover;cmU.uGry.value=v.grey;cmU.uSt.value=Q[1];
   const au=R.autoClear;R.autoClear=false;
   if(fade<1){fade=Math.min(1,fade+dt/(WX.busy?.3:1.6));clU.uCm.value=cur?1-fade:fade;if(fade>=1){cur=1-cur;tile=0;GFX.envSoon()}}
-  else{const k=WX.full?tiles:WX.busy?6:1,n=Q[2],s=Math.ceil(size/n);for(let i=0;i<k&&tile<tiles;i++,tile++){const r=rt[cur];r.scissorTest=true;r.scissor.set(tile%n*s,(tile/n|0)*s,s,s);GFX.draw(cloudM,r)}R.setRenderTarget(null);
+  else{if(GFX.q==='vlow'&&!WX.full){if(!WX.busy){if(still)return void(R.autoClear=au);still=1}else still=0}const k=GFX.q==='vlow'||WX.full?tiles:WX.busy?6:1,n=Q[2],s=Math.ceil(size/n);for(let i=0;i<k&&tile<tiles;i++,tile++){const r=rt[cur];r.scissorTest=true;r.scissor.set(tile%n*s,(tile/n|0)*s,s,s);GFX.draw(cloudM,r)}R.setRenderTarget(null);
     if(tile>=tiles){clU[cur?'uC1':'uC0'].value=rt[cur].texture;if(WX.full){WX.full--;clU.uCm.value=cur;cur=1-cur;tile=0;GFX.envSoon()}else fade=0}}
   R.autoClear=au}
 
@@ -131,7 +131,7 @@ function sheltered(){dirty=0;if(!R.capabilities.isWebGL2||!R.extensions.get('EXT
   if(!R.properties.get(occ.texture).__webglTexture)return;Object.assign(U.uWo,{image:occ.texture.image});R.properties.get(U.uWo).__webglTexture=R.properties.get(occ.texture).__webglTexture;R.properties.get(U.uWo).__version=U.uWo.version;R.properties.get(U.uWo).__webglInit=true;U.uWx[3]=1}
 
 // ---- particles: rain, splashes, snow, leaves in the wind. All of them live in a box that travels with the camera ----
-const PN={low:[2600,300,2600,60],med:[9000,1100,9000,130],high:[20000,2200,18000,200]};let parts=null,pq='';
+const PN={vlow:[900,1,900,1],low:[2600,300,2600,60],med:[9000,1100,9000,130],high:[20000,2200,18000,200]};let parts=null,pq='';
 const pU={uCam:{value:new T.Vector3()},uT:{value:0},uK:{value:0},uL:{value:new T.Color()},uO:{value:null},uWr:{value:new T.Vector4()},uV:{value:new T.Vector4()},uH:{value:1},uG:{value:new T.Vector2()}};
 const PH=`uniform vec3 uCam,uL;uniform float uT,uK,uH;uniform sampler2D uO;uniform vec4 uWr,uV;uniform vec2 uG;attribute vec4 aS;
 float topAt(vec3 p){vec2 q=(p.xz+uV.xy*p.y-uWr.xy)/uWr.zw;return q.x<0.||q.y<0.||q.x>1.||q.y>1.?0.:texture2D(uO,q).r;}\n`;

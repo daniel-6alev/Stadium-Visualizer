@@ -14,6 +14,7 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 | `js/light-data.js` | The baked probes. Made by `tools/bake-light.js` (how to run it is at the top of that file); bake again after moving stands, roof, facade or paving |
 | `js/weather.js` | Weather menu: volumetric clouds, rain, snow, fog, leaves, wet ground with puddles and screen-space reflections, snow cover. Everything reads one set of numbers (`WX.v`) that glides from one weather to the next |
 | `js/models.js` | Loads the cars, bus, trees, bushes, grass and flowers and draws them instanced, with simpler versions further away. If they cannot be loaded, the page shows simple shapes |
+| `js/perf.js` | Keeps weak computers smooth. **Automatic** (the default) measures the frame time and moves along a ladder of quality levels and drawing resolutions; a level chosen by hand is kept. Also joins still objects to save draw calls, and shows a message when 3D is missing or lost while the seat list keeps working |
 | `assets/models/` | Those models (GLB) and their textures. All of it is original work made by the scripts in `tools/models/`; run them with Blender's Python (`pip install bpy==5.1.2` from https://download.blender.org/pypi/), for example `python tools/models/vehicles.py` |
 | `assets/vendor/GLTFLoader.js` | Model loader of three.js r128, unchanged (MIT licence, https://github.com/mrdoob/three.js) |
 | `songs/` | Crowd song recordings and `songs.json`, the list the page loads them from (see [Songs](#songs)) |

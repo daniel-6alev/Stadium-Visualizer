@@ -22,9 +22,13 @@ class Lot{
   bin(cx,cy,cz,q){const n=this.lv.map(()=>0),L=this.lv.length;for(const it of this.items){SP.center.set(it.x,this.R*.4*it.s,it.z);SP.radius=this.R*it.s;if(!F.intersectsSphere(SP))continue;const d=Math.hypot(it.x-cx,cy-3,it.z-cz)/q/Math.max(1,it.s);if(d>this.far)continue;let l=0;while(l<L-1&&d>this.at[l])l++;
       for(const m of this.m[l]){it.m.toArray(m.instanceMatrix.array,n[l]*16);const c=m.instanceColor.array,j=n[l]*3;c[j]=it.c.r;c[j+1]=it.c.g;c[j+2]=it.c.b}n[l]++}
     this.m.forEach((a,l)=>a.forEach(m=>{m.count=n[l];m.visible=n[l]>0;if(n[l]){m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.instanceMatrix.updateRange.count=n[l]*16;m.instanceColor.updateRange.count=n[l]*3}}))}}
-const WH=new T.Color(1,1,1),Q={low:.5,med:1,high:1.7};let key='';
+// Low: leaves without relief, mirrored sky and received shadows. They lie many layers deep, so every step saved counts many times.
+// Very low: none of these models; the page shows its simple shapes instead
+let lvl='';function level(q){lvl=q;const low=q==='low',off=q==='vlow';lots.forEach(l=>l.m.forEach(a=>a.forEach(m=>{if(off){m.count=0;m.visible=false}if(m.material===M.leafM)m.receiveShadow=!low})));
+  const m=M.leafM;if(m&&!!m.defines.LEAN!==low){if(low)m.defines.LEAN=1;else delete m.defines.LEAN;m.userData.noEnv=low;m.envMap=low?null:GFX.envTex();m.needsUpdate=true}M.onLevel&&M.onLevel(off)}
+const WH=new T.Color(1,1,1),Q={vlow:.22,low:.5,med:1,high:1.7};let key='';
 // chooses what is drawn, whenever the camera has moved
-M.update=(cam,q)=>{if(!lots.length)return;cam.updateMatrixWorld();const e=cam.matrixWorld.elements,k=q+cam.fov.toFixed(1)+cam.aspect.toFixed(2)+[0,1,2,4,5,6,8,9,10].map(i=>e[i].toFixed(3)).join()+[12,13,14].map(i=>e[i].toFixed(1)).join()+lots.length;if(k===key)return;key=k;
+M.update=(cam,q)=>{if(!lots.length)return;if(lvl!==q+lots.length){level(q);lvl=q+lots.length;key=''}if(q==='vlow')return;cam.updateMatrixWorld();const e=cam.matrixWorld.elements,k=q+cam.fov.toFixed(1)+cam.aspect.toFixed(2)+[0,1,2,4,5,6,8,9,10].map(i=>e[i].toFixed(3)).join()+[12,13,14].map(i=>e[i].toFixed(1)).join()+lots.length;if(k===key)return;key=k;
   F.setFromProjectionMatrix(FM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert()));const z=Q[q]*Math.min(3,Math.max(1,Math.tan(.5)/Math.tan(cam.fov*Math.PI/360)*.8));lots.forEach(l=>l.bin(e[12],e[13],e[14],z))};
 M.lots=lots;
 
@@ -64,7 +68,7 @@ function leafMat(map,nm){const m=LIT.std(0xffffff,.72,0,{map,normalMap:nm,alphaT
       .replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<.05)discard;')
       // both faces of a card share the crown's own normal: a soft, full shape instead of flat planes
       .replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal),geometryNormal=normal;float faceDirection=1.;')
-      .replace('#include <normal_fragment_maps>','{vec3 mapN=texture2D(normalMap,vUv).xyz*2.-1.;normal=normalize(normal+.55*(normalize(cross(vec3(0.,1.,0.),normal)+1e-4)*mapN.x+vec3(0.,1.,0.)*mapN.y));}\nfloat sn=uSnow*smoothstep(.1,.7,inverseTransformDirection(normal,viewMatrix).y)*smoothstep(.35,.8,vAP.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.92),sn*.9);')
+      .replace('#include <normal_fragment_maps>','#ifndef LEAN\n{vec3 mapN=texture2D(normalMap,vUv).xyz*2.-1.;normal=normalize(normal+.55*(normalize(cross(vec3(0.,1.,0.),normal)+1e-4)*mapN.x+vec3(0.,1.,0.)*mapN.y));}\n#endif\nfloat sn=uSnow*smoothstep(.1,.7,inverseTransformDirection(normal,viewMatrix).y)*smoothstep(.35,.8,vAP.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.92),sn*.9);')
       // light that shines through the leaves when the sun stands behind them
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS>0

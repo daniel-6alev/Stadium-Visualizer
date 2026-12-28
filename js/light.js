@@ -90,7 +90,8 @@ const SQ={low:[3072,1024],med:[4096,2048],high:[4096,4096]};
 let sun=null,sun2=null,root=null,dirty=true;const always={test:()=>true};
 LIT.shadowDirty=()=>{dirty=true};LIT.movers=()=>[];   // the page says what moves
 LIT.sunInit=(s,scene)=>{sun=s;root=scene;sun2=LIT.sun2=new T.DirectionalLight(0,1);sun2.castShadow=true;scene.add(sun2);sun.shadow.radius=1;LIT.quality(GFX.q);return sun2};
-LIT.quality=q=>{if(!sun)return;[sun,sun2].forEach((l,i)=>{const n=SQ[q][i];if(l.shadow.mapSize.x!==n){l.shadow.mapSize.set(n,n);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}});dirty=true};
+LIT.quality=q=>{if(!sun)return;LIT.off=q==='vlow';sun.castShadow=sun2.castShadow=!LIT.off;if(LIT.off){[sun,sun2].forEach(l=>{if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}});return}   // very low: no sun shadows, only the soft spots under people
+  [sun,sun2].forEach((l,i)=>{const n=SQ[q][i];if(l.shadow.mapSize.x!==n){l.shadow.mapSize.set(n,n);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}});dirty=true};
 const vA=new T.Vector3(),mA=new T.Matrix4(),zero=new T.Vector3(),up=new T.Vector3(0,1,0);
 // aim a light at a box and fit its frame to it
 function fit(l,dir,b){const cx=(b[0]+b[3])/2,cy=(b[1]+b[4])/2,cz=(b[2]+b[5])/2;l.target.position.set(cx,cy,cz);l.target.updateMatrixWorld();mA.lookAt(dir,zero,up).transpose();
@@ -100,7 +101,7 @@ const dir=new T.Vector3();
 LIT.boxes={all:[-118,0,-92,118,24,168],pitch:[-60,0,-41,60,3,46],front:[-42,0,54,50,3,118]};
 let out=false,hooked=null;
 LIT.shadows=(R,camera,outside)=>{out=outside;if(hooked)return;hooked=R.shadowMap.render;
-  R.shadowMap.render=function(l,scene,cam){if(scene===root&&!LIT.frozen)passes(R.shadowMap,cam)}};
+  R.shadowMap.render=function(l,scene,cam){if(scene===root&&!LIT.frozen&&!LIT.off)passes(R.shadowMap,cam)}};
 function passes(S,camera){const outside=out,on=sun.intensity>.06;
   dir.copy(LIT.sunDir||sun.position).normalize();if(dir.y<.09){dir.y=.09;dir.normalize()}
   const dyn=LIT.movers();

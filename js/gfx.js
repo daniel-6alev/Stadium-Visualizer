@@ -47,8 +47,8 @@ const envMats=[];GFX.envK=1;
 // materials that mirror the surroundings register here; k: how much of the sky they see
 GFX.env=(m,k=1)=>{m.userData.envK=k;m.envMapIntensity=k*GFX.envK;if(envRT)m.envMap=envRT.texture;if(!envMats.includes(m))envMats.push(m);return m};
 function envUpdate(){envDirty=false;envT=performance.now();const o=pm.fromScene(envScene,.015,.1,300);
-  envMats.forEach(m=>{const first=!m.envMap;m.envMap=o.texture;if(first)m.needsUpdate=true});if(envRT)envRT.dispose();envRT=o}
-GFX.envNow=()=>envUpdate();GFX.envSoon=()=>{envDirty=true};
+  envMats.forEach(m=>{if(m.userData.noEnv)return;const first=!m.envMap;m.envMap=o.texture;if(first)m.needsUpdate=true});if(envRT)envRT.dispose();envRT=o}
+GFX.envNow=()=>envUpdate();GFX.envTex=()=>envRT&&envRT.texture;GFX.envSoon=()=>{envDirty=true};
 
 // ---- HDR frame and effects ----
 const HF=T.HalfFloatType,mkRT=(w,h,o)=>new T.WebGLRenderTarget(w,h,Object.assign({type:HF,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false},o));
@@ -103,7 +103,7 @@ function size(){const s=R.getDrawingBufferSize(V2()),w=Math.max(2,s.x),h=Math.ma
   GFX.onSize&&GFX.onSize(w,h)}
 GFX.post=false;GFX.extra=[];   // extra: passes other files add between the scene and the final picture
 GFX.targets=()=>({hdr,ao:ao2,mips,W,H});
-GFX.setQuality=q=>{const was=GFX.post;GFX.q=q;GFX.post=q!=='low'&&!!R&&R.capabilities.isWebGL2&&!!R.extensions.get('EXT_color_buffer_float')&&!GFX.noPost;if(!GFX.post)free();
+GFX.setQuality=q=>{const was=GFX.post;GFX.q=q;GFX.post=q!=='low'&&q!=='vlow'&&!!R&&R.capabilities.isWebGL2&&!!R.extensions.get('EXT_color_buffer_float')&&!GFX.noPost;if(!GFX.post)free();
   if(R){R.toneMapping=GFX.post?T.NoToneMapping:T.CustomToneMapping;R.outputEncoding=T.sRGBEncoding}
   if(was!==GFX.post&&GFX.scene)GFX.scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.needsUpdate=true})})};
 GFX.init=(renderer,scene)=>{R=renderer;GFX.scene=scene;R.outputEncoding=T.sRGBEncoding;pm=new T.PMREMGenerator(R);

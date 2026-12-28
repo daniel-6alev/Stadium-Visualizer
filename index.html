@@ -120,6 +120,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <div id="order"></div>
     <details id="gamesd" open><summary>Games</summary><div id="gamesbody"></div></details>
     <details id="opts"><summary data-i="viewOpts"></summary>
+      <label class="small muted" for="grassq" data-i="grassQ"></label>
+      <select id="grassq"></select>
       <label class="chk"><input type="checkbox" id="roof" checked><span data-i="roof"></span></label>
       <label class="chk"><input type="checkbox" id="facade" checked><span data-i="facade"></span></label>
       <label class="chk"><input type="checkbox" id="crowd" checked><span data-i="crowd"></span></label>
@@ -165,7 +167,7 @@ tierInfo:'{0}, {1} rows, {2} seats in the model',pitch:'PITCH',seatsLeft:'{0} fr
 lgFree:'Free',lgPick:'Your pick',lgTaken:'Taken',lgMine:'Reserved by you',
 order:'Your order',none:'No tickets yet.',fee:'Service fee (12%)',total:'Total',hold:'Hold these seats',confirm:'Confirm reservation (demo)',release:'Release seats',remove:'Remove',
 maxSeats:'You can pick up to 8 seats.',holdMsg:'Seats held for {0}. Confirm to reserve (demo, no payment).',holdExpired:'The hold expired. Pick the seats again.',confirmed:'Reserved (demo). These seats now show as taken.',conflict:'Just taken by someone else: {0}. Pick other seats.',apiErr:'API error: {0}',locked:'Release the held seats first.',mineTitle:'Reserved by you',
-viewOpts:'View options',roof:'Show roof',facade:'Show facade',crowd:'Show spectators',sound:'Crowd ambience (synthesized)',byprice:'Color sections by price',players:'Show players',bench:'Show people on the benches',fans:'Show flags, banners and seat badges',cover:'Close the roof over the pitch',
+viewOpts:'View options',grassQ:'Grass quality',gq_low:'Low (flat turf)',gq_med:'Medium',gq_high:'High',roof:'Show roof',facade:'Show facade',crowd:'Show spectators',sound:'Crowd ambience (synthesized)',byprice:'Color sections by price',players:'Show players',bench:'Show people on the benches',fans:'Show flags, banners and seat badges',cover:'Close the roof over the pitch',
 ch_off:'Choreography: off',ch_auto:'Choreography: auto show',ch_wave:'Wave',ch_star:'Stars',ch_text:'Lettering',ch_crest:'Crest',ch_tifo:'Tifo',ch_pyro:'Flares',
 songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',songNone:'This song\'s recording could not be loaded. Upload the file to songs/ again.',songEmpty:'No songs in the songs/ folder yet.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub.',anthemHud:'Anthem and kick-off',anthemStop:'Stop anthem',anthemChant:'No anthem recording in songs/: a 45-second chant stands in for it.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',day:'Day',night:'Night',panelHide:'Hide the side panel: 3D view on the whole screen (M)',panelShow:'Show the side panel (M)',fs:'Full screen',fsExit:'Exit full screen',tunnel:'TUNNEL',bus:'Parking and team bus',views:'Views',vw_ov:'View: overview',vw_pitch:'View: from the pitch',vw_tix:'View: ticket office',vw_seat:'View: from my seat',vw_seatNo:'View from my seat (pick a seat first)',vw_bus:'View: parking and team bus',hintPitch:'You are on the pitch by the touchline, facing the main stand. Drag to look around.',hintTix:'You are in the concourse under the stands, by the ticket office. Drag to look around.',
 apiSum:'Seat availability API',apiLocal:'Availability: demo data kept in this browser. Reserved seats survive a reload.',apiRemote:'Availability: live API at {0}.',apiUrl:'API address',apiConnect:'Connect',apiDisc:'Use demo data',apiOk:'Connected.',apiBlocked:'Could not reach the API ({0}). Using demo data. Pages opened inside claude.ai cannot call outside servers; open the downloaded HTML file instead.',
@@ -178,7 +180,7 @@ tierInfo:'{0}, {1} реда, {2} места в модела',pitch:'ТЕРЕН',
 lgFree:'Свободно',lgPick:'Твой избор',lgTaken:'Заето',lgMine:'Резервирано от теб',
 order:'Твоята поръчка',none:'Още няма билети.',fee:'Такса обслужване (12%)',total:'Общо',hold:'Задръж местата',confirm:'Потвърди резервацията (демо)',release:'Освободи местата',remove:'Махни',
 maxSeats:'Можеш да избереш до 8 места.',holdMsg:'Местата са задържани за {0}. Потвърди за резервация (демо, без плащане).',holdExpired:'Задържането изтече. Избери местата отново.',confirmed:'Резервирано (демо). Тези места вече са заети.',conflict:'Току-що заети от друг: {0}. Избери други места.',apiErr:'Грешка в API: {0}',locked:'Първо освободи задържаните места.',mineTitle:'Резервирани от теб',
-viewOpts:'Настройки на изгледа',roof:'Покажи покрива',facade:'Покажи фасадата',crowd:'Покажи зрителите',sound:'Фонов шум на публиката (синтезиран)',byprice:'Оцвети секторите по цена',players:'Покажи играчите',bench:'Покажи хората на скамейките',fans:'Покажи знамена, банери и емблеми на седалките',cover:'Затвори покрива над терена',
+viewOpts:'Настройки на изгледа',grassQ:'Качество на тревата',gq_low:'Ниско (без стръкчета)',gq_med:'Средно',gq_high:'Високо',roof:'Покажи покрива',facade:'Покажи фасадата',crowd:'Покажи зрителите',sound:'Фонов шум на публиката (синтезиран)',byprice:'Оцвети секторите по цена',players:'Покажи играчите',bench:'Покажи хората на скамейките',fans:'Покажи знамена, банери и емблеми на седалките',cover:'Затвори покрива над терена',
 ch_off:'Хореография: изключена',ch_auto:'Хореография: автоматично шоу',ch_wave:'Вълна',ch_star:'Звезди',ch_text:'Надпис',ch_crest:'Емблема',ch_tifo:'Тифо',ch_pyro:'Факли',
 songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',songNone:'Записът на тази песен не може да се зареди. Качи файла отново в папката songs/.',songEmpty:'Все още няма песни в папката songs/.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub.',anthemHud:'Химн и започване на мача',anthemStop:'Спри химна',anthemChant:'Няма запис на химна в songs/: вместо него звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',day:'Ден',night:'Нощ',panelHide:'Скрий менюто: 3D моделът на целия екран (M)',panelShow:'Покажи менюто (M)',fs:'Цял екран',fsExit:'Изход от цял екран',bus:'Паркинг и автобус',views:'Гледки',vw_ov:'Гледка: общ изглед',vw_pitch:'Гледка: от терена',vw_tix:'Гледка: от касите',vw_seat:'Гледка: от моето място',vw_seatNo:'Гледка от моето място (първо избери място)',vw_bus:'Гледка: паркинг и автобус',hintPitch:'На терена си, до страничната линия, с лице към главната трибуна. Влачи, за да се огледаш.',hintTix:'В коридора под трибуните си, до касите. Влачи, за да се огледаш.',
 apiSum:'API за свободни места',apiLocal:'Наличност: демо данни, пазени в този браузър. Резервираните места се пазят при презареждане.',apiRemote:'Наличност: API на живо на {0}.',apiUrl:'Адрес на API',apiConnect:'Свържи',apiDisc:'Ползвай демо данни',apiOk:'Свързано.',apiBlocked:'API не се достига ({0}). Ползвам демо данни. Страници, отворени в claude.ai, не могат да викат външни сървъри; отвори изтегления HTML файл.',
@@ -211,6 +213,7 @@ const gc=document.createElement('canvas');gc.width=gc.height=256;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(EXT*7,EXT*7),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(gc),transparent:true}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;scene.add(ground);
 // turf with mowing stripes, noise and full markings; the grass runs on past the lines right up to the stands
+const TURFK=0xB2B2AC;   // tones the turf down so the day light does not clip the green
 const RUN=7,TGPX=10,TGW=D.pitch[0]+RUN*2,TGH=D.pitch[1]+RUN*2;
 const pc=document.createElement('canvas');pc.width=TGW*TGPX;pc.height=TGH*TGPX;const c=pc.getContext('2d');
 {const sw=D.pitch[0]/16;for(let i=-2;i<18;i++){c.fillStyle=D.turf[(i+32)%2];c.fillRect((RUN+i*sw)*TGPX,0,sw*TGPX+1,pc.height)}}
@@ -246,11 +249,12 @@ const seatTex=new THREE.CanvasTexture(sk);seatTex.wrapS=THREE.RepeatWrapping;sea
 const seN=d=>d<=7?12:d>=17?4:12-8*(d-7)/10;
 const se=(t,d)=>{const c=Math.cos(t),s=Math.sin(t),A=HW+d,B=HH+d,x=Math.sign(c)*A*Math.sqrt(Math.abs(c)),z=Math.sign(s)*B*Math.sqrt(Math.abs(s)),n=seN(d);
   if(n<=4)return[x,z];const r=Math.hypot(x,z),ux=Math.abs(x)/r,uz=Math.abs(z)/r,R=1/Math.pow(Math.pow(ux/A,n)+Math.pow(uz/B,n),1/n);return[x/r*R,z/r*R]};
+// lit per pixel (Phong without highlight): the shape only has rim vertices, so vertex lighting would miss the floodlights
 // one grass surface: the marked 105x68 pitch plus grass run-off filling the floor out under the first row of seats
 const pitch=(()=>{const pts=[];for(let i=0;i<256;i++)pts.push(new THREE.Vector2(...se(TAU*i/256,D.tiers[0].d0+1.5)));
   const g=new THREE.ShapeGeometry(new THREE.Shape(pts)),P=g.attributes.position,uv=g.attributes.uv;
   for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+TGW/2)/TGW,(P.getY(i)+TGH/2)/TGH);
-  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:pt}));m.rotation.x=-Math.PI/2;m.position.y=.02;m.receiveShadow=true;scene.add(m);return m})();
+  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({map:pt,color:TURFK,specular:0,shininess:1}));m.rotation.x=-Math.PI/2;m.position.y=.02;m.receiveShadow=true;scene.add(m);return m})();
 const W=(p,y)=>[p[0],y,-p[1]];
 function stepped(t0,t1,d0,d1,y0,h,rows){
   const K=10,pos=[],col=[],uv=[];
@@ -1400,6 +1404,74 @@ $('songfile').onchange=async e=>{
     const k='up'+(++upN);LOCAL[k]=f.name;AUD.files[k]=buf;AUD.names[k]=f.name;songKey=k;songPicked=true;songLabels();songStart()}
   catch(err){$('songst').textContent=t('songErr')}};
 
+// ---- grass blades: instanced tufts over the painted turf ----
+// Every blade takes its colour from the pitch texture under it, so the mowing stripes and the lines stay readable.
+// Three layers: a dense one that travels with the camera, a medium one, and a sparse one over the whole pitch.
+// Tufts wrap round inside a layer's tile (fixed in the world until they wrap at the faded edge), and thin out with distance.
+const GQ={low:null,med:[42000,46000,50000],high:[90000,100000,110000]},GTILE=[[13,13],[42,42],[D.pitch[0]+10,D.pitch[1]+10]];
+let grassQ=LS.get('svGrass');if(!(grassQ in GQ))grassQ='med';
+const GU={uGT:{value:0},uGW:{value:.8},uGPx:{value:.001},uGMap:{value:pt}},grassL=[],_gd=new THREE.Vector3();
+function tuftGeo(blades,tall,w,spread,r){   // tall: two-segment blade (bends), otherwise a single triangle
+  const pos=[],nrm=[];for(let b=0;b<blades;b++){const a=r()*TAU,q=Math.sqrt(r())*spread,x=Math.cos(b*2.4)*q,z=Math.sin(b*2.4)*q,h=.7+r()*.3,lx=(r()-.5)*.7,lz=(r()-.5)*.7,ca=Math.cos(a)*w/2,sa=Math.sin(a)*w/2;
+    const P=(s,f)=>{const l=f*f*.032*h,k=f===0?1:.8;return[x+lx*l+s*ca*k,f*h,z+lz*l+s*sa*k]};
+    const A=P(-1,0),B=P(1,0),T=[x+lx*.032*h,h,z+lz*.032*h];
+    if(tall){const C=P(1,.5),E=P(-1,.5);pos.push(...A,...B,...C,...A,...C,...E,...E,...C,...T)}else pos.push(...A,...B,...T)}
+  for(let i=0;i<pos.length/3;i++)nrm.push(0,1,0);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));return g}
+function grassMat(i){const U={uGC:{value:new THREE.Vector2()},uGS:{value:new THREE.Vector2(...GTILE[i])}},m=new THREE.MeshLambertMaterial({color:TURFK,side:THREE.DoubleSide});
+  m.userData.U=U;m.defines={GWRAP:i<2?1:0};
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,GU,U);
+    s.vertexShader=`uniform float uGT,uGW,uGPx;uniform vec2 uGC,uGS;uniform sampler2D uGMap;varying vec3 vGC;vec3 gWorld;
+`+s.vertexShader.replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalMatrix*vec3(0.,1.,0.);')
+    .replace('#include <begin_vertex>',`
+      vec2 gp=instanceMatrix[3].xz;float rk=instanceMatrix[3].y;       // rk: random rank, used for thinning and tint
+      vec2 dc=gp-uGC;
+      #if GWRAP==1
+        dc=mod(dc+uGS*.5,uGS)-uGS*.5;gp=uGC+dc;
+      #endif
+      float gd=length(cameraPosition-vec3(gp.x,0.,gp.y)),px=uGPx*gd,e=length(dc)/(uGS.x*.5);
+      #if GWRAP==1
+        float keep=smoothstep(.97,.45+.45*rk,e);
+      #else
+        float keep=1.;
+      #endif
+      vec2 aq=abs(gp)/vec2(${f3(HW+D.tiers[0].d0-.35)},${f3(HH+D.tiers[0].d0-.35)});
+      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),2.7)*step(${f3(HH-.5)},gp.y));   // not under the stands or on the tunnel walkway
+      float hgt=length(instanceMatrix[1].xyz)*keep,f=position.y;
+      vec3 lp=mat3(instanceMatrix)*vec3(position.x,0.,position.z);
+      lp.xz*=max(1.,min(px/.012,3.));                                   // far blades get wider so they do not break up into sparkle
+      float gust=sin(gp.x*.55+gp.y*.32-uGT*1.7)*.6+sin(gp.x*.21-gp.y*.47-uGT*1.1)*.4,flut=sin(uGT*6.+rk*40.+gp.x*3.);
+      vec2 bend=vec2(.86,.5)*(.35+.65*gust+.18*flut)*uGW*.55*f*f*hgt;
+      gWorld=vec3(gp.x+lp.x+bend.x,.02+f*hgt*(1.-.12*abs(gust)*uGW),gp.y+lp.z+bend.y);
+      vec3 base=texture2D(uGMap,vec2((gp.x+${f3(TGW/2)})/${f3(TGW)},(-gp.y+${f3(TGH/2)})/${f3(TGH)})).rgb;
+      float con=clamp(.03/max(px,.001)*.55,0.,1.);                      // contrast fades as a blade shrinks towards a pixel
+      vGC=base*mix(1.,mix(.5,1.22,f)*(.84+.32*fract(rk*7.3))+.04*gust*f,con);
+      vec3 transformed=gWorld;`)
+    .replace('#include <project_vertex>','vec4 mvPosition=viewMatrix*vec4(gWorld,1.);gl_Position=projectionMatrix*mvPosition;')
+    .replace('#include <worldpos_vertex>','vec4 worldPosition=vec4(gWorld,1.);');
+    s.fragmentShader='varying vec3 vGC;\n'+s.fragmentShader.replace(/gl_FrontFacing/g,'true').replace('#include <color_fragment>','diffuseColor.rgb*=vGC;')};
+  m.customProgramCacheKey=()=>'grass'+(i<2?1:0);return m}
+function buildGrass(){
+  grassL.splice(0).forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose();m.dispose()});
+  const Q=GQ[grassQ];if(!Q)return;
+  const r=prng(4242),spec=[[10,true,.0042,.035],[6,false,.009,.075],[5,false,.018,.16]];
+  Q.forEach((n,i)=>{const [bl,tall,w,sp]=spec[i],m=new THREE.InstancedMesh(tuftGeo(bl,tall,w,sp,r),grassMat(i),n),[sx,sz]=GTILE[i];
+    for(let k=0;k<n;k++){const a=r()*TAU,h=.028+r()*.014,s=.85+r()*.3,c=Math.cos(a)*s,d=Math.sin(a)*s;
+      _m.set(c,0,d,(r()-.5)*sx, 0,h,0,r(), -d,0,c,(r()-.5)*sz, 0,0,0,1);m.setMatrixAt(k,_m)}
+    m.frustumCulled=false;m.receiveShadow=true;m.raycast=()=>{};scene.add(m);grassL.push(m)})}
+buildGrass();
+function grassStep(now){if(!grassL.length)return;
+  const y=camera.position.y,H=renderer.domElement.height||1,px=2*Math.tan(camera.fov*Math.PI/360)/H;
+  GU.uGT.value=now;GU.uGPx.value=px;if(window.FU)GU.uGW.value=window.FU.wind.value;
+  camera.getWorldDirection(_gd);const hl=Math.hypot(_gd.x,_gd.z)||1e-6,hit=_gd.y<-.01?y/-_gd.y*hl:1e9;
+  grassL.forEach((m,i)=>{
+    // a layer is drawn only while its blades are bigger than about half a pixel at the nearest point of the pitch
+    const dx=Math.max(0,Math.abs(camera.position.x)-HW),dz=Math.max(0,Math.abs(camera.position.z)-HH),near=Math.hypot(dx,y,dz);
+    m.visible=pitch.visible&&px*near<(i===0?.007:i===1?.03:.05);
+    if(i<2){const a=y<4?Math.min(hit,GTILE[i][0]*.4):hit<200?hit:0;m.material.userData.U.uGC.value.set(camera.position.x+_gd.x/hl*a,camera.position.z+_gd.z/hl*a)}})}
+function grassUI(){const e=$('grassq');e.innerHTML=['low','med','high'].map(q=>`<option value="${q}">${t('gq_'+q)}</option>`).join('');e.value=grassQ}
+$('grassq').onchange=e=>{grassQ=e.target.value;LS.set('svGrass',grassQ);buildGrass()};
+
 // ---- state, painting, camera, input, panel ----
 let sel=null,hov=null,maxP=1e9,mode='orbit',auto=false,byPrice=false,heldTimer=0,focusBus=false;
 const BUSP=window.BUSP||null;
@@ -1429,6 +1501,7 @@ function frame(){
   // enough precision for the roof rings and the paved layers outside (no grey/white flicker from the overview)
   const nr=mode==='seat'?.25:clamp(camera.position.distanceTo(look)*.012,.25,2);
   const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}
+  grassStep(now);
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 camera.position.set(0,EXT*1.5,EXT*1.5);
@@ -1598,7 +1671,7 @@ function applyLang(){
   const sv=$('secsel').value;$('secsel').innerHTML='<option value="">'+t('chooseSection')+'</option>'+secs.map(s=>`<option value="${s.id}">${esc(s.st.name)}, ${s.id}, ${s.sold?t('soldOut'):money(s.pmin)+'–'+money(s.pmax)}</option>`).join('');$('secsel').value=sv;
   $('legend').innerHTML=D.tiers.map(tt=>{const p=Math.min(...secs.filter(s=>s.t===tt).map(s=>s.pmin));return `<span class="chip"><i style="background:#${tt.col.toString(16).padStart(6,'0')}"></i>${esc(tierN(tt))} ${lang==='bg'?'от':'from'} ${money(p)}</span>`}).join('')+`<span class="chip"><i style="background:#6B7280"></i>${t('soldOut')}</span>`;
   const ab=(tx.real?tx:D);$('about').innerHTML=[[t('aboutReal'),ab.real],[t('aboutEst'),ab.est],[t('aboutSample'),ab.sample]].map(([h,l])=>`<p><b>${h}</b></p><ul>${(Array.isArray(l)?l:[l]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('');
-  dnLabel();anthLabel();songLabels();panelLabel();fsLabel();$('songgo').textContent=AUD.playing?t('songStop'):t('songPlay');viewsUI();apiStatus();showSel();showOrder();updateMarkers();
+  dnLabel();grassUI();anthLabel();songLabels();panelLabel();fsLabel();$('songgo').textContent=AUD.playing?t('songStop'):t('songPlay');viewsUI();apiStatus();showSel();showOrder();updateMarkers();
 }
 $('aq').onchange=e=>{e.target.dataset.v=e.target.value};
 // side panel: the handle on its edge (or M) folds it away so the 3D view takes the whole window; remembered in localStorage

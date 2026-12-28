@@ -1308,20 +1308,21 @@ const FENCEM=[],FENCEP=[];   // the fence's mesh and its posts, which stay white
   const at=s=>{while(j<cum.length-2&&cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]||1);return[run[j][0]+(run[j+1][0]-run[j][0])*f,run[j][1]+(run[j+1][1]-run[j][1])*f]};
   const posts=[];for(let i=0;i<=ns;i++)posts.push(at(tot*i/ns));
   const pm=aniso(new THREE.MeshLambertMaterial({color:0xF1F3F5,emissive:0xE6EAF0,emissiveIntensity:0}),'long',.25,.09,.5),o=new THREE.Object3D(),
-    pole=new THREE.InstancedMesh(U1,pm,posts.length),rail=new THREE.InstancedMesh(U1,pm,ns*2),v=[],CELL=.1;
+    pole=new THREE.InstancedMesh(U1,pm,posts.length),rail=new THREE.InstancedMesh(U1,pm,ns*2),v=[],vn=[],CELL=.1;
   posts.forEach((p,i)=>{o.position.set(p[0],FH/2,p[1]);o.rotation.set(0,0,0);o.scale.set(.055,FH,.055);o.updateMatrix();pole.setMatrixAt(i,o.matrix)});FENCEP.push(pm);
   for(let i=0;i<ns;i++){const a=posts[i],b=posts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ang=-Math.atan2(dz,dx);
     [[FH-.02,0],[YB,1]].forEach(([y,q])=>{o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.set(0,ang,0);o.scale.set(L,.05,.05);o.updateMatrix();rail.setMatrixAt(i*2+q,o.matrix)});
     // diamond mesh between the rails, in the plane of the span
-    const P=(u,y)=>[a[0]+dx*u/L,y,a[1]+dz*u/L],y0=YB,y1=FH-.02,seg=(u0,yA,u1,yB2)=>v.push(...P(u0,yA),...P(u1,yB2));
+    const P=(u,y)=>[a[0]+dx*u/L,y,a[1]+dz*u/L],y0=YB,y1=FH-.02,seg=(u0,yA,u1,yB2)=>{v.push(...P(u0,yA),...P(u1,yB2));vn.push(-dz/L,dx/L,-dz/L,dx/L)};
     for(let c=y0;c<L+y1;c+=CELL){const ua=Math.max(0,c-y1),ub=Math.min(L,c-y0);if(ub>ua)seg(ua,c-ua,ub,c-ub)}
     for(let c=-y1;c<L-y0;c+=CELL){const ua=Math.max(0,c+y0),ub=Math.min(L,c+y1);if(ub>ua)seg(ua,ua-c,ub,ub-c)}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('aFn',new THREE.Float32BufferAttribute(vn,2));
   // white mesh: fades with distance so the many thin strands stay see-through from afar instead of merging into a wall or
-  // shimmering, and a little right in front of the eye, where a front-row seat looks through it. Unlit lines, so applyNight dims them
+  // shimmering, and a little right in front of the eye, where a front-row seat looks through it. Seen along the fence the
+  // strands crowd together, so they fade with the angle as well. Unlit lines, so applyNight dims them
   const nm=new THREE.LineBasicMaterial({color:0xFFFFFF,transparent:true,opacity:.6,depthWrite:false});FENCEM.push(nm);
-  nm.onBeforeCompile=sh=>{sh.vertexShader='varying float vFd;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFd=-mvPosition.z;');
-    sh.fragmentShader='varying float vFd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=clamp(16./vFd,.1,1.)*mix(.55,1.,smoothstep(1.5,7.,vFd));')};
+  nm.onBeforeCompile=sh=>{sh.vertexShader='attribute vec2 aFn;varying float vFd,vFa;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFd=-mvPosition.z;vFa=abs(dot(normalize(cameraPosition-position).xz,aFn));');
+    sh.fragmentShader='varying float vFd,vFa;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=clamp(16./vFd,.1,1.)*mix(.55,1.,smoothstep(1.5,7.,vFd))*clamp(vFa*1.5,.05,1.);')};
   nm.customProgramCacheKey=()=>'fencenet';
   const net=new THREE.LineSegments(g,nm);net.renderOrder=2;
   [pole,rail,net].forEach(m=>{m.castShadow=false;m.frustumCulled=false;scene.add(m)});

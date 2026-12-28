@@ -64,9 +64,10 @@ canvas{position:relative;display:block;width:100%;height:100%;touch-action:none;
 #tvbug{position:absolute;left:14px;top:66px;display:flex;align-items:stretch;height:36px;max-width:calc(100% - 28px);font-size:18px;font-weight:700;line-height:36px;color:#fff;border-radius:5px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4);pointer-events:none;font-variant-numeric:tabular-nums}
 #tvbug[hidden]{display:none}
 #tvbug span{padding:0 11px;background:#141a26;white-space:nowrap}
-#tvbug img{height:36px;padding:4px 0 4px 8px;background:#141a26}
-#tvbug #tvcr,#tvbug #tvh{background:var(--tvh,#C8102E);color:var(--tvhi,#fff)}
-#tvbug #tvca{padding:4px 8px 4px 0;border-right:4px solid var(--tva,#2A5C9A)}
+/* crests stand on white, so that a red one is seen on a red shirt colour too */
+#tvbug img{height:36px;padding:3px 7px;background:#fff}
+#tvbug #tvh{background:var(--tvh,#C8102E);color:var(--tvhi,#fff)}
+#tvbug #tvca{border-right:4px solid var(--tva,#2A5C9A)}
 #tvbug #tvs{background:#fff;color:#141a26;font-size:20px}
 #tvbug #tva{overflow:hidden;text-overflow:ellipsis}
 #tvbug #tvm{background:#F2C230;color:#141a26;text-transform:uppercase}
@@ -665,7 +666,7 @@ if(SK)roofTop.add(ringMesh(D.roof.d0+SK+.15,D.roof.d0,.3,D.roof.y+.5,new THREE.M
 const floodMat=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.25});
 {const NF2=28,fl=new THREE.InstancedMesh(U1,floodMat,NF2);for(let i=0;i<NF2;i++){const p=se(TAU*(i+.5)/NF2,D.roof.d0-1);PAR.position.set(p[0],D.roof.y-1.3,-p[1]);PAR.rotation.y=Math.atan2(-p[0],p[1]);PAR.scale.setScalar(1);PAR.updateMatrix();setPart(fl,i,PAR,0,0,0,1.6,.8,.5)}roofTop.add(fl)}
 if(D.screens){const s2=document.createElement('canvas');s2.width=512;s2.height=256;const stx=new THREE.CanvasTexture(s2),dr=()=>{const x=s2.getContext('2d');x.fillStyle='#B30E24';x.fillRect(0,0,512,256);x.fillStyle='#fff';x.font='bold 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(MATCH.h+' : '+MATCH.a,270,100);x.font='bold 40px Arial';x.fillText(MATCH.msg==='ft'?t('mt_ft').toUpperCase():matchClock(),270,190);
-  const cr=MATCH.cr||[crestImg,null],put=(m,cx)=>{const w=m&&(m.naturalWidth||(m.getContext?m.width:0)),h=w&&(m.naturalHeight||m.height);if(!w)return 0;const k=Math.min(112/w,115/h);x.drawImage(m,cx-w*k/2,94-h*k/2,w*k,h*k);return 1};put(cr[0],68);if(!put(cr[1],450)){x.fillStyle='#8A8F96';x.beginPath();x.arc(450,100,50,0,7);x.fill()}stx.needsUpdate=true};dr();hooks.push(dr);
+  const cr=MATCH.cr||[crestImg,null],put=(m,cx)=>{const w=m&&(m.naturalWidth||(m.getContext?m.width:0)),h=w&&(m.naturalHeight||m.height);if(!w)return 0;x.fillStyle='#fff';x.beginPath();x.moveTo(cx,34);x.arcTo(cx+56,34,cx+56,154,14);x.arcTo(cx+56,154,cx-56,154,14);x.arcTo(cx-56,154,cx-56,34,14);x.arcTo(cx-56,34,cx,34,14);x.fill();const k=Math.min(98/w,106/h);x.drawImage(m,cx-w*k/2,94-h*k/2,w*k,h*k);return 1};put(cr[0],68);if(!put(cr[1],450)){x.fillStyle='#8A8F96';x.beginPath();x.arc(450,100,50,0,7);x.fill()}stx.needsUpdate=true};dr();hooks.push(dr);
   // redrawn only when the score or the shown time changes (every tenth match second)
   window.SCREENS=()=>{const k=MATCH.h+'|'+MATCH.a+'|'+(MATCH.t/10|0)+'|'+(MATCH.crv||0)+(MATCH.msg==='ft'?lang:'');if(k!==dr.k){dr.k=k;dr()}};
   [cA,Math.PI+cA].forEach(t=>{const p=se(t,D.roof.d0-1.9),m=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:stx})),bk=new THREE.Mesh(new THREE.BoxGeometry(9.4,4.9,.35),new THREE.MeshLambertMaterial({color:0x23272E}));m.position.set(p[0],D.roof.y-2.7,-p[1]);m.rotation.y=Math.atan2(-p[0],p[1]);bk.position.z=-.2;m.add(bk);roofTop.add(m)})}
@@ -2760,6 +2761,7 @@ $('lang').onclick=()=>{lang=lang==='bg'?'en':'bg';applyLang()};
 .game .gd{font-size:13px;color:var(--muted)}
 .game .gt{font-weight:700;line-height:1.2}
 .game .gt .us{color:var(--accent)}
+.gk{white-space:nowrap}.gi{display:inline-block;width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:5px}
 .game .gc{font-size:13px;color:var(--muted)}
 .game .gs{grid-row:1/span 3;grid-column:2;align-self:center;text-align:right;font-weight:700;font-size:18px;white-space:nowrap}
 .game .gn{font-size:12px;color:var(--muted);font-weight:500}
@@ -2800,7 +2802,8 @@ function split(){
   up.sort((a,b)=>a.date.localeCompare(b.date));past.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return{up:up.concat(tbc),past,td};
 }
-const team=n=>n===US?`<span class="us">${esc(KITS.bg(n))}</span>`:esc(KITS.bg(n));
+const team=n=>`<span class="gk">${KITS.icon(n)}${n===US?`<span class="us">${esc(KITS.bg(n))}</span>`:esc(KITS.bg(n))}</span>`;
+if(D.crestImg){const e=document.createElement('style');e.textContent=`.gi.us{background:url(${D.crestImg}) center/contain no-repeat}`;document.head.append(e)}
 // a match with a known minute for every goal can be watched
 function watch(g){const l=REPLAY.goals(g);if(!REPLAY.can(g))return g.score?`<span class="gg">${esc(REPLAY.text('nogoals'))}</span>`:'';const by=k=>g.goals.map((q,i)=>q.t===k?l[i]:'').filter(Boolean).join(', ');
   return `<span class="gg">${l.length?['home','away'].filter(by).map(k=>`${esc(KITS.bg(g[k]))}: ${esc(by(k))}`).join('<br>')+'<br>':''}<button type="button" class="gw" data-w="${G.games.indexOf(g)}">▶ ${esc(REPLAY.text('watch'))}</button></span>`}

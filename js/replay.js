@@ -15,10 +15,12 @@ const look=k=>k.pat&&[1,2,3].includes(Math.floor(k.pat))?[k.shirt,mix(k.shirt,k.
 K.pick=(h,a)=>{const A=kit(team(h).kits[0]),l=team(a).kits.map(kit),B=l.find(k=>apart(A,k)>165)||l.slice().sort((p,q)=>apart(A,q)-apart(A,p))[0];return[A,B]};
 const GKS=[0x2DB84B,0xF5C518,0xF07818,0x8A3FC7,0x20B8D8,0x3A3F48];
 const badges={},imgs={};
-// a plain round badge in the club's colours, for clubs whose crest is not free to use
+// a plain round badge in the club's colours, for clubs without a crest file
 K.badge=n=>badges[n]||(badges[n]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),T=team(n),k=kit(T.kits[0]),a=k.shirt,b=k.pat?k.col2:T.kits[1]&&dist(a,hex(T.kits[1][0]))>120?hex(T.kits[1][0]):lum(a)>.5?0x1A1E28:0xFFFFFF,s=T.ini||n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
   const disc=(r,f)=>{x.fillStyle=f;x.beginPath();x.arc(64,64,r,0,7);x.fill()};disc(63,lum(a)>.8&&lum(b)>.8?'#8A8F96':css(b));disc(54,css(a));disc(49,css(a));x.fillStyle=lum(a)>.55?'#14161C':'#fff';x.textAlign='center';x.textBaseline='middle';x.font=`bold ${s.length>3?34:s.length>2?42:54}px Arial, sans-serif`;x.fillText(s,64,68,88);return c})());
 K.crest=n=>{if(n===US)return crestImg;const f=team(n).crest;if(!f||location.protocol==='file:')return K.badge(n);if(!imgs[n]){const i=imgs[n]=new Image();i.onload=()=>{MATCH.crv=(MATCH.crv||0)+1};i.onerror=()=>{imgs[n]=K.badge(n);if(K.now.includes(n)){MATCH.cr=K.now.map(q=>q?K.crest(q):null);show()}};i.src='assets/crests/'+f}return imgs[n]};
+// the small crest beside a name in the timetable; nothing for a pair still to be decided
+K.icon=n=>{if(n===US)return'<i class="gi us"></i>';if(!n||n.includes(' / '))return'';const f=team(n).crest,a=`<img class="gi" alt="" width="20" height="20" loading="lazy" decoding="async"`;return f?`${a} data-n="${esc(n)}" src="assets/crests/${f}" onerror="this.onerror=null;this.src=KITS.badge(this.dataset.n).toDataURL()">`:`${a} src="${K.badge(n).toDataURL()}">`};
 const url=m=>m?m.src||(m.toDataURL?m.toDataURL():''):'';
 K.bg=n=>lang==='bg'?n.split(" / ").map(q=>TEAMS[q]?TEAMS[q].bg:q).join(" / "):n;
 // the name on the score bug; on a phone a long one gives way to the initials
@@ -114,7 +116,7 @@ const st=document.createElement('style');st.textContent=`#rpbar{position:absolut
 #rpbar button{min-height:36px;min-width:44px;padding:0 12px;border-radius:7px;border:1px solid #55607a;background:#232c40;color:#fff;font:600 14px inherit;cursor:pointer}#rpbar button[aria-pressed=true]{background:#fff;color:#141a26}#rpbar button:disabled{opacity:.45;cursor:default}
 .rpon #hint{display:none}.gg{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.45}.gw{margin-top:4px;min-height:34px;padding:0 14px;border-radius:7px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13px;cursor:pointer}
 #tvbug img{flex:none}#tvbug #tva{min-width:2.2em}
-@media (max-width:820px){#rpbar{bottom:24px;padding:5px 8px;gap:4px 6px;font-size:12px;width:calc(100% - 16px);background:rgba(15,20,32,.8)}#rpbar button{min-width:40px;min-height:38px;padding:0 9px;font-size:13px}.rpon #tvbug{height:30px;line-height:30px;font-size:14px}.rpon #tvbug span{padding:0 7px}.rpon #tvbug #tvs{font-size:16px}.rpon #tvbug #tvc{min-width:52px}.rpon #tvbug img{height:30px;padding:3px 0 3px 6px}.rpon #tvbug #tvca{padding:3px 6px 3px 0}}
+@media (max-width:820px){#rpbar{bottom:24px;padding:5px 8px;gap:4px 6px;font-size:12px;width:calc(100% - 16px);background:rgba(15,20,32,.8)}#rpbar button{min-width:40px;min-height:38px;padding:0 9px;font-size:13px}.rpon #tvbug{height:30px;line-height:30px;font-size:14px}.rpon #tvbug span{padding:0 7px}.rpon #tvbug #tvs{font-size:16px}.rpon #tvbug #tvc{min-width:52px}.rpon #tvbug img{height:30px;padding:3px 5px}}
 @media (max-height:500px){#rpbar{bottom:16px;padding:3px 8px;flex-wrap:nowrap;width:calc(100% - 16px)}#rpbar button{min-height:34px;flex:none}#rpbar .rl{flex:1 1 0;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}#rpbar .rl br{display:none}#rpbar .rl b::after{content:' · '}}`;document.head.append(st);
 const noteText=g=>{const m=/(\d+)\s*-\s*(\d+)\s*pens/i.exec(g.note||'');return m?`${tx('pens')} ${m[1]}–${m[2]}`:/aet/i.test(g.note||'')?tx('aet'):''};
 function ui(){const R=SIM.rp;bar.hidden=!R;$('view').classList.toggle('rpon',!!R);if(!R)return;const g=R.game,sp=SIM.sp||1,left=R.k<R.goals.length&&!R.done,nt=noteText(g);

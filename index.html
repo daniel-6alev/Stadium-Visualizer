@@ -802,7 +802,7 @@ function busLivery(){if(BUSL.tex)return BUSL.tex;const K=160,c=document.createEl
   const RED='#B3121F',DEEP='#4A0710',GOLD='#E3C27A',GLASS='#030405',Y=y=>(BUSL.y1-y)*K;
   const poly=(col,p)=>{x.fillStyle=col;x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill()};
   const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
-  const text=(s,px,py,h,w,col,font)=>{x.fillStyle=col;x.font=font.replace('#',Math.round(h*K));x.fillText(s,px,py,w*K)},star=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.4:r,a=-Math.PI/2+i*Math.PI/5;x.lineTo(px+q*Math.cos(a),py+q*Math.sin(a))}x.closePath();x.fill()};
+  const text=(s,px,py,h,w,col,font)=>{x.fillStyle=col;x.font=font.replace('#',Math.round(h*K));x.fillText(s,px,py,w*K)};
   const crest=(px,py,h)=>{if(!crestImg.naturalWidth)return;h*=K;const w=h*crestImg.naturalWidth/crestImg.naturalHeight;x.drawImage(crestImg,px-w/2,py-h/2,w,h)};
   // side: f is metres from the middle towards the nose
   const side=(row,left)=>{const X=f=>(left?6.4-f:f+6.4)*K,box=(col,f0,f1,y0,y1,r=0)=>{const a=Math.min(X(f0),X(f1)),w=Math.abs(X(f1)-X(f0));x.fillStyle=col;rr(a,Y(y1),w,(y1-y0)*K,r*K);x.fill()};
@@ -825,8 +825,7 @@ function busLivery(){if(BUSL.tex)return BUSL.tex;const K=160,c=document.createEl
     x.save();x.translate(0,1536);x.fillStyle=RED;x.fillRect(0,0,2048,512);const X=f=>(6.4-f)*K,sl=(col,a,b)=>poly(col,[[X(a),0],[X(b),0],[X(b),512],[X(a),512]]);
     sl(DEEP,-9,-5.55);sl('#fff',-5.55,-5.4);sl(GOLD,-5.32,-5.26);
     x.fillStyle='#fff';[.4,2.74].forEach(y=>x.fillRect(X(6.4),y*K,11.8*K,8));
-    x.fillStyle='#17181B';x.fillRect(X(-.3)+0,.68*K,2.6*K,1.84*K);x.fillRect(X(3.05),1.05*K,1.3*K,1.1*K);
-    text('ЦСКА',X(-4.1),1.64*K,1.3,2.1,'#fff','bold #px Arial, sans-serif');star(X(.72),1.62*K,.72*K,'#fff');star(X(4.6),1.62*K,.72*K,'#fff');x.restore()};
+    x.fillStyle='#17181B';x.fillRect(X(-.3)+0,.68*K,2.6*K,1.84*K);x.fillRect(X(3.05),1.05*K,1.3*K,1.1*K);x.restore()};
   const draw=()=>{x.textAlign='center';x.textBaseline='middle';side(0,true);side(1,false);ends();
     // the destination sign and the round badge on the nose
     x.fillStyle='#0b0b0d';x.fillRect(1024,1024,512,128);text('ЦСКА',1280,1092,.6,2.6,'#fff','bold #px Arial, sans-serif');x.clearRect(1536,1024,512,512);crest(1792,1280,3);tex.needsUpdate=true};

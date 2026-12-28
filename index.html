@@ -46,6 +46,8 @@ canvas{position:relative;display:block;width:100%;height:100%;touch-action:none;
 #tvbug #tvh{background:#C8102E}
 #tvbug #tvs{background:#fff;color:#141a26;font-size:20px}
 #tvbug #tva{overflow:hidden;text-overflow:ellipsis;border-right:4px solid var(--tva,#2A5C9A)}
+#tvbug #tvm{background:#F2C230;color:#141a26;text-transform:uppercase}
+#tvbug #tvm[hidden]{display:none}
 #tvbug #tvc{background:#0a0e16;min-width:68px;text-align:center}
 .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 h1{font-size:27px;line-height:1.05;margin:0 0 4px}
@@ -94,7 +96,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <canvas id="cv" aria-label="3D stadium. Use the section list to pick seats with a keyboard."></canvas>
     <div id="tip" hidden></div>
     <button id="back" class="ghost" hidden></button>
-    <div id="tvbug" hidden aria-hidden="true"><img id="tvcr" alt=""><span id="tvh"></span><span id="tvs"></span><span id="tva"></span><span id="tvc"></span></div>
+    <div id="tvbug" hidden aria-hidden="true"><img id="tvcr" alt=""><span id="tvh"></span><span id="tvs"></span><span id="tva"></span><span id="tvc"></span><span id="tvm" hidden></span></div>
     <div id="hud">
       <button id="hudanth" type="button"></button>
       <select id="views"></select>
@@ -179,7 +181,7 @@ order:'Your order',none:'No tickets yet.',fee:'Service fee (12%)',total:'Total',
 maxSeats:'You can pick up to 8 seats.',holdMsg:'Seats held for {0}. Confirm to reserve (demo, no payment).',holdExpired:'The hold expired. Pick the seats again.',confirmed:'Reserved (demo). These seats now show as taken.',conflict:'Just taken by someone else: {0}. Pick other seats.',apiErr:'API error: {0}',locked:'Release the held seats first.',mineTitle:'Reserved by you',
 viewOpts:'View options',grassQ:'Grass quality',gq_low:'Low (flat turf)',gq_med:'Medium',gq_high:'High',roof:'Show roof',facade:'Show facade',crowd:'Show spectators',sound:'Crowd ambience (synthesized)',byprice:'Color sections by price',players:'Show players',bench:'Show people on the benches',fans:'Show flags, banners and seat badges',cover:'Close the roof over the pitch',
 ch_off:'Choreography: off',ch_auto:'Choreography: auto show',ch_wave:'Wave',ch_star:'Stars',ch_text:'Lettering',ch_crest:'Crest',ch_tifo:'Tifo',ch_pyro:'Flares',
-songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',songNone:'This song\'s recording could not be loaded. Upload the file to songs/ again.',songEmpty:'No songs in the songs/ folder yet.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub.',anthemHud:'Anthem and kick-off',anthemStop:'Stop anthem',anthemChant:'No anthem recording in songs/: a 45-second chant stands in for it.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',day:'Day',night:'Night',panelHide:'Hide the side panel: 3D view on the whole screen (M)',panelShow:'Show the side panel (M)',fs:'Full screen',fsExit:'Exit full screen',tunnel:'TUNNEL',bus:'Parking and team bus',views:'Views',vw_ov:'View: overview',vw_tv:'TV camera',tvHome:'CSKA',tvAway:'Visitors',hintTV:'TV camera: it follows the ball and cuts behind the goal by itself. Esc or Back to leave.',vw_pitch:'View: from the pitch',vw_tix:'View: ticket office',vw_seat:'View: from my seat',vw_seatNo:'View from my seat (pick a seat first)',vw_bus:'View: parking and team bus',hintPitch:'You are on the pitch by the touchline, facing the main stand. Drag to look around.',hintTix:'You are in the concourse under the stands, by the ticket office. Drag to look around.',
+songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',songNone:'This song\'s recording could not be loaded. Upload the file to songs/ again.',songEmpty:'No songs in the songs/ folder yet.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub.',anthemHud:'Anthem and kick-off',anthemStop:'Stop anthem',anthemChant:'No anthem recording in songs/: a 45-second chant stands in for it.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',day:'Day',night:'Night',panelHide:'Hide the side panel: 3D view on the whole screen (M)',panelShow:'Show the side panel (M)',fs:'Full screen',fsExit:'Exit full screen',tunnel:'TUNNEL',bus:'Parking and team bus',views:'Views',vw_ov:'View: overview',vw_tv:'TV camera',tvHome:'CSKA',mt_goal:'Goal!',mt_ht:'Half time',mt_ft:'Full time',tvAway:'Visitors',hintTV:'TV camera: it follows the ball and cuts behind the goal by itself. Esc or Back to leave.',vw_pitch:'View: from the pitch',vw_tix:'View: ticket office',vw_seat:'View: from my seat',vw_seatNo:'View from my seat (pick a seat first)',vw_bus:'View: parking and team bus',hintPitch:'You are on the pitch by the touchline, facing the main stand. Drag to look around.',hintTix:'You are in the concourse under the stands, by the ticket office. Drag to look around.',
 apiSum:'Seat availability API',apiLocal:'Availability: demo data kept in this browser. Reserved seats survive a reload.',apiRemote:'Availability: live API at {0}.',apiUrl:'API address',apiConnect:'Connect',apiDisc:'Use demo data',apiOk:'Connected.',apiBlocked:'Could not reach the API ({0}). Using demo data. Pages opened inside claude.ai cannot call outside servers; open the downloaded HTML file instead.',
 aboutSum:'What is real and what is estimated',aboutReal:'From public sources',aboutEst:'Estimated by me',aboutSample:'Made-up sample data'},
 bg:{back:'Обратно към общия изглед',hint:'Влачи за въртене, скрол или щипване за мащаб, натисни сектор. Махни покрива и фасадата, за да видиш всички сектори.',hintSeat:'Влачи, за да се огледаш. Намираш се на {0}.',
@@ -192,7 +194,7 @@ order:'Твоята поръчка',none:'Още няма билети.',fee:'Т
 maxSeats:'Можеш да избереш до 8 места.',holdMsg:'Местата са задържани за {0}. Потвърди за резервация (демо, без плащане).',holdExpired:'Задържането изтече. Избери местата отново.',confirmed:'Резервирано (демо). Тези места вече са заети.',conflict:'Току-що заети от друг: {0}. Избери други места.',apiErr:'Грешка в API: {0}',locked:'Първо освободи задържаните места.',mineTitle:'Резервирани от теб',
 viewOpts:'Настройки на изгледа',grassQ:'Качество на тревата',gq_low:'Ниско (без стръкчета)',gq_med:'Средно',gq_high:'Високо',roof:'Покажи покрива',facade:'Покажи фасадата',crowd:'Покажи зрителите',sound:'Фонов шум на публиката (синтезиран)',byprice:'Оцвети секторите по цена',players:'Покажи играчите',bench:'Покажи хората на скамейките',fans:'Покажи знамена, банери и емблеми на седалките',cover:'Затвори покрива над терена',
 ch_off:'Хореография: изключена',ch_auto:'Хореография: автоматично шоу',ch_wave:'Вълна',ch_star:'Звезди',ch_text:'Надпис',ch_crest:'Емблема',ch_tifo:'Тифо',ch_pyro:'Факли',
-songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',songNone:'Записът на тази песен не може да се зареди. Качи файла отново в папката songs/.',songEmpty:'Все още няма песни в папката songs/.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub.',anthemHud:'Химн и започване на мача',anthemStop:'Спри химна',anthemChant:'Няма запис на химна в songs/: вместо него звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',day:'Ден',night:'Нощ',panelHide:'Скрий менюто: 3D моделът на целия екран (M)',panelShow:'Покажи менюто (M)',fs:'Цял екран',fsExit:'Изход от цял екран',bus:'Паркинг и автобус',views:'Гледки',vw_ov:'Гледка: общ изглед',vw_tv:'ТВ камера',tvHome:'ЦСКА',tvAway:'Гости',hintTV:'ТВ камера: следи топката и сама превключва зад вратата. Esc или „Обратно“ за изход.',vw_pitch:'Гледка: от терена',vw_tix:'Гледка: от касите',vw_seat:'Гледка: от моето място',vw_seatNo:'Гледка от моето място (първо избери място)',vw_bus:'Гледка: паркинг и автобус',hintPitch:'На терена си, до страничната линия, с лице към главната трибуна. Влачи, за да се огледаш.',hintTix:'В коридора под трибуните си, до касите. Влачи, за да се огледаш.',
+songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',songNone:'Записът на тази песен не може да се зареди. Качи файла отново в папката songs/.',songEmpty:'Все още няма песни в папката songs/.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub.',anthemHud:'Химн и започване на мача',anthemStop:'Спри химна',anthemChant:'Няма запис на химна в songs/: вместо него звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',day:'Ден',night:'Нощ',panelHide:'Скрий менюто: 3D моделът на целия екран (M)',panelShow:'Покажи менюто (M)',fs:'Цял екран',fsExit:'Изход от цял екран',bus:'Паркинг и автобус',views:'Гледки',vw_ov:'Гледка: общ изглед',vw_tv:'ТВ камера',tvHome:'ЦСКА',mt_goal:'Гол!',mt_ht:'Почивка',mt_ft:'Край',tvAway:'Гости',hintTV:'ТВ камера: следи топката и сама превключва зад вратата. Esc или „Обратно“ за изход.',vw_pitch:'Гледка: от терена',vw_tix:'Гледка: от касите',vw_seat:'Гледка: от моето място',vw_seatNo:'Гледка от моето място (първо избери място)',vw_bus:'Гледка: паркинг и автобус',hintPitch:'На терена си, до страничната линия, с лице към главната трибуна. Влачи, за да се огледаш.',hintTix:'В коридора под трибуните си, до касите. Влачи, за да се огледаш.',
 apiSum:'API за свободни места',apiLocal:'Наличност: демо данни, пазени в този браузър. Резервираните места се пазят при презареждане.',apiRemote:'Наличност: API на живо на {0}.',apiUrl:'Адрес на API',apiConnect:'Свържи',apiDisc:'Ползвай демо данни',apiOk:'Свързано.',apiBlocked:'API не се достига ({0}). Ползвам демо данни. Страници, отворени в claude.ai, не могат да викат външни сървъри; отвори изтегления HTML файл.',
 aboutSum:'Кое е реално и кое е оценка',aboutReal:'От публични източници',aboutEst:'Оценка от мен',aboutSample:'Примерни данни'}};
 let lang=D.lang||'en';
@@ -565,8 +567,10 @@ if(SK)roofTop.add(ringMesh(D.roof.d0+SK+.15,D.roof.d0,.3,D.roof.y+.5,new THREE.M
  roofTop.add(beams)}
 const floodMat=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.25});
 {const NF2=28,fl=new THREE.InstancedMesh(U1,floodMat,NF2);for(let i=0;i<NF2;i++){const p=se(TAU*(i+.5)/NF2,D.roof.d0-1);PAR.position.set(p[0],D.roof.y-1.3,-p[1]);PAR.rotation.y=Math.atan2(-p[0],p[1]);PAR.scale.setScalar(1);PAR.updateMatrix();setPart(fl,i,PAR,0,0,0,1.6,.8,.5)}roofTop.add(fl)}
-if(D.screens){const s2=document.createElement('canvas');s2.width=512;s2.height=256;const stx=new THREE.CanvasTexture(s2),dr=()=>{const x=s2.getContext('2d');x.fillStyle='#B30E24';x.fillRect(0,0,512,256);x.fillStyle='#fff';x.font='bold 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('3 : 0',270,120);x.font='bold 40px Arial';x.fillText('89:00',270,220);x.fillStyle='#8A8F96';x.beginPath();x.arc(450,120,50,0,7);x.fill();if(crestImg.naturalWidth)x.drawImage(crestImg,24,40,88,115);stx.needsUpdate=true};dr();hooks.push(dr);
-  [cA,Math.PI+cA].forEach(t=>{const p=se(t,D.roof.d0+SK-2),m=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:stx}));m.position.set(p[0],D.roof.y-5,-p[1]);m.rotation.y=Math.atan2(-p[0],p[1]);roofTop.add(m)})}
+if(D.screens){const s2=document.createElement('canvas');s2.width=512;s2.height=256;const stx=new THREE.CanvasTexture(s2),dr=()=>{const x=s2.getContext('2d');x.fillStyle='#B30E24';x.fillRect(0,0,512,256);x.fillStyle='#fff';x.font='bold 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(MATCH.h+' : '+MATCH.a,270,100);x.font='bold 40px Arial';{const q=Math.min(5400,MATCH.t);x.fillText(String(q/60|0).padStart(2,'0')+':'+String(q%60|0).padStart(2,'0'),270,190)}x.fillStyle='#8A8F96';x.beginPath();x.arc(450,100,50,0,7);x.fill();if(crestImg.naturalWidth)x.drawImage(crestImg,24,36,88,115);stx.needsUpdate=true};dr();hooks.push(dr);
+  // redrawn only when the score or the shown time changes (every tenth match second)
+  window.SCREENS=()=>{const k=MATCH.h+'|'+MATCH.a+'|'+(MATCH.t/10|0);if(k!==dr.k){dr.k=k;dr()}};
+  [cA,Math.PI+cA].forEach(t=>{const p=se(t,D.roof.d0-1.9),m=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:stx})),bk=new THREE.Mesh(new THREE.BoxGeometry(9.4,4.9,.35),new THREE.MeshLambertMaterial({color:0x23272E}));m.position.set(p[0],D.roof.y-2.7,-p[1]);m.rotation.y=Math.atan2(-p[0],p[1]);bk.position.z=-.2;m.add(bk);roofTop.add(m)})}
 // roof-top details
 if(D.lattice){const lp=[],N=96,dd=D.roof.d1-.6;for(let i=0;i<N;i++){const a=se(TAU*i/N,dd),b=se(TAU*(i+1)/N,dd);const y0=RY+.04;lp.push(a[0],y0,-a[1],b[0],y0,-b[1],a[0],RY+2.6,-a[1],b[0],RY+2.6,-b[1],a[0],y0,-a[1],b[0],RY+2.6,-b[1],a[0],y0,-a[1],a[0],RY+2.6,-a[1])}
   roofTop.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lp,3)),new THREE.LineBasicMaterial({color:0xF2F4F6})))}
@@ -788,21 +792,141 @@ function playerMove(o,tx,tz,vmax,dt){const dx=tx-o.x,dz=tz-o.z,L=Math.hypot(dx,d
 function playerContacts(){const n=players.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=players[i],c=players[j],dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz);
     if(d>=PRAD*2)continue;const nx=d>1e-5?dx/d:1,nz=d>1e-5?dz/d:0,p=(PRAD*2-d)/2;a.x-=nx*p;a.z-=nz*p;c.x+=nx*p;c.z+=nz*p;
     const vn=(c.vx-a.vx)*nx+(c.vz-a.vz)*nz;if(vn<0){const J=-1.2*vn/2;a.vx-=J*nx;a.vz-=J*nz;c.vx+=J*nx;c.vz+=J*nz}}}
-function ballBodies(){const b=SIM.b;if(b.hold||b.y>1.95+BR)return;for(const o of players){if(o.kc>0||o===SIM.own)continue;const dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz),m=.26+BR;if(d>=m||d<1e-6)continue;
+function ballBodies(){const b=SIM.b;if(b.hold||b.y>1.95+BR)return;for(const o of players){if(o.kc>0||o===SIM.own||(o.i===0&&Math.abs(o.x)>HW-17))continue;const dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz),m=.26+BR;if(d>=m||d<1e-6)continue;
     const nx=dx/d,nz=dz/d;b.x=o.x+nx*m;b.z=o.z+nz*m;b.vx-=o.vx;b.vz-=o.vz;if(ballHit(b,nx,0,nz,.3,.3)>.5){SIM.last=o;o.kc=.15}b.vx+=o.vx;b.vz+=o.vz}}
-const SIM={b:newBall(),acc:0,T:0,own:null,last:null,kid:0,tgt:null,al:1};
+const SIM={b:newBall(),acc:0,T:0,own:null,last:null,kid:0,al:1,tg:0};
 players.forEach((o,i)=>{o.tm=i&1;o.i=i>>1;o.vx=o.vz=0;o.kc=o.kt=o.stun=0;o.sw=i;o.ox=o.x;o.oz=o.z;o.ry=0;o.hy=0;o.roll=0});
 function placeBall(x,z){const y=SIM.b;Object.assign(y,newBall(x,z));y.ox=x;y.oy=y.y;y.oz=z}
-function brain(dt){
-  // passing drill: the ball is played from man to man
-  const b=SIM.b;let T=SIM.tgt;if(!T)T=SIM.tgt=players[12];
-  players.forEach(o=>{if(o===T)playerMove(o,b.x+b.vx*.2,b.z+b.vz*.2,6.5,dt);else playerMove(o,o.hx+(b.x-o.hx)*.25+Math.sin(SIM.T*.5+o.ph)*3,o.hz+(b.z-o.hz)*.25+Math.cos(SIM.T*.43+o.ph)*3,5,dt)});
-  if(Math.hypot(b.x-T.x,b.z-T.z)<.9&&b.y<1.5&&T.kc<=0){let n;do n=players[(Math.random()*22)|0];while(n===T);const dx=n.x-b.x,dz=n.z-b.z,L=Math.hypot(dx,dz)||1,v=Math.min(24,Math.sqrt(16+1.6*L)*(1+L*.012)),vx=dx/L*v,vz=dz/L*v;kickBall(T,vx,0,vz,...rollSpin(vx,vz));SIM.tgt=n}}
+// ---- the match: two teams, possession, passes, tackles, shots, set pieces, two halves ----
+// One real second is MX match seconds, so a match takes about nine minutes. No offside and no cards.
+const MX=10,HALF=2700,FORM=form.map(f=>[f[0]*HW*.86,f[1]*HH*.92]);
+Object.assign(SIM,{phase:'new',pt:0,half:1,dir:[1,-1],first:0,rs:null,pred:[],pn:0,seed:0,rng:null,passTo:null,scorer:null,st:null,ch:[null,null],log:null});
+// balance of play, tuned on batches of simulated matches
+const TUNE={tackle:.2,tackleGap:1.3,foul:.06,progress:.18,shoot:3.2,press:5.7,cut:.5,recv:1.15,lane:.95,defend:5,attack:6.6,through:6.5,gap:.55};
+const rr=()=>SIM.rng(),gauss=()=>Math.sqrt(-2*Math.log(rr()+1e-9))*Math.cos(TAU*rr());
+const mates=tm=>players.filter(o=>o.tm===tm),keeperOf=tm=>players[tm],hyp=Math.hypot;
+function newMatch(seed){SIM.seed=seed||((Date.now()%2147483000)+1);SIM.rng=prng(SIM.seed);MATCH.t=MATCH.h=MATCH.a=0;MATCH.msg='';SIM.half=1;SIM.dir=[1,-1];SIM.first=0;SIM.own=SIM.last=SIM.passTo=SIM.scorer=null;
+  SIM.st={shots:[0,0],goals:[0,0],saves:[0,0],corners:[0,0],throws:0,gk:0,free:0,passes:0,done:0,tackles:0,post:0,poss:[0,0],own:0};
+  players.forEach(o=>{o.vx=o.vz=0;o.tc=o.dt=o.tt=0;o.hy=o.roll=0;o.dive=null});setRestart('kick',0,0,0,0)}
+function setRestart(type,tm,x,z,wait){SIM.phase='dead';SIM.rs={type,tm,x,z,t:-(wait||0),placed:false,taker:null};SIM.own=SIM.passTo=null}
+// aim: the launch velocity that brings the ball to a point after time T, found by flying the real ball model and correcting
+function aimBall(p,to,T,w){let v=[(to[0]-p.x)/T,(to[1]-p.y)/T+GRAV*T/2,(to[2]-p.z)/T];const n=Math.max(8,Math.round(T*120)),dt=T/n;
+  for(let k=0;k<5;k++){const b=Object.assign(newBall(),{x:p.x,y:p.y,z:p.z,vx:v[0],vy:v[1],vz:v[2],wx:w[0],wy:w[1],wz:w[2]});for(let i=0;i<n;i++)ballAir(b,dt);v[0]+=(to[0]-b.x)/T;v[1]+=(to[1]-b.y)/T;v[2]+=(to[2]-b.z)/T}return v}
+const curl=(kind,o,to)=>[0,0,0];
+// lines: how far the nearest opponent stands from the segment a-b, and from a point
+function laneFree(ax,az,bx,bz,tm){let m=9;const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz||1;for(const q of players){if(q.tm===tm)continue;const u=clamp(((q.x-ax)*dx+(q.z-az)*dz)/L,0,1);if(u<.06)continue;m=Math.min(m,hyp(ax+dx*u-q.x,az+dz*u-q.z))}return m}
+function openAt(x,z,tm){let m=30;for(const q of players)if(q.tm!==tm)m=Math.min(m,hyp(q.x-x,q.z-z));return m}
+function passBall(o,m,loft){const b=SIM.b,L0=hyp(m.x-b.x,m.z-b.z),tf=loft?.75+L0*.032:L0/10,tx=clamp(m.x+m.vx*tf*.8+(SIM.lead||0),-HW+4,HW-4),tz=clamp(m.z+m.vz*tf*.8,-HH+1,HH-1),e=.35+L0*.03,x=tx+gauss()*e,z=tz+gauss()*e,L=hyp(x-b.x,z-b.z)||1;
+  if(loft){const w=curl('cross',o,[x,z]),v=aimBall(b,[x,1,z],tf,w);kickBall(o,...v,...w)}
+  else{const v=Math.min(24,Math.sqrt(75+1.6*L)*(1+L*.012)),vx=(x-b.x)/L*v,vz=(z-b.z)/L*v;kickBall(o,vx,.4,vz,...rollSpin(vx,vz))}
+  SIM.st.passes++;SIM.passTo=m;SIM.own=null}
+function pickPass(o,min){const d=SIM.dir[o.tm];let best=null,bs=-1e9;for(const m of players){if(m.tm!==o.tm||m===o||(m.i===0&&(o.x*d>-10||min)))continue;
+    const run=m.i>6&&m.x*d>-5&&m.x*d<HW-16&&rr()<.35?TUNE.through*d:0,X=m.x+run,L=hyp(X-o.x,m.z-o.z);if(L<5||L>42)continue;const lane=laneFree(o.x,o.z,X,m.z,o.tm),op=openAt(X,m.z,o.tm),pr=(X-o.x)*d,loft=lane<1.3&&L>16;
+    const sc=clamp(pr,-15,22)*TUNE.progress+Math.min(loft?1.3:lane,4)*TUNE.lane+Math.min(op,7)*.28-Math.abs(L-15)*.045-(m.i===0?1.5:0)+rr()*1.4;if(sc>bs){bs=sc;best={m,sc,loft,run}}}return best}
+function shootBall(o,free){const b=SIM.b,d=SIM.dir[o.tm],gx=d*HW,dg=hyp(gx-b.x,b.z),side=rr()<.5?-1:1,sp=clamp(20+rr()*8+(dg-12)*.15,18,30);
+  const tz=side*(1.5+rr()*1.9)+gauss()*(.45+dg*.062),ty=Math.max(.2,.3+rr()*1.7+gauss()*(.2+dg*.026)),w=curl(free?'free':'shot',o,[gx,tz]),T=dg/sp,v=aimBall(b,[gx,ty,tz],T,w);
+  kickBall(o,...v,...w);SIM.st.shots[o.tm]++;SIM.own=SIM.passTo=null;SIM.shot={by:o,t:SIM.T,on:Math.abs(tz)<POST_Z&&ty<BAR_Y,aim:[tz,ty]};if(SIM.log)SIM.log.push({e:'shot',tm:o.tm,dg,free:!!free,t:MATCH.t})}
+function crossBall(o){const d=SIM.dir[o.tm],b=SIM.b,x=d*(HW-6-rr()*5),z=-Math.sign(b.z)*(rr()*6-1)+gauss()*1.2,w=curl('cross',o,[x,z]);kickBall(o,...aimBall(b,[x,1.3,z],1.05+hyp(x-b.x,z-b.z)*.014,w),...w);SIM.st.passes++;SIM.own=SIM.passTo=null}
+// what the man on the ball does
+function decide(o){const b=SIM.b,d=SIM.dir[o.tm],gx=d*HW-o.x,dg=hyp(gx,o.z),ang=Math.abs(Math.atan2(POST_Z-o.z,Math.abs(gx))-Math.atan2(-POST_Z-o.z,Math.abs(gx))),pr=openAt(o.x,o.z,o.tm);
+  const ps=(dg<9?.95:dg<14?.75:dg<20?.45:dg<25?.3:dg<32?.17:0)*clamp(ang/.36,.05,1)*clamp(laneFree(o.x,o.z,d*HW,0,o.tm)/1.2,.35,1)*TUNE.shoot;
+  if(rr()<ps){shootBall(o);return}
+  if(Math.abs(o.z)>17&&Math.abs(gx)<20&&rr()<.45){crossBall(o);return}
+  const p=pickPass(o);if(p&&(pr<2.6?p.sc>.6:p.sc>2.6||rr()<.22)){SIM.lead=p.run;passBall(o,p.m,p.loft);SIM.lead=0;return}
+  if(pr<1.6&&o.x*d<-HW+22){const x=o.x+d*32,z=o.z+(o.z>0?1:-1)*8;SIM.st.passes++;kickBall(o,...aimBall(b,[x,1,clamp(z,-HH+3,HH-3)],1.9,[0,0,0]));SIM.own=null}}
+function dribble(o,dt){const b=SIM.b,d=SIM.dir[o.tm];let gx=d*HW-o.x,gz=-o.z*(Math.abs(gx)<26?1:.25);let L=hyp(gx,gz)||1,ux=gx/L,uz=gz/L;
+  for(const q of players)if(q.tm!==o.tm){const ex=o.x-q.x,ez=o.z-q.z,e=hyp(ex,ez);if(e<5&&-(ex*ux+ez*uz)>-.5){const f=(5-e)*.22;const side=(ux*ez-uz*ex)>0?1:-1;ux+=-uz*side*f;uz+=ux*side*f}}
+  if(Math.abs(o.z)>HH-3&&Math.sign(uz)===Math.sign(o.z))uz=-uz*.5;L=hyp(ux,uz)||1;ux/=L;uz/=L;
+  const db=hyp(b.x-o.x,b.z-o.z);playerMove(o,b.x+ux*(db<.9?1.6:0)+b.vx*.12,b.z+uz*(db<.9?1.6:0)+b.vz*.12,5.8,dt);
+  o.tt-=dt;if(db<.95&&o.tt<=0&&b.y<.9){const v=Math.min(6.6,hyp(o.vx,o.vz)*.8+2.4),kc=o.kc;kickBall(o,ux*v,.2,uz*v,...rollSpin(ux*v,uz*v));o.kc=Math.max(kc,.1);o.kt=0;SIM.kid--;o.tt=.36}
+  o.dt-=dt*(openAt(o.x,o.z,o.tm)<2.6?2:1);if(o.dt<=0&&db<1.1){o.dt=.3+rr()*.35;decide(o)}}
+// where everybody without the ball wants to be
+function shape(o){const b=SIM.b,d=SIM.dir[o.tm],B=b.x*d,own=SIM.poss===o.tm,F=FORM[o.i];
+  if(o.i===0)return keeperSpot(o);
+  let x=F[0]+clamp(B,-40,42)*(o.i>8?.62:.55)+(own?9:-5),z=F[1]*(own?1:.8)+b.z*.24;
+  if(own&&B>18&&o.i>7){x=HW-7-(o.i-8)*3.2;z=(o.i-9)*5+Math.sin(SIM.T*.8+o.ph)*3}
+  if(o.i<5)x=Math.min(x,14);x=clamp(x,-HW+5,HW-4);
+  return[x*d+Math.sin(SIM.T*.45+o.ph)*1.3,clamp(z,-HH+2,HH-2)+Math.cos(SIM.T*.38+o.ph)*1.3]}
+function keeperSpot(o){const b=SIM.b,d=SIM.dir[o.tm];return[-d*(HW-.8),clamp(b.z*.12,-2.6,2.6)]}
+function keeperPlay(o,dt){const p=keeperSpot(o);playerMove(o,p[0],p[1],4.5,dt)}
+// the keeper's body is a capsule from feet to raised hands
+function keeperTouch(o){const b=SIM.b;if(b.hold||o.kc>0||Math.abs(o.x)<HW-17||Math.abs(o.z)>20)return;
+  const c=Math.cos(o.roll),s=Math.sin(o.roll),sg=o.kz||0,H=2.3,ux=0,uy=c,uz=sg*Math.abs(s),y0=.1+o.hy,t=clamp((b.y-y0)*uy+(b.z-o.z)*uz,0,H),dx=b.x-o.x,dy=b.y-y0-uy*t,dz=b.z-o.z-uz*t,q=hyp(dx,dy,dz),R=BR+.34;if(q>R)return;
+  const sp=hyp(b.vx-o.vx,b.vy,b.vz-o.vz),shot=SIM.shot&&SIM.shot.by.tm!==o.tm&&SIM.T-SIM.shot.t<2.5;if(shot){SIM.st.saves[o.tm]++;if(SIM.log)SIM.log.push({e:'save',tm:o.tm});SIM.shot=null}
+  if(sp<13||rr()<clamp(1.35-sp*.045,.12,.8)){b.hold=true;b.vx=b.vy=b.vz=b.wx=b.wy=b.wz=0;SIM.own=o;SIM.last=o;SIM.held=1.5;SIM.passTo=null}
+  else{const n=q>1e-4?[dx/q,dy/q,dz/q]:[SIM.dir[o.tm],0,0];n[0]=SIM.dir[o.tm]*Math.max(.35,Math.abs(n[0]));n[2]+=sg*.5;const l=hyp(...n);ballHit(b,n[0]/l,n[1]/l,n[2]/l,.35,.3);SIM.last=o;o.kc=.4;SIM.own=null}}
+const BEHIND=.55;
+function brain(dt){const b=SIM.b,S=SIM;if(S.phase==='new'||!S.rng)newMatch(S.seed);
+  if(S.phase!=='ht'&&S.phase!=='ft')MATCH.t=Math.min(MATCH.t+dt*MX,S.half*HALF);
+  if(S.phase==='play'){if(S.own)S.poss=S.own.tm;else if(S.last)S.poss=S.passTo?S.passTo.tm:S.last.tm;S.st.poss[S.poss]+=dt;
+    if(MATCH.t>=S.half*HALF&&!(S.shot&&S.T-S.shot.t<2)){if(S.half===1){S.phase='ht';S.pt=6;MATCH.msg='ht'}else{S.phase='ft';S.pt=14;MATCH.msg='ft'}S.own=null;b.hold=false;refBlow()}}
+  if(S.phase==='ht'||S.phase==='ft'){S.pt-=dt;players.forEach(o=>{playerMove(o,o.x*.9,HH-3-(o.i%4),2.2,dt)});
+    if(S.pt<=0){if(S.phase==='ht'){S.half=2;S.dir=[-1,1];MATCH.msg='';MATCH.t=HALF;S.scorer=null;setRestart('kick',1,0,0,0)}else newMatch()}return}
+  if(S.phase==='dead'){deadBall(dt);return}
+  // look ahead along the ball's path to see who can meet it first
+  if(--S.pn<=0){S.pn=5;const q=Object.assign({},b);S.pred.length=0;for(let i=0;i<30;i++){S.pred.push([q.x,q.y,q.z]);for(let k=0;k<6;k++)ballStep(q,TICK)}
+    S.ch=[0,1].map(tm=>{let best=null,bt=1e9;for(const o of players){if(o.tm!==tm||o.stun>0)continue;if(o.i===0&&!(Math.abs(b.x+S.dir[tm]*HW)<15&&Math.abs(b.z)<17))continue;
+        let t=3;for(let i=0;i<30;i++){const p=S.pred[i];if(p[1]<1.6&&hyp(p[0]-o.x,p[2]-o.z)<.5+i*.1*6.6){t=i*.1;break}}if(t===3)t+=hyp(b.x-o.x,b.z-o.z)*.1;if(o===S.passTo)t-=.35;if(o.i===0)t+=.35;if(t<bt){bt=t;best=o;o.it=t}}return best})}
+  if(S.own&&(hyp(b.x-S.own.x,b.z-S.own.z)>2.4))S.own=null;
+  // a keeper with the ball in his hands waits, then throws or kicks it out
+  if(b.hold&&S.own&&S.own.i===0){const o=S.own,d=S.dir[o.tm];S.held-=dt;playerMove(o,clamp(o.x,-HW+3,HW-3),o.z*.9,2,dt);b.x=o.x+d*.35;b.z=o.z;b.y=1.25;b.vx=o.vx;b.vz=o.vz;if(b.x*-d>HW-.5)b.x=-d*(HW-.5);
+    if(S.held<=0){const p=pickPass(o,true);b.hold=false;if(p)passBall(o,p.m,p.loft||hyp(p.m.x-o.x,p.m.z-o.z)>18);else kickBall(o,d*20,9,0);o.kc=.8}}
+  players.forEach(o=>{if(b.hold&&o===S.own)return;
+    if(o===S.own){dribble(o,dt);return}
+    if(o.i===0&&S.ch[o.tm]!==o){keeperPlay(o,dt);return}
+    if(o===S.ch[o.tm]&&!b.hold){if(S.own&&S.own.tm===o.tm){const p=shape(o);playerMove(o,p[0],p[1],5.6,dt);return}
+      const p=S.own?[b.x+b.vx*.25,0,b.z+b.vz*.25]:S.pred[Math.min(29,Math.round((o.it||0)*10))]||[b.x,0,b.z];playerMove(o,p[0],p[2],S.own?TUNE.press:7.2,dt);return}
+    let p=shape(o);
+    // second defender: stay goal-side of the ball
+    if(S.poss!==o.tm&&o.i>0&&o.i<9){const gx=-S.dir[o.tm]*HW,L=hyp(gx-b.x,b.z)||1,cx=b.x+(gx-b.x)/L*4.5,cz=b.z-b.z/L*4.5;if(hyp(cx-o.x,cz-o.z)<9)p=[cx+(o.i%3-1)*1.6,cz+(o.i%2?1.8:-1.8)]}
+    playerMove(o,p[0],p[1],S.poss===o.tm?TUNE.attack:TUNE.defend,dt)});
+  touches(dt);bounds()}
+// first touches, interceptions and tackles
+function touches(dt){const b=SIM.b,S=SIM;if(b.hold)return;let o=null,m=.95;const quick=hyp(b.vx,b.vz)>8;   // a fast pass is harder to cut out than a slow ball
+  for(const q of players){if(q.kc>0||q.stun>0||q===S.own)continue;const d=hyp(q.x-b.x,q.z-b.z)*(quick&&S.passTo&&!S.own?(q.tm===S.passTo.tm?1/TUNE.recv:1/TUNE.cut):1);if(b.y<1.5&&d<m){m=d;o=q}}
+  if(!o)return;if(S.own){if(S.own.tm===o.tm)return;if(o.tc>S.T||S.tg>S.T)return;o.tc=S.T+TUNE.tackleGap;S.tg=S.T+TUNE.gap;S.st.tackles++;
+    if(rr()<TUNE.foul&&Math.abs(b.x)<HW-17){S.st.free++;refBlow();const tm=S.own.tm;S.own.stun=.8;setRestart('free',tm,b.x,b.z,.6);return}
+    if(rr()<TUNE.tackle){S.own.stun=.45;S.own.kc=.6;own(o)}else o.stun=.55;return}
+  if(o.i===0&&Math.abs(o.x)>HW-16.5)return;   // the keeper uses his hands (keeperTouch)
+  const sp=hyp(b.vx-o.vx,b.vy,b.vz-o.vz);if(rr()<(sp<13?.96:sp<20?.6:.22))own(o);else o.kc=.25}
+function own(o){const b=SIM.b,S=SIM;if(S.passTo&&S.passTo.tm===o.tm)S.st.done++;S.own=o;S.passTo=null;S.shot=null;o.dt=.35+rr()*.8;o.tt=0;const kc=o.kc;kickBall(o,o.vx*.9,0,o.vz*.9,...rollSpin(o.vx,o.vz));o.kc=kc;o.kt=0;S.kid--}
+function refBlow(){if(AUD.ctx&&AUD.ctx.state==='running')whistle()}
+// lines and goals
+function bounds(){const b=SIM.b,S=SIM;if(b.hold||S.phase!=='play')return;const ax=Math.abs(b.x),sx=Math.sign(b.x),sz=Math.sign(b.z)||1;
+  if(ax>HW+BR){const def=S.dir[0]===-sx?0:1;                   // the team whose goal is on this side
+    if(b.inG){const tm=1-def;MATCH[tm?'a':'h']++;S.st.goals[tm]++;if(S.last&&S.last.tm===def)S.st.own++;S.scorer=S.last&&S.last.tm===tm?S.last:mates(tm)[9];MATCH.msg='goal';if(S.log)S.log.push({e:'goal',tm,t:MATCH.t,z:b.z,y:b.y});S.shot=null;refBlow();setRestart('kick',def,0,0,4.5);return}
+    S.shot=null;if(b.post)S.st.post++;const l=S.last?S.last.tm:def;if(l===def){S.st.corners[1-def]++;setRestart('corner',1-def,sx*(HW-.3),sz*(HH-.3),1.1)}else{S.st.gk++;setRestart('gk',def,sx*(HW-5.5),sz*4,1.1)}}
+  else if(Math.abs(b.z)>HH+BR){S.shot=null;S.st.throws++;setRestart('throw',S.last?1-S.last.tm:0,clamp(b.x,-HW+1,HW-1),sz*(HH+.25),.7)}}
+// set pieces: everyone takes up position, the taker walks to the ball and plays it
+function deadBall(dt){const S=SIM,r=S.rs,b=S.b,d=S.dir[r.tm];r.t+=dt;
+  if(r.t<0){players.forEach(o=>{if(MATCH.msg==='goal'&&S.scorer&&o.tm===S.scorer.tm&&o.i>0){const sc=S.scorer,g=S.dir[o.tm];o===sc?playerMove(o,g*(HW-4),(sc.z<0?-1:1)*(HH-5),6.5,dt):playerMove(o,sc.x-g*(1+o.i*.3),sc.z+((o.i%5)-2)*.9,5,dt)}
+      else playerMove(o,o.x+o.vx*.3,o.z+o.vz*.3,2,dt)});return}
+  if(!r.placed){r.placed=true;MATCH.msg='';placeBall(r.x,r.z);b.hold=true;b.post=0;
+    let t=null,m=1e9;if(r.type==='gk')t=keeperOf(r.tm);else if(r.type==='kick')t=mates(r.tm)[9];else mates(r.tm).forEach(o=>{if(o.i===0)return;const q=hyp(o.x-r.x,o.z-r.z);if(q<m){m=q;t=o}});r.taker=t;
+    // a wall of three for a free kick in range
+    r.wall=[];if(r.type==='free'&&hyp(d*HW-r.x,r.z)<31){const L=hyp(d*HW-r.x,r.z),ux=(d*HW-r.x)/L,uz=-r.z/L;mates(1-r.tm).filter(o=>o.i>0).sort((p,q)=>hyp(p.x-r.x,p.z-r.z)-hyp(q.x-r.x,q.z-r.z)).slice(0,3).forEach((o,i)=>r.wall.push([o,r.x+ux*9.15-uz*(i-1)*.8,r.z+uz*9.15+ux*(i-1)*.8]))}}
+  if(r.type==='throw')b.y=2.15;
+  let ready=true,T=r.taker,tx,tz;
+  if(r.type==='kick'){tx=r.x-d*BEHIND;tz=.15}else if(r.type==='throw'){tx=r.x;tz=r.z+Math.sign(r.z)*.05}else if(r.type==='corner'){tx=r.x+Math.sign(r.x)*.4;tz=r.z+Math.sign(r.z)*.4}else{const gz=-r.z*.3,L=hyp(d*HW-r.x,gz)||1;tx=r.x-(d*HW-r.x)/L*BEHIND;tz=r.z-gz/L*BEHIND}
+  players.forEach(o=>{let p;const w=r.wall&&r.wall.find(q=>q[0]===o);if(o===T)p=[tx,tz];else if(w)p=[w[1],w[2]];
+    else if(r.type==='kick'){const q=KO_HOME[o.i],g=S.dir[o.tm];p=o.tm===r.tm?[q[0]*g,q[1]]:o.i===9?[-11*g,-4]:o.i===10?[-11*g,4]:[q[0]*g,q[1]]}
+    else{S.poss=r.tm;p=shape(o);if(r.type==='corner'&&o.i>0){const g=S.dir[r.tm]*HW;if(o.tm===r.tm?o.i>4:o.i<9)p=[g-Math.sign(g)*(4+(o.i*2.3)%8),((o.i*3.7)%11)-5.5]}
+      if(o.tm!==r.tm&&o.i>0){const L=hyp(p[0]-r.x,p[1]-r.z);if(L<9.15){const f=9.3/(L||1);p=[r.x+(p[0]-r.x)*f,r.z+(p[1]-r.z)*f];p[0]=clamp(p[0],-HW+1,HW-1);p[1]=clamp(p[1],-HH+1,HH-1)}}}
+    playerMove(o,p[0],p[1],o===T?6.8:6.2,dt);if(o===T||r.type==='kick'){if(hyp(o.x-p[0],o.z-p[1])>(o===T?(r.t>6?1.2:.35):2.5))ready=false}});
+  if(!(ready&&r.t>(r.type==='throw'?.6:1.2))&&r.t<9)return;
+  // take it
+  b.hold=false;S.phase='play';S.own=null;S.last=T;S.shot=null;S.pn=0;players.forEach(o=>{o.tc=0});
+  if(r.type==='kick'){MATCH.msg='';passBall(T,mates(r.tm)[10])}
+  else if(r.type==='throw'){let m=null,q=1e9;mates(r.tm).forEach(o=>{if(o===T||o.i===0)return;const L=hyp(o.x-r.x,o.z-r.z);if(L>3&&L<24){const s=L*.5-Math.min(8,openAt(o.x,o.z,r.tm));if(s<q){q=s;m=o}}});const to=m?[m.x+m.vx*.4,.7,m.z+m.vz*.4]:[r.x+d*8,.5,r.z*.75],L=hyp(to[0]-r.x,to[2]-r.z);kickBall(T,...aimBall(b,to,.4+L*.045,[0,0,0]));T.kt=0;S.passTo=m}
+  else if(r.type==='corner')crossBall(T);
+  else if(r.type==='free'&&hyp(d*HW-r.x,r.z)<31)shootBall(T,true);
+  else{const p=pickPass(T,true);if(p)passBall(T,p.m,p.loft||hyp(p.m.x-T.x,p.m.z-T.z)>22);else kickBall(T,d*19,9,0)}
+  T.kc=.7}
 function simTick(){const b=SIM.b,dt=TICK;SIM.T+=dt;b.ox=b.x;b.oy=b.y;b.oz=b.z;
   players.forEach(o=>{o.ox=o.x;o.oz=o.z;o.kc-=dt;o.kt-=dt;o.stun-=dt});
   brain(dt);
   players.forEach(o=>{o.x+=o.vx*dt;o.z+=o.vz*dt});playerContacts();
-  for(let k=0;k<SUB;k++){ballStep(b,dt/SUB);ballBodies()}}
+  for(let k=0;k<SUB;k++){ballStep(b,dt/SUB);if(SIM.phase!=='dead'||SIM.rs.t<0){ballBodies();keeperTouch(players[0]);keeperTouch(players[1])}}}
 function posePlayers(dt){const b=SIM.b,al=SIM.al;
   players.forEach(o=>{const x=o.ox+(o.x-o.ox)*al,z=o.oz+(o.z-o.oz)*al,v=Math.hypot(o.vx,o.vz),want=v>.6?Math.atan2(o.vx,o.vz):Math.atan2(b.x-x,b.z-z);
     let d=want-o.ry;d-=Math.round(d/TAU)*TAU;o.ry+=d*(1-Math.exp(-dt*10));
@@ -812,10 +936,11 @@ function posePlayers(dt){const b=SIM.b,al=SIM.al;
 const _bq=new THREE.Quaternion(),_ba=new THREE.Vector3();
 function animateGame(now,dt){
   ball.visible=players[0].g.visible;
-  if(ball.visible){SIM.acc=Math.min(SIM.acc+dt,.1);while(SIM.acc>=TICK){SIM.acc-=TICK;simTick()}SIM.al=SIM.acc/TICK;MATCH.t+=dt;
+  if(ball.visible){SIM.acc=Math.min(SIM.acc+dt,.1);while(SIM.acc>=TICK){SIM.acc-=TICK;simTick()}SIM.al=SIM.acc/TICK;
     const b=SIM.b,a=SIM.al,w=Math.hypot(b.wx,b.wy,b.wz);ball.position.set(b.ox+(b.x-b.ox)*a,b.oy+(b.y-b.oy)*a,b.oz+(b.z-b.oz)*a);
     if(w>.01){_ba.set(b.wx/w,b.wy/w,b.wz/w);ball.quaternion.premultiply(_bq.setFromAxisAngle(_ba,w*dt))}
     posePlayers(dt)}
+  if(window.SCREENS)SCREENS();
   flagStep(now);
 }
 $('players').onchange=e=>players.forEach(p=>p.g.visible=e.target.checked);
@@ -1075,7 +1200,7 @@ function cerStep(now,dt){const C=entr.cer;C.t+=dt;
     if(arr===C.jog.length){C.phase='wait';C.t=0;cerMsg('cerWait')}}
   else if(C.phase==='wait'){if(C.t>2.2){C.phase='whistle';C.t=0;entr.ref.arms[1].rotation.x=Math.PI*.96;whistle();cerMsg('cerGo')}}
   else if(C.phase==='whistle'&&C.t>1.1)cerGo()}
-function cerGo(){MATCH.t=0;MATCH.h=MATCH.a=0;placeBall(0,0);SIM.tgt=players[18];players.forEach(o=>{o.vx=o.vz=0;o.ry=o.g.rotation.y});entrEnd();cerMsg('cerGo')}   // play starts exactly as with Kick off: a pass back from the centre spot
+function cerGo(){players.forEach(o=>{o.vx=o.vz=0;o.ry=o.g.rotation.y});newMatch();entrEnd();cerMsg('cerGo')}   // play starts exactly as with Kick off: a pass back from the centre spot
 // referee's whistle: a short and a longer pea-whistle trill
 function whistle(){if(!audInit())return;const c=AUD.ctx,t0=c.currentTime+.03,out=c.createGain();out.gain.value=AUD.vol*1.3;out.connect(c.destination);
   const blast=(t,len)=>{const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();lfo.type='square';lfo.frequency.value=27;lg.gain.value=170;lfo.connect(lg);
@@ -1721,7 +1846,7 @@ function tvStep(dt){
     if(entr.on){TV.want.set(0,1.2,phs==='jog'||phs==='wait'||phs==='whistle'?0:cer?ANTH_Z+4:HH-12);half=phs==='walk'||phs==='line'?15:24;sm=1.4}
     else{TV.want.copy(TV.bv).multiplyScalar(.55).clampLength(0,8).add(bp);TV.want.y=1;TV.want.x=clamp(TV.want.x,-HW+3,HW-3);TV.want.z=clamp(TV.want.z,-HH+6,HH-9);half=16+Math.min(5,TV.bv.length()*.3)}
     if(TV.shot==='main'){const rx=clamp(TV.want.x*.42,-20,20);if(snap){TV.rail=rx;TV.rv=0}else[TV.rail,TV.rv]=damp(TV.rail,TV.rv,rx,1.5,dt);P.copy(TV_SPOT);P.x=TV.rail}
-    else{const s=TV.shot==='goalE'?1:-1;P.set(s*(HW+9.5),6.6,clamp(TV.want.z*.12,-3,3));if(!snap)P.z=TV.pos.z;TV.want.x-=s*3;half=11;sm=.45}
+    else{const s=TV.shot==='goalE'?1:-1;P.set(s*(HW+9.5),8.6,clamp(TV.want.z*.12,-3,3));if(!snap)P.z=TV.pos.z;TV.want.x=s*Math.min(s*TV.want.x-3,HW-9);half=12;sm=.45}
     if(snap){TV.pan.copy(TV.want);TV.pv.set(0,0,0)}else['x','y','z'].forEach(a=>{[TV.pan[a],TV.pv[a]]=damp(TV.pan[a],TV.pv[a],TV.want[a],sm,dt)});
     // zoom: keep about the same width of pitch in the frame, however far away the play is
     const dist=P.distanceTo(TV.pan);wf=clamp(2*Math.atan(half/Math.max(asp,.75)/dist)*180/Math.PI,13,TV.shot==='main'?46:58);
@@ -1731,8 +1856,8 @@ function tvStep(dt){
   tvBug(play)}
 // score bug: teams, score and clock in the top-left corner, under the Back button (and under the top bar where that wraps)
 function tvBug(play){const b=$('tvbug'),show=mode==='tv'&&(play||entr.on);if(b.hidden===show)b.hidden=!show;if(!show)return;
-  const s=entr.on?0:Math.min(5400,MATCH.t),key=[lang,MATCH.opp,MATCH.h,MATCH.a,s|0,innerWidth,camera.aspect.toFixed(3)].join();if(key===TV.ui)return;TV.ui=key;
-  $('tvh').textContent=t('tvHome');$('tva').textContent=MATCH.opp||t('tvAway');$('tvs').textContent=MATCH.h+'–'+MATCH.a;$('tvc').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60|0).padStart(2,'0');
+  const s=entr.on?0:Math.min(5400,MATCH.t),hs=entr.on?0:MATCH.h,as=entr.on?0:MATCH.a,mg=entr.on?'':MATCH.msg,key=[lang,mg,MATCH.opp,MATCH.h,MATCH.a,s|0,innerWidth,camera.aspect.toFixed(3)].join();if(key===TV.ui)return;TV.ui=key;
+  $('tvh').textContent=t('tvHome');$('tva').textContent=MATCH.opp||t('tvAway');$('tvs').textContent=hs+'–'+as;$('tvm').hidden=!mg;if(mg)$('tvm').textContent=t('mt_'+mg);$('tvc').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60|0).padStart(2,'0');
   tvPlace()}
 if(D.crestImg)$('tvcr').src=D.crestImg;else $('tvcr').remove();
 $('tvbug').style.setProperty('--tva','#'+D.kits.away.shirt.toString(16).padStart(6,'0'));

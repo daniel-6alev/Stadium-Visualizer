@@ -102,7 +102,7 @@ M.load=async(scene,w)=>{M.scene=scene;const cars=(async()=>{const [g,na]=await P
     w.onCars()})();
   const plants=(async()=>{const [g,a,n,b,bn]=await Promise.all([glb('plants.glb'),tex('leaves.webp',true),tex('leaves-n.webp'),tex('bark.webp',true,true),tex('bark-n.webp',false,true)]);const lm=M.leafM=leafMat(a,n),bm=barkMat(b,bn),gm=grassMat();
     const lvs=k=>[0,1,2].map(i=>[[g[k+i+'L'],lm],[g[k+i+'W'],bm]]),P={linden:[],oak:[],birch:[],spruce:[]},TN={linden:[0xffffff,0xE4F2C4,0xD2E6B4,0xF4F0B8],oak:[0xffffff,0xE0E8B8,0xC8DCAC,0xE8D49C],birch:[0xffffff,0xF6F2B0,0xE2F0B4],spruce:[0xffffff,0xD6ECE0,0xE6F2C8]};
-    w.trees.forEach((t,i)=>{const k=t.pine?'spruce':pick(['linden','linden','oak','oak','birch'],hash3(i,3,9)),r=hash3(i,8,1);P[k].push(item(t.x,t.z,r*40,t.s*(k==='spruce'?.92:.94),pick(TN[k],hash3(i,4,4)),t.s*(.86+.3*hash3(i,6,2))))});
+    w.trees.forEach((t,i)=>{const k=t.pine?'spruce':t.kind||pick(['linden','linden','oak','oak','birch'],hash3(i,3,9)),r=hash3(i,8,1);P[k].push(item(t.x,t.z,r*40,t.s*(k==='spruce'?.92:.94),pick(TN[k],hash3(i,4,4)),t.s*(.86+.3*hash3(i,6,2))))});
     for(const k in P)new Lot(lvs(k),[34,92],P[k],{shadow:1});
     const B=[[],[]];w.bushes.forEach((t,i)=>B[hash3(i,1,1)<.6?0:1].push(item(t[0],t[1],hash3(i,2,2)*7,.8+.6*hash3(i,3,3),pick(TN.linden,hash3(i,4,5)),(.7+.6*hash3(i,5,5)))));
     ['bushA','bushB'].forEach((k,i)=>B[i].length&&new Lot([[[g[k+'0L'],lm]],[[g[k+'1L'],lm]]],[26],B[i],{shadow:1}));

@@ -792,22 +792,22 @@ function kickBall(o,vx,vy,vz,wx=0,wy=0,wz=0){const b=SIM.b;let jx=(vx-b.vx)*BM,j
 const rollSpin=(vx,vz)=>[vz/BR,0,-vx/BR];   // spin of a ball rolling without slipping
 // players: velocity towards a target with limited acceleration; when two meet, an impulse separates them
 const PRAD=.36;
-function playerMove(o,tx,tz,vmax,dt){const dx=tx-o.x,dz=tz-o.z,L=Math.hypot(dx,dz),v=Math.min(vmax,L*2.2),wx=L>.05?dx/L*v:0,wz=L>.05?dz/L*v:0;
+function playerMove(o,tx,tz,vmax,dt){if(o.dive)return;const dx=tx-o.x,dz=tz-o.z,L=Math.hypot(dx,dz),v=Math.min(vmax,L*2.2),wx=L>.05?dx/L*v:0,wz=L>.05?dz/L*v:0;
   let ax=wx-o.vx,az=wz-o.vz;const a=Math.hypot(ax,az),m=(o.stun>0?4:11)*dt;if(a>m){ax*=m/a;az*=m/a}o.vx+=ax;o.vz+=az}
 function playerContacts(){const n=players.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=players[i],c=players[j],dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz);
     if(d>=PRAD*2)continue;const nx=d>1e-5?dx/d:1,nz=d>1e-5?dz/d:0,p=(PRAD*2-d)/2;a.x-=nx*p;a.z-=nz*p;c.x+=nx*p;c.z+=nz*p;
     const vn=(c.vx-a.vx)*nx+(c.vz-a.vz)*nz;if(vn<0){const J=-1.2*vn/2;a.vx-=J*nx;a.vz-=J*nz;c.vx+=J*nx;c.vz+=J*nz}}}
 function ballBodies(){const b=SIM.b;if(b.hold||b.y>1.95+BR)return;for(const o of players){if(o.kc>0||o===SIM.own||(o.i===0&&Math.abs(o.x)>HW-17))continue;const dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz),m=.26+BR;if(d>=m||d<1e-6)continue;
-    const nx=dx/d,nz=dz/d;b.x=o.x+nx*m;b.z=o.z+nz*m;b.vx-=o.vx;b.vz-=o.vz;if(ballHit(b,nx,0,nz,.3,.3)>.5){SIM.last=o;o.kc=.15}b.vx+=o.vx;b.vz+=o.vz}}
+    const nx=dx/d,nz=dz/d;b.x=o.x+nx*m;b.z=o.z+nz*m;b.vx-=o.vx;b.vz-=o.vz;if(ballHit(b,nx,0,nz,.3,.3)>.5){SIM.last=o;o.kc=.15;SIM.kid++}b.vx+=o.vx;b.vz+=o.vz}}
 const SIM={b:newBall(),acc:0,T:0,own:null,last:null,kid:0,al:1,tg:0};
-players.forEach((o,i)=>{o.tm=i&1;o.i=i>>1;o.vx=o.vz=0;o.kc=o.kt=o.stun=0;o.sw=i;o.ox=o.x;o.oz=o.z;o.ry=0;o.hy=0;o.roll=0});
+players.forEach((o,i)=>{o.tm=i&1;o.i=i>>1;o.vx=o.vz=0;o.kc=o.kt=o.stun=0;o.sw=i;o.ox=o.x;o.oz=o.z;o.ry=0;o.hy=0;o.roll=0;o.up=0;o.kz=0;o.dive=null});
 function placeBall(x,z){const y=SIM.b;Object.assign(y,newBall(x,z));y.ox=x;y.oy=y.y;y.oz=z}
 // ---- the match: two teams, possession, passes, tackles, shots, set pieces, two halves ----
 // One real second is MX match seconds, so a match takes about nine minutes. No offside and no cards.
 const MX=10,HALF=2700,FORM=form.map(f=>[f[0]*HW*.86,f[1]*HH*.92]);
 Object.assign(SIM,{phase:'new',pt:0,half:1,dir:[1,-1],first:0,rs:null,pred:[],pn:0,seed:0,rng:null,passTo:null,scorer:null,st:null,ch:[null,null],log:null});
 // balance of play, tuned on batches of simulated matches
-const TUNE={tackle:.2,tackleGap:1.3,foul:.06,progress:.18,shoot:3.2,press:5.7,cut:.5,recv:1.15,lane:.95,defend:5,attack:6.6,through:6.5,gap:.55};
+const TUNE={tackle:.2,tackleGap:1.3,foul:.06,progress:.18,shoot:10,press:5.7,cut:.5,recv:1.15,lane:.95,defend:5,attack:6.6,through:6.5,gap:.55};
 const rr=()=>SIM.rng(),gauss=()=>Math.sqrt(-2*Math.log(rr()+1e-9))*Math.cos(TAU*rr());
 const mates=tm=>players.filter(o=>o.tm===tm),keeperOf=tm=>players[tm],hyp=Math.hypot;
 function newMatch(seed){SIM.seed=seed||((Date.now()%2147483000)+1);SIM.rng=prng(SIM.seed);MATCH.t=MATCH.h=MATCH.a=0;MATCH.msg='';SIM.half=1;SIM.dir=[1,-1];SIM.first=0;SIM.own=SIM.last=SIM.passTo=SIM.scorer=null;
@@ -856,13 +856,42 @@ function shape(o){const b=SIM.b,d=SIM.dir[o.tm],B=b.x*d,own=SIM.poss===o.tm,F=FO
   if(own&&B>18&&o.i>7){x=HW-7-(o.i-8)*3.2;z=(o.i-9)*5+Math.sin(SIM.T*.8+o.ph)*3}
   if(o.i<5)x=Math.min(x,14);x=clamp(x,-HW+5,HW-4);
   return[x*d+Math.sin(SIM.T*.45+o.ph)*1.3,clamp(z,-HH+2,HH-2)+Math.cos(SIM.T*.38+o.ph)*1.3]}
-function keeperSpot(o){const b=SIM.b,d=SIM.dir[o.tm];return[-d*(HW-.8),clamp(b.z*.12,-2.6,2.6)]}
-function keeperPlay(o,dt){const p=keeperSpot(o);playerMove(o,p[0],p[1],4.5,dt)}
+// The keeper. Without a threat he stands on the line from the ball to the middle of the goal and
+// comes out to close the angle. After a kick towards his goal he needs a moment to react, then flies
+// the same ball model forward to see where and when the ball gets to him. His reading is not perfect:
+// he misjudges the spin a little and the error is larger the further away the ball still is.
+const KP={react:.23,reactR:.17,seeZ:1.5,seeY:.7,side:3.2,dive:3.4,roll:4.4,hop:3,reach:1.85};
+function keeperSpot(o){const b=SIM.b,g=-SIM.dir[o.tm]*HW,dx=b.x-g,L=hyp(dx,b.z)||1,out=clamp(L*.15,.7,L>45?6:3.4);return[g+dx/L*out,clamp(b.z/L*out*1.15,-3,3)]}
+// where a ball crosses the plane |x|=X (and the goal line) if nobody touches it
+function flyTo(from,sx,X,spin){const b=Object.assign({},from),dt=1/120;b.wx*=spin;b.wy*=spin;b.wz*=spin;let r=null;
+  for(let i=1;i<300;i++){const x0=b.x*sx,y0=b.y,z0=b.z;ballStep(b,dt);const x1=b.x*sx;if(x1<=x0)return r;
+    if(!r&&x1>=X){const u=clamp((X-x0)/(x1-x0),0,1);r={t:(i-1+u)*dt,y:y0+(b.y-y0)*u,z:z0+(b.z-z0)*u,gy:null,gz:null}}
+    if(x1>=HW){const u=clamp((HW-x0)/(x1-x0),0,1);if(!r)r={t:(i-1+u)*dt,y:b.y,z:b.z};r.gt=(i-1+u)*dt;r.gy=y0+(b.y-y0)*u;r.gz=z0+(b.z-z0)*u;return r}}return r}
+function keeperPlay(o,dt){if(o.dive)return;const b=SIM.b,S=SIM,sx=-S.dir[o.tm];let k=o.k;
+  if(!k||k.id!==S.kid)k=o.k={id:S.kid,t0:S.T,react:KP.react+rr()*KP.reactR,nz:gauss(),ny:gauss(),sr:clamp(.8+gauss()*.2,.2,1.3),n:0,e:null};
+  if(S.own||b.hold||b.vx*sx<5||b.x*sx<HW-42||b.x*sx>HW)k.e=null;
+  else if(--k.n<=0){k.n=4;const e=flyTo(b,sx,Math.min(HW-.05,o.x*sx),k.sr);if(e&&e.gz!==null&&Math.abs(e.gz)<POST_Z+.8&&e.gy<BAR_Y+.6){e.z+=k.nz*KP.seeZ*e.t;e.y=Math.max(BR,e.y+k.ny*KP.seeY*e.t);e.at=S.T;k.e=e}else k.e=null}
+  const e=k.e;if(!e){const p=keeperSpot(o);playerMove(o,p[0],p[1],4.6,dt);return}
+  if(S.T-k.t0<k.react){playerMove(o,o.x,o.z,4,dt);return}
+  const tl=Math.max(.02,e.t-(S.T-e.at)),dz=e.z-o.z,off=Math.abs(dz),y=Math.max(.15,e.y-.15);o.want=1;
+  if(off<.4&&e.y<2.1){playerMove(o,o.x,o.z+dz*3,KP.side,dt);return}
+  const th=clamp(Math.atan2(Math.max(0,off-.1),y),0,1.45),s=Math.sin(th),run=Math.max(0,off-KP.reach*s),need=Math.max(.24,th/KP.roll+.04,run/KP.dive);
+  if(tl>need){playerMove(o,o.x,o.z+clamp(dz*3,-3,3),KP.side,dt);return}
+  const up=Math.max(0,y-KP.reach*Math.cos(th)-.2*s),vy=clamp((up+GRAV*tl*tl/2)/tl,.6,KP.hop);
+  o.kz=dz<0?-1:1;o.vz=o.kz*Math.min(KP.dive,Math.max(run/tl,off>.6?1.2:0));o.vx*=.3;o.dive={t:0,fly:true,vy,th,hold:tl+.6,a:0};
+  if(S.log)S.log.push({e:'dive',z:e.z,y:e.y,tl,off})}
+// the dive itself: push-off speed, limited turning of the body, gravity, a slide on landing, getting up
+function keeperBody(o,dt){const D=o.dive,b=SIM.b,near=Math.abs(b.x-o.x)<4&&Math.abs(b.z-o.z)<4&&b.y>1.4&&!b.hold;
+  o.up+=clamp((D||near||o.want?1:0)-o.up,-dt*4,dt*7);o.want=0;if(!D){o.hy=0;o.roll=0;return}
+  D.t+=dt;if(D.fly){o.hy+=D.vy*dt;D.vy-=GRAV*dt;if(o.hy<=0){o.hy=0;D.fly=false}}else{const f=Math.exp(-dt*5);o.vz*=f;o.vx*=f}
+  const g=D.t<D.hold?D.th:0;D.a+=clamp(g-D.a,-dt*2.8,dt*KP.roll);o.roll=D.a*o.kz*SIM.dir[o.tm];
+  if(D.t>D.hold&&D.a<.02){o.dive=null;o.roll=0}}
 // the keeper's body is a capsule from feet to raised hands
 function keeperTouch(o){const b=SIM.b;if(b.hold||o.kc>0||Math.abs(o.x)<HW-17||Math.abs(o.z)>20)return;
-  const c=Math.cos(o.roll),s=Math.sin(o.roll),sg=o.kz||0,H=2.3,ux=0,uy=c,uz=sg*Math.abs(s),y0=.1+o.hy,t=clamp((b.y-y0)*uy+(b.z-o.z)*uz,0,H),dx=b.x-o.x,dy=b.y-y0-uy*t,dz=b.z-o.z-uz*t,q=hyp(dx,dy,dz),R=BR+.34;if(q>R)return;
-  const sp=hyp(b.vx-o.vx,b.vy,b.vz-o.vz),shot=SIM.shot&&SIM.shot.by.tm!==o.tm&&SIM.T-SIM.shot.t<2.5;if(shot){SIM.st.saves[o.tm]++;if(SIM.log)SIM.log.push({e:'save',tm:o.tm});SIM.shot=null}
-  if(sp<13||rr()<clamp(1.35-sp*.045,.12,.8)){b.hold=true;b.vx=b.vy=b.vz=b.wx=b.wy=b.wz=0;SIM.own=o;SIM.last=o;SIM.held=1.5;SIM.passTo=null}
+  const c=Math.cos(o.roll),s=Math.sin(o.roll),sg=o.kz||0,H=1.75+.55*o.up,uy=c,uz=sg*Math.abs(s),y0=.1+o.hy+.2*Math.abs(s),t=clamp((b.y-y0)*uy+(b.z-o.z)*uz,0,H),dx=b.x-o.x,dy=b.y-y0-uy*t,dz=b.z-o.z-uz*t,q=hyp(dx,dy,dz),R=BR+.34;if(q>R)return;
+  const sp=hyp(b.vx-o.vx,b.vy,b.vz-o.vz),shot=SIM.shot&&SIM.shot.by.tm!==o.tm&&SIM.T-SIM.shot.t<2.5;if(shot){const g=flyTo(b,-SIM.dir[o.tm],HW,1);   // a save only if it was going in
+    if(g&&g.gz!==null&&Math.abs(g.gz)<POST_Z&&g.gy<BAR_Y){SIM.st.saves[o.tm]++;if(SIM.log)SIM.log.push({e:'save',tm:o.tm,t:MATCH.t,dive:!!o.dive})}SIM.shot=null}
+  if(sp<13||rr()<clamp(1.35-sp*.045,.12,.8)){b.hold=true;b.vx=b.vy=b.vz=b.wx=b.wy=b.wz=0;SIM.own=o;SIM.last=o;SIM.held=o.dive?2.4:1.6;SIM.passTo=null}
   else{const n=q>1e-4?[dx/q,dy/q,dz/q]:[SIM.dir[o.tm],0,0];n[0]=SIM.dir[o.tm]*Math.max(.35,Math.abs(n[0]));n[2]+=sg*.5;const l=hyp(...n);ballHit(b,n[0]/l,n[1]/l,n[2]/l,.35,.3);SIM.last=o;o.kc=.4;SIM.own=null}}
 const BEHIND=.55;
 function brain(dt){const b=SIM.b,S=SIM;if(S.phase==='new'||!S.rng)newMatch(S.seed);
@@ -878,11 +907,11 @@ function brain(dt){const b=SIM.b,S=SIM;if(S.phase==='new'||!S.rng)newMatch(S.see
         let t=3;for(let i=0;i<30;i++){const p=S.pred[i];if(p[1]<1.6&&hyp(p[0]-o.x,p[2]-o.z)<.5+i*.1*6.6){t=i*.1;break}}if(t===3)t+=hyp(b.x-o.x,b.z-o.z)*.1;if(o===S.passTo)t-=.35;if(o.i===0)t+=.35;if(t<bt){bt=t;best=o;o.it=t}}return best})}
   if(S.own&&(hyp(b.x-S.own.x,b.z-S.own.z)>2.4))S.own=null;
   // a keeper with the ball in his hands waits, then throws or kicks it out
-  if(b.hold&&S.own&&S.own.i===0){const o=S.own,d=S.dir[o.tm];S.held-=dt;playerMove(o,clamp(o.x,-HW+3,HW-3),o.z*.9,2,dt);b.x=o.x+d*.35;b.z=o.z;b.y=1.25;b.vx=o.vx;b.vz=o.vz;if(b.x*-d>HW-.5)b.x=-d*(HW-.5);
-    if(S.held<=0){const p=pickPass(o,true);b.hold=false;if(p)passBall(o,p.m,p.loft||hyp(p.m.x-o.x,p.m.z-o.z)>18);else kickBall(o,d*20,9,0);o.kc=.8}}
+  if(b.hold&&S.own&&S.own.i===0){const o=S.own,d=S.dir[o.tm];S.held-=dt;playerMove(o,clamp(o.x,-HW+3,HW-3),o.z*.9,2,dt);{const s=Math.abs(Math.sin(o.roll)),h=1.15+.85*s;b.x=o.x+d*(.35-.2*s);b.z=o.z+(o.kz||0)*s*h;b.y=Math.max(GROUND_Y,.1+o.hy+.2*s+Math.cos(o.roll)*h)}b.vx=o.vx;b.vz=o.vz;if(b.x*-d>HW-.5)b.x=-d*(HW-.5);
+    if(S.held<=0&&!o.dive){const p=pickPass(o,true);b.hold=false;if(p)passBall(o,p.m,p.loft||hyp(p.m.x-o.x,p.m.z-o.z)>18);else kickBall(o,d*20,9,0);o.kc=.8}}
   players.forEach(o=>{if(b.hold&&o===S.own)return;
     if(o===S.own){dribble(o,dt);return}
-    if(o.i===0&&S.ch[o.tm]!==o){keeperPlay(o,dt);return}
+    if(o.i===0&&(o.dive||S.ch[o.tm]!==o||(S.own===null&&hyp(b.vx,b.vz)>9&&b.vx*S.dir[o.tm]<0))){keeperPlay(o,dt);return}
     if(o===S.ch[o.tm]&&!b.hold){if(S.own&&S.own.tm===o.tm){const p=shape(o);playerMove(o,p[0],p[1],5.6,dt);return}
       const p=S.own?[b.x+b.vx*.25,0,b.z+b.vz*.25]:S.pred[Math.min(29,Math.round((o.it||0)*10))]||[b.x,0,b.z];playerMove(o,p[0],p[2],S.own?TUNE.press:7.2,dt);return}
     let p=shape(o);
@@ -933,15 +962,15 @@ function deadBall(dt){const S=SIM,r=S.rs,b=S.b,d=S.dir[r.tm];r.t+=dt;
   T.kc=.7}
 function simTick(){const b=SIM.b,dt=TICK;SIM.T+=dt;b.ox=b.x;b.oy=b.y;b.oz=b.z;
   players.forEach(o=>{o.ox=o.x;o.oz=o.z;o.kc-=dt;o.kt-=dt;o.stun-=dt});
-  brain(dt);
+  brain(dt);keeperBody(players[0],dt);keeperBody(players[1],dt);
   players.forEach(o=>{o.x+=o.vx*dt;o.z+=o.vz*dt});playerContacts();
   for(let k=0;k<SUB;k++){ballStep(b,dt/SUB);if(SIM.phase!=='dead'||SIM.rs.t<0){ballBodies();keeperTouch(players[0]);keeperTouch(players[1])}}}
 function posePlayers(dt){const b=SIM.b,al=SIM.al;
-  players.forEach(o=>{const x=o.ox+(o.x-o.ox)*al,z=o.oz+(o.z-o.oz)*al,v=Math.hypot(o.vx,o.vz),want=v>.6?Math.atan2(o.vx,o.vz):Math.atan2(b.x-x,b.z-z);
+  players.forEach(o=>{const x=o.ox+(o.x-o.ox)*al,z=o.oz+(o.z-o.oz)*al,v=o.dive?0:Math.hypot(o.vx,o.vz),want=o.dive?SIM.dir[o.tm]*Math.PI/2:v>.6&&!(o.i===0&&(o.want||o.k&&o.k.e))?Math.atan2(o.vx,o.vz):Math.atan2(b.x-x,b.z-z);
     let d=want-o.ry;d-=Math.round(d/TAU)*TAU;o.ry+=d*(1-Math.exp(-dt*10));
     o.sw+=v*dt*2.6;const sw=Math.sin(o.sw)*Math.min(.85,v*.17),k=o.kt>0?Math.sin((1-o.kt/.3)*Math.PI):0;
-    o.g.position.set(x,.05+o.hy,z);o.g.rotation.set(0,o.ry,o.roll);
-    o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw-k*1.25;o.arms[0].rotation.x=-sw*.8;o.arms[1].rotation.x=sw*.8;o.arms[0].rotation.z=o.arms[1].rotation.z=0})}
+    o.g.position.set(x,.05+o.hy+.2*Math.abs(Math.sin(o.roll)),z);o.g.rotation.set(0,o.ry,o.roll);
+    o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw-k*1.25;o.arms[0].rotation.x=-sw*.8;o.arms[1].rotation.x=sw*.8;if(o.up>0){o.arms[0].rotation.x-=2.9*o.up;o.arms[1].rotation.x-=2.9*o.up}o.arms[0].rotation.z=o.arms[1].rotation.z=0})}
 const _bq=new THREE.Quaternion(),_ba=new THREE.Vector3();
 function animateGame(now,dt){
   ball.visible=players[0].g.visible;

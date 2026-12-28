@@ -28,7 +28,7 @@ function show(){MATCH.crv=(MATCH.crv||0)+1;const c=MATCH.cr;[['tvcr',c[0]],['tvc
 K.set=(h,a)=>{a=a||'';if(K.now[0]===h&&K.now[1]===a)return;K.now=[h,a];const[A,B]=K.pick(h,a),free=GKS.filter(c=>dist(c,A.shirt)>110&&dist(c,B.shirt)>110),g=[free[0],free.find(c=>dist(c,free[0])>110)||free[1]];
   players.forEach(o=>{const k=o.tm?B:A,c=o.col;if(o.i){c.shirt=k.shirt;c.col2=k.col2;c.pat=k.pat;c.slv=k.slv;c.shorts=k.shorts;c.sock=k.sock;const v=Math.floor(k.pat)===6?k.col2:k.shirt;c.numc=lum(v)>.45?0x14161C:0xFFFFFF}
     else{const q=g[o.tm];c.shirt=c.slv=c.sock=q;c.pat=0;c.shorts=mix(q,0x101010);c.numc=lum(q)>.45?0x14161C:0xFFFFFF}});
-  if(MM_)MM_.dirty=true;benchKit(h===US?B.shirt:A.shirt);MATCH.cr=[K.crest(h),a?K.crest(a):null];
+  if(MM_)MM_.dirty=true;benchKit(A.shirt,B.shirt);MATCH.cr=[K.crest(h),a?K.crest(a):null];
   const s=$('tvbug').style;s.setProperty('--tvh',css(A.shirt));s.setProperty('--tvhi',lum(A.shirt)>.6?'#141a26':'#fff');s.setProperty('--tva',css(B.shirt));show()};
 
 // ---- the director: lets the match run freely and brings about the goals of the real one in their minutes ----

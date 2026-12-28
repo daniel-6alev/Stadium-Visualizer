@@ -15,6 +15,7 @@
 <script src="js/weather.js?v=3"></script>
 <script src="js/fountain.js?v=1"></script>
 <script src="js/perf.js?v=2"></script>
+<script src="js/teams.js?v=1"></script>
 <style>
 :root{--bg:#EEF1F5;--panel:#FFFFFF;--ink:#16202E;--muted:#5B6678;--line:#D6DCE5;--accent:#E8A100;--accent-ink:#16202E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D121B;--panel:#161D2A;--ink:#EAF0F8;--muted:#9AA6B8;--line:#2A3446}}
@@ -54,10 +55,11 @@ canvas{position:relative;display:block;width:100%;height:100%;touch-action:none;
 #tvbug{position:absolute;left:14px;top:66px;display:flex;align-items:stretch;height:36px;max-width:calc(100% - 28px);font-size:18px;font-weight:700;line-height:36px;color:#fff;border-radius:5px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4);pointer-events:none;font-variant-numeric:tabular-nums}
 #tvbug[hidden]{display:none}
 #tvbug span{padding:0 11px;background:#141a26;white-space:nowrap}
-#tvbug img{height:36px;padding:4px 0 4px 8px;background:#C8102E}
-#tvbug #tvh{background:#C8102E}
+#tvbug img{height:36px;padding:4px 0 4px 8px;background:#141a26}
+#tvbug #tvcr,#tvbug #tvh{background:var(--tvh,#C8102E);color:var(--tvhi,#fff)}
+#tvbug #tvca{padding:4px 8px 4px 0;border-right:4px solid var(--tva,#2A5C9A)}
 #tvbug #tvs{background:#fff;color:#141a26;font-size:20px}
-#tvbug #tva{overflow:hidden;text-overflow:ellipsis;border-right:4px solid var(--tva,#2A5C9A)}
+#tvbug #tva{overflow:hidden;text-overflow:ellipsis}
 #tvbug #tvm{background:#F2C230;color:#141a26;text-transform:uppercase}
 #tvbug #tvm[hidden]{display:none}
 #tvbug #tvc{background:#0a0e16;min-width:68px;text-align:center}
@@ -113,7 +115,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <canvas id="cv" aria-label="3D stadium. Use the section list to pick seats with a keyboard."></canvas>
     <div id="tip" hidden></div>
     <button id="back" class="ghost" hidden></button>
-    <div id="tvbug" hidden aria-hidden="true"><img id="tvcr" alt=""><span id="tvh"></span><span id="tvs"></span><span id="tva"></span><span id="tvc"></span><span id="tvm" hidden></span></div>
+    <div id="tvbug" hidden aria-hidden="true"><img id="tvcr" alt=""><span id="tvh"></span><span id="tvs"></span><span id="tva"></span><img id="tvca" alt="" hidden><span id="tvc"></span><span id="tvm" hidden></span></div>
     <div id="hud">
       <button id="hudanth" type="button"></button>
       <select id="views"></select>
@@ -572,6 +574,8 @@ function rebuildCrowd(){
   CROWD.n=0;const K=buildPeople(P,crowdG,prng(99));if(K)crowdSet(K,P.length);
 }
 rebuildCrowd();buildPeople(PB,benchG,prng(5));
+// the visitors' substitutes wear their team's shirt
+function benchKit(c){if(PB[7][4]===c)return;for(let i=7;i<14;i++)PB[i][4]=c;[...benchG.children].forEach(m=>{benchG.remove(m);m.material.dispose();m.dispose()});buildPeople(PB,benchG,prng(5));AWAYSEAT.color.setHex(c)}
 $('bench').onchange=e=>{benchG.visible=e.target.checked};
 
 // roof, columns, facade and details
@@ -611,7 +615,8 @@ if(D.crestImg){crestImg.onload=()=>hooks.forEach(f=>f());crestImg.src=D.crestImg
 // seat badges, dugout bucket seats, skylight, roof beams, floodlights, screens
 if(D.crestImg){const bg=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:crestTex,transparent:true,alphaTest:.3}),BDG.length);
   BDG.forEach((q,i)=>{PAR.position.set(q[0],q[1],q[2]);PAR.rotation.y=q[3];PAR.scale.setScalar(1);PAR.updateMatrix();setPart(bg,i,PAR,0,.86,-.155,.16,.21,1)});bowl.add(bg)}
-{const bm=new THREE.MeshLambertMaterial({color:D.kits.home.shirt}),wm=new THREE.MeshLambertMaterial({color:0xF2F2F2}),am=new THREE.MeshLambertMaterial({color:D.kits.away.shirt});
+const AWAYSEAT=new THREE.MeshLambertMaterial({color:D.kits.away.shirt});
+{const bm=new THREE.MeshLambertMaterial({color:D.kits.home.shirt}),wm=new THREE.MeshLambertMaterial({color:0xF2F2F2}),am=AWAYSEAT;
  [-12,12].forEach((x0,ti)=>{for(let i=0;i<7;i++){const g=new THREE.Group(),m=ti?am:bm;
    const add=(w,h,d,x,y,z,mt)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);b.position.set(x,y,z);b.castShadow=true;g.add(b)};
    add(.5,.1,.5,0,.4,0,m);add(.5,.85,.1,0,.8,-.2,m);add(.05,.6,.3,-.28,.62,-.05,wm);add(.05,.6,.3,.28,.62,-.05,wm);
@@ -625,9 +630,10 @@ if(SK)roofTop.add(ringMesh(D.roof.d0+SK+.15,D.roof.d0,.3,D.roof.y+.5,new THREE.M
  roofTop.add(beams)}
 const floodMat=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.25});
 {const NF2=28,fl=new THREE.InstancedMesh(U1,floodMat,NF2);for(let i=0;i<NF2;i++){const p=se(TAU*(i+.5)/NF2,D.roof.d0-1);PAR.position.set(p[0],D.roof.y-1.3,-p[1]);PAR.rotation.y=Math.atan2(-p[0],p[1]);PAR.scale.setScalar(1);PAR.updateMatrix();setPart(fl,i,PAR,0,0,0,1.6,.8,.5)}roofTop.add(fl)}
-if(D.screens){const s2=document.createElement('canvas');s2.width=512;s2.height=256;const stx=new THREE.CanvasTexture(s2),dr=()=>{const x=s2.getContext('2d');x.fillStyle='#B30E24';x.fillRect(0,0,512,256);x.fillStyle='#fff';x.font='bold 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(MATCH.h+' : '+MATCH.a,270,100);x.font='bold 40px Arial';{const q=Math.min(5400,MATCH.t);x.fillText(String(q/60|0).padStart(2,'0')+':'+String(q%60|0).padStart(2,'0'),270,190)}x.fillStyle='#8A8F96';x.beginPath();x.arc(450,100,50,0,7);x.fill();if(crestImg.naturalWidth)x.drawImage(crestImg,24,36,88,115);stx.needsUpdate=true};dr();hooks.push(dr);
+if(D.screens){const s2=document.createElement('canvas');s2.width=512;s2.height=256;const stx=new THREE.CanvasTexture(s2),dr=()=>{const x=s2.getContext('2d');x.fillStyle='#B30E24';x.fillRect(0,0,512,256);x.fillStyle='#fff';x.font='bold 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(MATCH.h+' : '+MATCH.a,270,100);x.font='bold 40px Arial';x.fillText(matchClock(),270,190);
+  const cr=MATCH.cr||[crestImg,null],put=(m,cx)=>{const w=m&&(m.naturalWidth||(m.getContext?m.width:0)),h=w&&(m.naturalHeight||m.height);if(!w)return 0;const k=Math.min(112/w,115/h);x.drawImage(m,cx-w*k/2,94-h*k/2,w*k,h*k);return 1};put(cr[0],68);if(!put(cr[1],450)){x.fillStyle='#8A8F96';x.beginPath();x.arc(450,100,50,0,7);x.fill()}stx.needsUpdate=true};dr();hooks.push(dr);
   // redrawn only when the score or the shown time changes (every tenth match second)
-  window.SCREENS=()=>{const k=MATCH.h+'|'+MATCH.a+'|'+(MATCH.t/10|0);if(k!==dr.k){dr.k=k;dr()}};
+  window.SCREENS=()=>{const k=MATCH.h+'|'+MATCH.a+'|'+(MATCH.t/10|0)+'|'+(MATCH.crv||0);if(k!==dr.k){dr.k=k;dr()}};
   [cA,Math.PI+cA].forEach(t=>{const p=se(t,D.roof.d0-1.9),m=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:stx})),bk=new THREE.Mesh(new THREE.BoxGeometry(9.4,4.9,.35),new THREE.MeshLambertMaterial({color:0x23272E}));m.position.set(p[0],D.roof.y-2.7,-p[1]);m.rotation.y=Math.atan2(-p[0],p[1]);bk.position.z=-.2;m.add(bk);roofTop.add(m)})}
 // roof-top details
 if(D.lattice){const lp=[],N=96,dd=D.roof.d1-.6;for(let i=0;i<N;i++){const a=se(TAU*i/N,dd),b=se(TAU*(i+1)/N,dd);const y0=RY+.04;lp.push(a[0],y0,-a[1],b[0],y0,-b[1],a[0],RY+2.6,-a[1],b[0],RY+2.6,-b[1],a[0],y0,-a[1],b[0],RY+2.6,-b[1],a[0],y0,-a[1],a[0],RY+2.6,-a[1])}
@@ -1010,19 +1016,34 @@ function menBuild(){if(MM_)MM_.all.forEach(m=>{scene.remove(m);m.geometry.dispos
   const kit=()=>aniso(new THREE.MeshLambertMaterial({color:0xffffff}),'fabric',.16,.5,.3),cy=(r1,r2)=>new THREE.CylinderGeometry(r1,r2,1,a),
     round=(r1,r2,cap)=>{const p=[],n=4;for(let i=0;i<=n;i++){const t=i/n*Math.PI/2;p.push(new THREE.Vector2(r2*Math.sin(t),-.5+cap*(1-Math.cos(t))))}for(let i=0;i<=n;i++){const t=(1-i/n)*Math.PI/2;p.push(new THREE.Vector2(r1*Math.sin(t),.5-cap*(1-Math.cos(t))))}return new THREE.LatheGeometry(p,a)};
   const foot=new THREE.BoxGeometry(.095,.085,.27,1,1,2);{const p=foot.attributes.position;for(let i=0;i<p.count;i++){if(p.getZ(i)>.1){p.setY(i,p.getY(i)>0?p.getY(i)-.035:p.getY(i));p.setX(i,p.getX(i)*.75)}}foot.computeVertexNormals()}
+  // the torso can carry a second colour in a pattern (js/teams.js); it comes with the instance, so all shirts stay one draw
+  const shirt=()=>{const m=new THREE.MeshLambertMaterial({color:0xffffff});m.onBeforeCompile=s=>{s.vertexShader='attribute vec4 aK;varying vec4 vKc;varying vec3 vKp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKc=aK;vKp=position;');
+      s.fragmentShader='varying vec4 vKc;varying vec3 vKp;\n'+s.fragmentShader.replace('#include <color_fragment>',`{float ty=floor(vKc.w+.01),n=(vKc.w-ty)*32.,x=vKp.x/.2,y=vKp.y,e=clamp(fwidth(x)*1.2,.02,.6),k=0.;
+        if(ty==1.||ty==8.){k=smoothstep(-e*n*.8,e*n*.8,-cos(x*n*1.5708));if(ty==8.)k*=1.-smoothstep(-.22,.12,y);}
+        else if(ty==2.)k=smoothstep(-.35,.35,cos((y-.1)*n*6.2832))*step(y,.3);
+        else if(ty==3.)k=smoothstep(-e,e,-x-y*2.3-.15);
+        else if(ty==4.)k=1.-smoothstep(.055,.085,abs(y-.1-abs(x)*.26));
+        else if(ty==5.)k=(1.-smoothstep(.1,.1+e*n*.5,abs(fract(x*n*.5+.5)-.5)))/(1.+e*n*.8);
+        else if(ty==6.)k=smoothstep(.1,.13,y);
+        else if(ty==7.)k=smoothstep(.35,.35+e,x*sign(vKp.z))*(1.-smoothstep(.62,.62+e,x*sign(vKp.z)));
+        else if(ty==9.)k=1.-smoothstep(.05,.075,abs(y-.06));
+        if(vKp.z<0.&&ty!=6.)k*=1.-smoothstep(.66,.6,abs(x))*smoothstep(-.14,-.12,y)*smoothstep(.3,.28,y);   // plain ground behind the number
+        diffuseColor.rgb*=mix(vColor,vKc.rgb,k);}`)};m.customProgramCacheKey=()=>'shirt';return aniso(m,'fabric',.16,.5,.3)};
   const chest=round(.205,.155,.09);chest.scale(1,1,.6);const pel=round(.165,.175,.1);pel.scale(1,1,.68);
-  const M=MM_={dirty:true,all,torso:mkI(chest,1,kit()),pel:mkI(pel,1,kit()),neck:mkI(cy(.052,.06),1),head:mkI(new THREE.SphereGeometry(.115,b,b*.7|0).scale(.92,1.12,1.02),1),hair:mkI(new THREE.SphereGeometry(.13,b,b*.6|0,0,TAU,0,Math.PI*.52).scale(.93,1.12,1.03),1),
+  const M=MM_={dirty:true,all,torso:mkI(chest,1,shirt()),pel:mkI(pel,1,kit()),neck:mkI(cy(.052,.06),1),head:mkI(new THREE.SphereGeometry(.115,b,b*.7|0).scale(.92,1.12,1.02),1),hair:mkI(new THREE.SphereGeometry(.13,b,b*.6|0,0,TAU,0,Math.PI*.52).scale(.93,1.12,1.03),1),
     slv:mkI(round(.066,.072,.05),2,kit()),uarm:mkI(round(.05,.042,.05),2),farm:mkI(round(.043,.033,.05),2),hand:mkI(new THREE.SphereGeometry(.048,a,a*.6|0),2),
     leg:mkI(round(.098,.112,.05),2,kit()),thigh:mkI(round(.082,.06,.05),2),shin:mkI(round(.064,.043,.05),2,kit()),foot:mkI(foot,2)};
   // shirt numbers: one atlas, the cell comes with the instance
   const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.font='bold 104px Arial';x.textAlign='center';x.textBaseline='middle';for(let i=0;i<12;i++)if(i)x.fillText(i,(i+.5)*1024/12,68,76);
   const pg=new THREE.PlaneGeometry(.2,.24);pg.rotateY(Math.PI);const nu=new THREE.InstancedBufferAttribute(new Float32Array(N),1);pg.setAttribute('aN',nu);
   const nm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  nm.onBeforeCompile=s=>{s.vertexShader='attribute float aN;\n'+s.vertexShader.replace('#include <uv_vertex>','vUv=vec2((uv.x+aN)/12.,uv.y);')};nm.customProgramCacheKey=()=>'shirtnum';M.num=mkI(pg,1,nm);M.num.castShadow=false;M.nu=nu}
+  nm.onBeforeCompile=s=>{s.vertexShader='attribute float aN;\n'+s.vertexShader.replace('#include <uv_vertex>','vUv=vec2((uv.x+aN)/12.,uv.y);')};nm.customProgramCacheKey=()=>'shirtnum';M.num=mkI(pg,1,nm);M.num.castShadow=false;M.nu=nu;
+  M.k2=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);chest.setAttribute('aK',M.k2);if(MEN.length)menColors()}
 const _c3=new THREE.Color();
 function menColors(){const M=MM_;M.dirty=false;MEN.forEach((o,i)=>{const C=o.col,s=(m,c)=>{for(let k=0;k<m.userData.k;k++)m.setColorAt(i*m.userData.k+k,_c3.setHex(c))};
-    s(M.torso,C.shirt);s(M.pel,C.shorts);s(M.neck,C.skin);s(M.head,C.skin);s(M.hair,C.hair);s(M.slv,C.shirt);s(M.uarm,C.skin);s(M.farm,C.skin);s(M.hand,o.i===0?0xF4F4F4:C.skin);s(M.leg,C.shorts);s(M.thigh,C.skin);s(M.shin,C.sock);s(M.foot,C.boot);
-    _c3.setHex(C.shirt);s(M.num,_c3.r+_c3.g>1.05?0x1A1A1A:0xFFFFFF);M.nu.setX(i,o.num)});M.nu.needsUpdate=true;M.all.forEach(m=>{if(m.instanceColor)m.instanceColor.needsUpdate=true})}
+    s(M.torso,C.shirt);s(M.pel,C.shorts);s(M.neck,C.skin);s(M.head,C.skin);s(M.hair,C.hair);s(M.slv,C.slv===undefined?C.shirt:C.slv);s(M.uarm,C.skin);s(M.farm,C.skin);s(M.hand,o.i===0?0xF4F4F4:C.skin);s(M.leg,C.shorts);s(M.thigh,C.skin);s(M.shin,C.sock);s(M.foot,C.boot);
+    _c3.setHex(C.pat?C.col2:C.shirt);M.k2.setXYZW(i,_c3.r,_c3.g,_c3.b,C.pat||0);
+    _c3.setHex(C.shirt);s(M.num,C.numc!==undefined?C.numc:_c3.r+_c3.g>1.05?0x1A1A1A:0xFFFFFF);M.nu.setX(i,o.num)});M.nu.needsUpdate=M.k2.needsUpdate=true;M.all.forEach(m=>{if(m.instanceColor)m.instanceColor.needsUpdate=true})}
 // a part between two joints: y along the bone, z as close to the given direction as it can be
 function bone(m,i,ax,ay,az,bx,by,bz,fx,fy,fz,ex=0){let x=ax-bx,y=ay-by,z=az-bz;const l=Math.sqrt(x*x+y*y+z*z)||1e-6;x/=l;y/=l;z/=l;const k=fx*x+fy*y+fz*z;fx-=k*x;fy-=k*y;fz-=k*z;const n=Math.sqrt(fx*fx+fy*fy+fz*fz)||1e-6;fx/=n;fy/=n;fz/=n;
   const e=m.instanceMatrix.array,q=i*16,L=l+ex;e[q]=y*fz-z*fy;e[q+1]=z*fx-x*fz;e[q+2]=x*fy-y*fx;e[q+3]=0;e[q+4]=x*L;e[q+5]=y*L;e[q+6]=z*L;e[q+7]=0;e[q+8]=fx;e[q+9]=fy;e[q+10]=fz;e[q+11]=0;e[q+12]=(ax+bx)/2;e[q+13]=(ay+by)/2;e[q+14]=(az+bz)/2;e[q+15]=1}
@@ -1110,7 +1131,7 @@ function playerMove(o,tx,tz,vmax,dt){if(o.dive){o.wx=o.vx;o.wz=o.vz;return}const
 function playerContacts(){const n=players.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=players[i],c=players[j],dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz);
     if(d>=PRAD*2)continue;const nx=d>1e-5?dx/d:1,nz=d>1e-5?dz/d:0,p=(PRAD*2-d)/2;a.x-=nx*p;a.z-=nz*p;c.x+=nx*p;c.z+=nz*p;
     const vn=(c.vx-a.vx)*nx+(c.vz-a.vz)*nz;if(vn<0){const J=-1.2*vn/2;a.vx-=J*nx;a.vz-=J*nz;c.vx+=J*nx;c.vz+=J*nz}}}
-function ballBodies(){const b=SIM.b;if(b.hold||b.y>1.95+BR)return;for(const o of players){if(o.kc>0||o===SIM.own||(o.i===0&&Math.abs(o.x)>HW-17))continue;const dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz),m=.26+BR;if(d>=m||d<1e-6)continue;
+function ballBodies(){const b=SIM.b;if(b.hold||(SIM.rp&&SIM.rp.free())||b.y>1.95+BR)return;for(const o of players){if(o.kc>0||o===SIM.own||(SIM.rp&&SIM.own&&SIM.rp.barred(o))||(o.i===0&&Math.abs(o.x)>HW-17))continue;const dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz),m=.26+BR;if(d>=m||d<1e-6)continue;
     const nx=dx/d,nz=dz/d;b.x=o.x+nx*m;b.z=o.z+nz*m;b.vx-=o.vx;b.vz-=o.vz;if(ballHit(b,nx,0,nz,.3,.3)>.5){SIM.last=o;o.kc=.15;SIM.kid++}b.vx+=o.vx;b.vz+=o.vz}}
 const SIM={b:newBall(),acc:0,T:0,own:null,last:null,kid:0,al:1,tg:0};
 players.forEach((o,i)=>{o.tm=i&1;o.i=i>>1;o.vx=o.vz=0;o.kc=o.kt=o.stun=0;o.sw=i;o.ox=o.x;o.oz=o.z;o.ry=0;o.hy=0;o.roll=0;o.up=0;o.kz=0;o.dive=null});
@@ -1125,8 +1146,8 @@ const rr=()=>SIM.rng(),gauss=()=>Math.sqrt(-2*Math.log(rr()+1e-9))*Math.cos(TAU*
 const mates=tm=>players.filter(o=>o.tm===tm),keeperOf=tm=>players[tm],hyp=Math.hypot;
 function newMatch(seed){SIM.seed=seed||((Date.now()%2147483000)+1);SIM.rng=prng(SIM.seed);MATCH.t=MATCH.h=MATCH.a=0;MATCH.msg='';SIM.half=1;SIM.dir=[1,-1];SIM.first=0;SIM.own=SIM.last=SIM.passTo=SIM.scorer=null;
   SIM.st={shots:[0,0],goals:[0,0],saves:[0,0],corners:[0,0],throws:0,gk:0,free:0,passes:0,done:0,tackles:0,post:0,poss:[0,0],own:0};
-  players.forEach(o=>{o.vx=o.vz=0;o.tc=o.dt=o.tt=0;o.hy=o.roll=0;o.dive=o.kk=o.an=o.hit=null;o.tk=0});setRestart('kick',0,0,0,0)}
-function setRestart(type,tm,x,z,wait){players.forEach(o=>{o.kk=null;o.tk=0});SIM.phase='dead';SIM.rs={type,tm,x,z,t:-(wait||0),placed:false,taker:null};SIM.own=SIM.passTo=null}
+  players.forEach(o=>{o.vx=o.vz=0;o.tc=o.dt=o.tt=0;o.hy=o.roll=0;o.dive=o.kk=o.an=o.hit=null;o.tk=0});if(SIM.rp)SIM.rp.reset();setRestart('kick',0,0,0,0)}
+function setRestart(type,tm,x,z,wait){if(SIM.rp)tm=SIM.rp.restart(type,tm);players.forEach(o=>{o.kk=null;o.tk=0});SIM.phase='dead';SIM.rs={type,tm,x,z,t:-(wait||0),placed:false,taker:null};SIM.own=SIM.passTo=null}
 // aim: the launch velocity that brings the ball to a point after time T, found by flying the real ball model and correcting
 function aimBall(p,to,T,w){let v=[(to[0]-p.x)/T,(to[1]-p.y)/T+GRAV*T/2,(to[2]-p.z)/T];const n=Math.max(8,Math.round(T*120)),dt=T/n;
   for(let k=0;k<5;k++){const b=Object.assign(newBall(),{x:p.x,y:p.y,z:p.z,vx:v[0],vy:v[1],vz:v[2],wx:w[0],wy:w[1],wz:w[2]});for(let i=0;i<n;i++)ballAir(b,dt);v[0]+=(to[0]-b.x)/T;v[1]+=(to[1]-b.y)/T;v[2]+=(to[2]-b.z)/T}return v}
@@ -1152,7 +1173,7 @@ function headPlan(){const S=SIM,b=S.b;if(S.own||b.hold||hyp(b.vx,b.vy,b.vz)>24||
   for(let i=3;i<7;i++){const p=S.pred[i];if(!p||p[1]<1.7||p[1]>2.3||Math.abs(p[0])>HW-.5||Math.abs(p[2])>HH)continue;const t=i*.1;
     for(const o of players){if(o.i===0||o.kc>0||o.stun>0)continue;const d=hyp(p[0]-o.x-o.vx*t*.6,p[2]-o.z-o.vz*t*.6)/(.25+t*2.6);if(d<bd){bd=d;best={o,p,t}}}if(best)break}
   if(!best)return;const o=best.o,d=S.dir[o.tm],n=Math.round(best.t/TICK)*TICK;o.kk={T:S.T+n-1e-6,free:true,x:best.p[0],z:best.p[2],face:Math.atan2(d*HW-best.p[0],-best.p[2]*.5)};o.an={clip:'header',T:S.T+n-TICK,lead:n,head:true}}
-function headBall(o){const S=SIM,b=S.b,d=S.dir[o.tm],gx=d*HW-b.x,dg=hyp(gx,b.z);o.kk=null;if(hyp(b.x-o.x,b.z-o.z)>.75||b.y<1.45||b.y>2.5||S.own){o.an.off=true;return}
+function headBall(o){if(SIM.rp&&SIM.rp.head(o))return;const S=SIM,b=S.b,d=S.dir[o.tm],gx=d*HW-b.x,dg=hyp(gx,b.z);o.kk=null;if(hyp(b.x-o.x,b.z-o.z)>.75||b.y<1.45||b.y>2.5||S.own){o.an.off=true;return}
   S.st.heads=(S.st.heads||0)+1;o.an.hit={x:b.x,y:b.y,z:b.z};S.passTo=null;const p=dg<13&&Math.abs(b.z)<9?null:pickPass(o,true);
   if(dg<13&&Math.abs(b.z)<9){const tz=(rr()<.5?-1:1)*(1+rr()*2.2)+gauss()*(.5+dg*.12),ty=Math.max(.2,.4+rr()*1.4+gauss()*.5),v=aimBall(b,[d*HW,ty,tz],dg/(12+rr()*4),[0,0,0]);kickBall(o,...v);S.st.shots[o.tm]++;S.shot={by:o,t:S.T,on:Math.abs(tz)<POST_Z&&ty<BAR_Y,aim:[tz,ty]};if(S.log)S.log.push({e:'shot',tm:o.tm,dg,free:false,head:true,t:MATCH.t})}
   else if(p&&hyp(p.m.x-b.x,p.m.z-b.z)<20){const m=p.m,L=hyp(m.x-b.x,m.z-b.z),T=.35+L*.045;kickBall(o,...aimBall(b,[m.x+m.vx*T*.7,.5,m.z+m.vz*T*.7],T,[0,0,0]));S.st.passes++;S.passTo=m}
@@ -1160,12 +1181,12 @@ function headBall(o){const S=SIM,b=S.b,d=S.dir[o.tm],gx=d*HW-b.x,dg=hyp(gx,b.z);
 function pickPass(o,min){const d=SIM.dir[o.tm];let best=null,bs=-1e9;for(const m of players){if(m.tm!==o.tm||m===o||(m.i===0&&(o.x*d>-10||min)))continue;
     const run=m.i>6&&m.x*d>-5&&m.x*d<HW-16&&rr()<.35?TUNE.through*d:0,X=m.x+run,L=hyp(X-o.x,m.z-o.z);if(L<5||L>42)continue;const lane=laneFree(o.x,o.z,X,m.z,o.tm),op=openAt(X,m.z,o.tm),pr=(X-o.x)*d,loft=lane<1.3&&L>16;
     const sc=clamp(pr,-15,22)*TUNE.progress+Math.min(loft?1.3:lane,4)*TUNE.lane+Math.min(op,7)*.28-Math.abs(L-15)*.045-(m.i===0?1.5:0)+rr()*1.4;if(sc>bs){bs=sc;best={m,sc,loft,run}}}return best}
-function shootBall(o,free){const b=SIM.b,d=SIM.dir[o.tm],gx=d*HW,dg=hyp(gx-b.x,b.z),side=rr()<.5?-1:1,sp=clamp(20+rr()*8+(dg-12)*.15,18,30);
+function shootBall(o,free){if(SIM.rp){SIM.rp.shot(o,free);return}const b=SIM.b,d=SIM.dir[o.tm],gx=d*HW,dg=hyp(gx-b.x,b.z),side=rr()<.5?-1:1,sp=clamp(20+rr()*8+(dg-12)*.15,18,30);
   const tz=side*(1.5+rr()*1.9)+gauss()*(.45+dg*.062),ty=Math.max(.2,.3+rr()*1.7+gauss()*(.2+dg*.026)),w=curl(free?'free':'shot',o,[gx,tz]),T=dg/sp,v=aimBall(b,[gx,ty,tz],T,w);
   kickBall(o,...v,...w);SIM.st.shots[o.tm]++;SIM.own=SIM.passTo=null;SIM.shot={by:o,t:SIM.T,on:Math.abs(tz)<POST_Z&&ty<BAR_Y,aim:[tz,ty]};if(SIM.log)SIM.log.push({e:'shot',tm:o.tm,dg,free:!!free,t:MATCH.t})}
 function crossBall(o){const d=SIM.dir[o.tm],b=SIM.b,x=d*(HW-6-rr()*5),z=-Math.sign(b.z)*(rr()*6-1)+gauss()*1.2,w=curl('cross',o,[x,z]);kickBall(o,...aimBall(b,[x,1.3,z],1.05+hyp(x-b.x,z-b.z)*.014,w),...w);SIM.st.passes++;SIM.own=SIM.passTo=null}
 // what the man on the ball does
-function decide(o){const b=SIM.b,d=SIM.dir[o.tm],gx=d*HW-o.x,dg=hyp(gx,o.z),ang=Math.abs(Math.atan2(POST_Z-o.z,Math.abs(gx))-Math.atan2(-POST_Z-o.z,Math.abs(gx))),pr=openAt(o.x,o.z,o.tm);
+function decide(o){if(SIM.rp&&SIM.rp.decide(o))return;const b=SIM.b,d=SIM.dir[o.tm],gx=d*HW-o.x,dg=hyp(gx,o.z),ang=Math.abs(Math.atan2(POST_Z-o.z,Math.abs(gx))-Math.atan2(-POST_Z-o.z,Math.abs(gx))),pr=openAt(o.x,o.z,o.tm);
   const ps=(dg<9?.95:dg<14?.75:dg<20?.45:dg<25?.3:dg<32?.17:0)*clamp(ang/.36,.05,1)*clamp(laneFree(o.x,o.z,d*HW,0,o.tm)/1.2,.35,1)*TUNE.shoot;
   if(rr()<ps){swing(o,'shot',.27,Math.atan2(gx,-o.z),()=>shootBall(o));return}
   if(Math.abs(o.z)>17&&Math.abs(gx)<20&&rr()<.45){swing(o,'shot',.25,Math.atan2(gx*.4,-o.z),()=>crossBall(o));return}
@@ -1175,8 +1196,8 @@ function dribble(o,dt){const b=SIM.b,d=SIM.dir[o.tm];
   if(o.kk){const s=Math.sin(o.kk.face)*.45,c=Math.cos(o.kk.face)*.45;playerMove(o,b.x-s+b.vx*.4,b.z-c+b.vz*.4,6,dt);playKick(o);return}
   let gx=d*HW-o.x,gz=-o.z*(Math.abs(gx)<26?1:.25);let L=hyp(gx,gz)||1,ux=gx/L,uz=gz/L;
   for(const q of players)if(q.tm!==o.tm){const ex=o.x-q.x,ez=o.z-q.z,e=hyp(ex,ez);if(e<5&&-(ex*ux+ez*uz)>-.5){const f=(5-e)*.22;const side=(ux*ez-uz*ex)>0?1:-1;ux+=-uz*side*f;uz+=ux*side*f}}
-  if(Math.abs(o.z)>HH-3&&Math.sign(uz)===Math.sign(o.z))uz=-uz*.5;L=hyp(ux,uz)||1;ux/=L;uz/=L;
-  const db=hyp(b.x-o.x,b.z-o.z);playerMove(o,b.x+ux*(db<.9?1.6:0)+b.vx*.12,b.z+uz*(db<.9?1.6:0)+b.vz*.12,5.8,dt);
+  if(Math.abs(o.z)>HH-3&&Math.sign(uz)===Math.sign(o.z))uz=-uz*.5;L=hyp(ux,uz)||1;ux/=L;uz/=L;if(SIM.rp&&SIM.rp.act){const m=SIM.rp.due?.8:.45;if(ux*d<m){ux=m*d;uz=(uz<0?-1:1)*Math.sqrt(1-m*m)}}
+  const db=hyp(b.x-o.x,b.z-o.z);if(SIM.rp&&SIM.rp.act&&db>.85)playerMove(o,b.x+(b.x-o.x)*2+b.vx*.3,b.z+(b.z-o.z)*2+b.vz*.3,7,dt);else playerMove(o,b.x+ux*(db<.9?1.6:0)+b.vx*.12,b.z+uz*(db<.9?1.6:0)+b.vz*.12,5.8,dt);
   o.tt-=dt;if(db<.95&&o.tt<=0&&b.y<.9){const v=Math.min(6.6,hyp(o.vx,o.vz)*.8+2.4),kc=o.kc;kickBall(o,ux*v,.2,uz*v,...rollSpin(ux*v,uz*v));o.kc=Math.max(kc,.1);o.kt=0;SIM.kid--;o.tt=.36}
   o.dt-=dt*(openAt(o.x,o.z,o.tm)<2.6?2:1);if(o.dt<=0&&db<1.1){o.dt=.3+rr()*.35;decide(o)}}
 // where everybody without the ball wants to be
@@ -1222,7 +1243,7 @@ function keeperBody(o,dt){const D=o.dive,b=SIM.b,near=Math.abs(b.x-o.x)<4&&Math.
   if(D.t>D.hold&&D.a<.02){o.dive=null;o.roll=0}}
 const UPH=[[0,.94],[.24,.6],[.5,.5],[.7,.56],[1,.93]],upHip=u=>{let i=0;while(i<UPH.length-2&&UPH[i+1][0]<u)i++;const a=UPH[i],b=UPH[i+1],f=clamp((u-a[0])/(b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*f};   // hip height above the feet while getting up
 // the keeper's body is a capsule from feet to raised hands
-function keeperTouch(o){const b=SIM.b;if(b.hold||o.kc>0||Math.abs(o.x)<HW-17||Math.abs(o.z)>20)return;
+function keeperTouch(o){const b=SIM.b;if(b.hold||(SIM.rp&&SIM.rp.free())||o.kc>0||Math.abs(o.x)<HW-17||Math.abs(o.z)>20)return;
   const c=Math.cos(o.roll),s=Math.sin(o.roll),sg=o.kz||0,H=1.75+.55*o.up,uy=c,uz=sg*Math.abs(s),y0=.1+o.hy+.2*Math.abs(s),t=clamp((b.y-y0)*uy+(b.z-o.z)*uz,0,H),dx=b.x-o.x,dy=b.y-y0-uy*t,dz=b.z-o.z-uz*t,q=hyp(dx,dy,dz),R=BR+.34;if(q>R)return;
   const sp=hyp(b.vx-o.vx,b.vy,b.vz-o.vz),shot=SIM.shot&&SIM.shot.by.tm!==o.tm&&SIM.T-SIM.shot.t<2.5;if(shot){const g=flyTo(b,-SIM.dir[o.tm],HW,1);   // a save only if it was going in
     if(g&&g.gz!==null&&Math.abs(g.gz)<POST_Z&&g.gy<BAR_Y){SIM.st.saves[o.tm]++;if(SIM.log)SIM.log.push({e:'save',tm:o.tm,t:MATCH.t,dive:!!o.dive})}SIM.shot=null}
@@ -1230,17 +1251,17 @@ function keeperTouch(o){const b=SIM.b;if(b.hold||o.kc>0||Math.abs(o.x)<HW-17||Ma
   else{const n=q>1e-4?[dx/q,dy/q,dz/q]:[SIM.dir[o.tm],0,0];n[0]=SIM.dir[o.tm]*Math.max(.35,Math.abs(n[0]));n[2]+=sg*.5;const l=hyp(...n);ballHit(b,n[0]/l,n[1]/l,n[2]/l,.35,.3);SIM.last=o;o.kc=.4;SIM.own=null}}
 const BEHIND=.55;
 function brain(dt){const b=SIM.b,S=SIM;if(S.phase==='new'||!S.rng)newMatch(S.seed);
-  if(S.phase!=='ht'&&S.phase!=='ft')MATCH.t=Math.min(MATCH.t+dt*MX,S.half*HALF);
+  if(S.phase!=='ht'&&S.phase!=='ft')MATCH.t=S.rp?S.rp.clock(dt):Math.min(MATCH.t+dt*MX,S.half*HALF);
   if(S.phase==='play'){if(S.own)S.poss=S.own.tm;else if(S.last)S.poss=S.passTo?S.passTo.tm:S.last.tm;S.st.poss[S.poss]+=dt;
-    if(MATCH.t>=S.half*HALF&&!(S.shot&&S.T-S.shot.t<2)){if(S.half===1){S.phase='ht';S.pt=6;MATCH.msg='ht'}else{S.phase='ft';S.pt=14;MATCH.msg='ft'}S.own=null;b.hold=false;refBlow()}}
+    if((S.rp?S.rp.halfOver():MATCH.t>=S.half*HALF)&&!(S.shot&&S.T-S.shot.t<2)){if(S.half===1){S.phase='ht';S.pt=6;MATCH.msg='ht'}else{S.phase='ft';S.pt=14;MATCH.msg='ft'}S.own=null;b.hold=false;refBlow()}}
   if(S.phase==='ht'||S.phase==='ft'){S.pt-=dt;players.forEach(o=>{playerMove(o,o.x*.9,HH-3-(o.i%4),2.2,dt)});
-    if(S.pt<=0){if(S.phase==='ht'){S.half=2;S.dir=[-1,1];MATCH.msg='';MATCH.t=HALF;S.scorer=null;setRestart('kick',1,0,0,0)}else newMatch()}return}
+    if(S.pt<=0){if(S.phase==='ht'){S.half=2;S.dir=[-1,1];MATCH.msg='';MATCH.t=HALF;S.scorer=null;setRestart('kick',1,0,0,0)}else if(!S.rp)newMatch()}return}
   if(S.phase==='dead'){deadBall(dt);return}
   // look ahead along the ball's path to see who can meet it first
   if(--S.pn<=0){S.pn=5;const q=Object.assign({},b);S.pred.length=0;for(let i=0;i<30;i++){S.pred.push([q.x,q.y,q.z]);for(let k=0;k<6;k++)ballStep(q,TICK)}
     S.ch=[0,1].map(tm=>{let best=null,bt=1e9;for(const o of players){if(o.tm!==tm||o.stun>0)continue;if(o.i===0&&!(Math.abs(b.x+S.dir[tm]*HW)<15&&Math.abs(b.z)<17))continue;
-        let t=3;for(let i=0;i<30;i++){const p=S.pred[i];if(p[1]<1.6&&hyp(p[0]-o.x,p[2]-o.z)<.5+i*.1*6.6){t=i*.1;break}}if(t===3)t+=hyp(b.x-o.x,b.z-o.z)*.1;if(o===S.passTo)t-=.35;if(o.i===0)t+=.35;if(t<bt){bt=t;best=o;o.it=t}}return best});headPlan()}
-  if(S.own&&(hyp(b.x-S.own.x,b.z-S.own.z)>2.4))S.own=null;
+        let t=3;for(let i=0;i<30;i++){const p=S.pred[i];if(p[1]<1.6&&hyp(p[0]-o.x,p[2]-o.z)<.5+i*.1*6.6){t=i*.1;break}}if(t===3)t+=hyp(b.x-o.x,b.z-o.z)*.1;if(o===S.passTo)t-=.35;if(o.i===0)t+=.35;if(t<bt){bt=t;best=o;o.it=t}}return best});if(S.rp)S.rp.chase();headPlan()}
+  if(S.own&&!b.hold&&hyp(b.x-S.own.x,b.z-S.own.z)>2.4)S.own=null;
   // a keeper with the ball in his hands waits, then throws or kicks it out
   if(b.hold&&S.own&&S.own.i===0){const o=S.own,d=S.dir[o.tm];S.held-=dt;if(S.held<=.33&&!o.dive&&!o.an)o.an={clip:'throw',T:S.T+S.held-TICK,lead:.33};playerMove(o,clamp(o.x,-HW+3,HW-3),o.z*.9,2,dt);{const s=Math.abs(Math.sin(o.roll)),h=1.15+.85*s;b.x=o.x+d*(.35-.2*s);b.z=o.z+(o.kz||0)*s*h;b.y=Math.max(GROUND_Y,.1+o.hy+.2*s+Math.cos(o.roll)*h)}b.vx=o.vx;b.vz=o.vz;if(b.x*-d>HW-.5)b.x=-d*(HW-.5);
     if(S.held<=0&&!o.dive){const p=pickPass(o,true);b.hold=false;if(p)passBall(o,p.m,p.loft||hyp(p.m.x-o.x,p.m.z-o.z)>18);else kickBall(o,d*20,9,0);o.kc=.8;o.hit=null}}
@@ -1257,11 +1278,12 @@ function brain(dt){const b=SIM.b,S=SIM;if(S.phase==='new'||!S.rng)newMatch(S.see
   players.forEach(o=>{if(o.kk&&o.kk.free&&S.T>=o.kk.T)headBall(o);if(o.tk&&S.T>=o.tk)tackleHit(o)});if(S.phase!=='play')return;touches(dt);bounds()}
 // first touches, interceptions and tackles
 function touches(dt){const b=SIM.b,S=SIM;if(b.hold)return;let o=null,m=.95;const quick=hyp(b.vx,b.vz)>8;   // a fast pass is harder to cut out than a slow ball
-  for(const q of players){if(q.kc>0||q.stun>0||q===S.own)continue;const d=hyp(q.x-b.x,q.z-b.z)*(quick&&S.passTo&&!S.own?(q.tm===S.passTo.tm?1/TUNE.recv:1/TUNE.cut):1);if(b.y<1.5&&d<m){m=d;o=q}}
+  for(const q of players){if(q.kc>0||q.stun>0||q===S.own||(S.rp&&S.rp.barred(q)))continue;const d=hyp(q.x-b.x,q.z-b.z)*(quick&&S.passTo&&!S.own?(q.tm===S.passTo.tm?1/TUNE.recv:1/TUNE.cut):1);if(b.y<1.5&&d<m){m=d;o=q}}
   if(!o)return;if(!S.own&&o.i===0&&Math.abs(o.x)>HW-16.5)return;   // the keeper uses his hands (keeperTouch)
   if(S.own){if(S.own.tm===o.tm)return;if(o.tc>S.T||S.tg>S.T)return;o.tc=S.T+TUNE.tackleGap;S.tg=S.T+TUNE.gap;S.st.tackles++;const k=footFor(o,Math.atan2(b.x-o.x,b.z-o.z));o.tk=S.T+9*TICK-1e-6;o.an={clip:k?'tackle':'tackleL',T:S.T+8*TICK,lead:9*TICK,k};return}
   if(sp0(o,b))own(o);else o.kc=.25}
 function tackleHit(o){const b=SIM.b,S=SIM;o.tk=0;if(!S.own||S.own.tm===o.tm||b.hold||hyp(b.x-o.x,b.z-o.z)>1.25)return;o.hit={T:S.T-TICK,x:b.x,y:b.y,z:b.z};
+    const du=S.rp?S.rp.duel(o):-1;if(du===0){o.stun=.55;return}if(du===1){S.own.stun=.45;S.own.kc=.6;own(o);return}
     if(rr()<TUNE.foul&&Math.abs(b.x)<HW-17){S.st.free++;refBlow();const tm=S.own.tm;S.own.stun=.8;setRestart('free',tm,b.x,b.z,.6);return}
     if(rr()<TUNE.tackle){S.own.stun=.45;S.own.kc=.6;own(o)}else o.stun=.55}
 const sp0=(o,b)=>{const sp=hyp(b.vx-o.vx,b.vy,b.vz-o.vz);return rr()<(sp<13?.96:sp<20?.6:.22)};
@@ -1270,6 +1292,7 @@ function refBlow(){if(AUD.ctx&&AUD.ctx.state==='running')whistle()}
 // lines and goals
 function bounds(){const b=SIM.b,S=SIM;if(b.hold||S.phase!=='play')return;const ax=Math.abs(b.x),sx=Math.sign(b.x),sz=Math.sign(b.z)||1;
   if(ax>HW+BR){const def=S.dir[0]===-sx?0:1;                   // the team whose goal is on this side
+    if(b.inG&&S.rp&&!S.rp.goal(1-def,def))return;
     if(b.inG){const tm=1-def;MATCH[tm?'a':'h']++;S.st.goals[tm]++;if(S.last&&S.last.tm===def)S.st.own++;S.scorer=S.last&&S.last.tm===tm?S.last:mates(tm)[9];MATCH.msg='goal';if(S.log)S.log.push({e:'goal',tm,t:MATCH.t,z:b.z,y:b.y});S.shot=null;refBlow();setRestart('kick',def,0,0,4.5);return}
     S.shot=null;if(b.post)S.st.post++;const l=S.last?S.last.tm:def;if(l===def){S.st.corners[1-def]++;setRestart('corner',1-def,sx*(HW-.3),sz*(HH-.3),1.1)}else{S.st.gk++;setRestart('gk',def,sx*(HW-5.5),sz*4,1.1)}}
   else if(Math.abs(b.z)>HH+BR){S.shot=null;S.st.throws++;setRestart('throw',S.last?1-S.last.tm:0,clamp(b.x,-HW+1,HW-1),sz*(HH+.25),.7)}}
@@ -1279,31 +1302,36 @@ function deadBall(dt){const S=SIM,r=S.rs,b=S.b,d=S.dir[r.tm];r.t+=dt;
       else playerMove(o,o.x+o.vx*.3,o.z+o.vz*.3,2,dt)});return}
   if(!r.placed){r.placed=true;MATCH.msg='';placeBall(r.x,r.z);b.hold=true;b.post=0;
     let t=null,m=1e9;if(r.type==='gk')t=keeperOf(r.tm);else if(r.type==='kick')t=mates(r.tm)[9];else mates(r.tm).forEach(o=>{if(o.i===0)return;const q=hyp(o.x-r.x,o.z-r.z);if(q<m){m=q;t=o}});r.taker=t;
+    if(r.type==='pen')r.taker=mates(r.tm)[9];
     // a wall of three for a free kick in range
     r.wall=[];if(r.type==='free'&&hyp(d*HW-r.x,r.z)<31){const L=hyp(d*HW-r.x,r.z),ux=(d*HW-r.x)/L,uz=-r.z/L;mates(1-r.tm).filter(o=>o.i>0).sort((p,q)=>hyp(p.x-r.x,p.z-r.z)-hyp(q.x-r.x,q.z-r.z)).slice(0,3).forEach((o,i)=>r.wall.push([o,r.x+ux*9.15-uz*(i-1)*.8,r.z+uz*9.15+ux*(i-1)*.8]))}}
   if(r.type==='throw')b.y=2.15;
   let ready=true,T=r.taker,tx,tz;
   if(r.type==='kick'){tx=r.x-d*BEHIND;tz=.15}else if(r.type==='throw'){tx=r.x;tz=r.z+Math.sign(r.z)*.05}else if(r.type==='corner'){tx=r.x+Math.sign(r.x)*.4;tz=r.z+Math.sign(r.z)*.4}else{const gz=-r.z*.3,L=hyp(d*HW-r.x,gz)||1;tx=r.x-(d*HW-r.x)/L*BEHIND;tz=r.z-gz/L*BEHIND}
   players.forEach(o=>{let p;const w=r.wall&&r.wall.find(q=>q[0]===o);if(o===T)p=[tx,tz];else if(w)p=[w[1],w[2]];
+    else if(r.type==='pen')p=o.i===0?(o.tm===r.tm?shape(o):[d*(HW-.25),0]):[d*(HW-18.6-(o.i%3)*1.4),(o.i-5.5)*3+(o.tm?1.2:0)];
     else if(r.type==='kick'){const q=KO_HOME[o.i],g=S.dir[o.tm];p=o.tm===r.tm?[q[0]*g,q[1]]:o.i===9?[-11*g,-4]:o.i===10?[-11*g,4]:[q[0]*g,q[1]]}
     else{S.poss=r.tm;p=shape(o);if(r.type==='corner'&&o.i>0){const g=S.dir[r.tm]*HW;if(o.tm===r.tm?o.i>4:o.i<9)p=[g-Math.sign(g)*(4+(o.i*2.3)%8),((o.i*3.7)%11)-5.5]}
       if(o.tm!==r.tm&&o.i>0){const L=hyp(p[0]-r.x,p[1]-r.z);if(L<9.15){const f=9.3/(L||1);p=[r.x+(p[0]-r.x)*f,r.z+(p[1]-r.z)*f];p[0]=clamp(p[0],-HW+1,HW-1);p[1]=clamp(p[1],-HH+1,HH-1)}}}
     playerMove(o,p[0],p[1],o===T?6.8:6.2,dt);if(o===T||r.type==='kick'){if(hyp(o.x-p[0],o.z-p[1])>(o===T?(r.t>6?1.2:.35):2.5))ready=false}});
-  if(!r.go){if(!(ready&&r.t>(r.type==='throw'?.6:1.2))&&r.t<9)return;const n=(r.type==='throw'?20:17)*TICK;r.go=S.T+n-1e-6;if(r.type==='throw')T.an={clip:'throw',T:S.T+n-TICK,lead:n};else{const k=footFor(T,Math.atan2(b.x-T.x,b.z-T.z));T.an={clip:(r.type==='kick'?'pass':'shot')+(k?'':'L'),T:S.T+n-TICK,lead:n,k}}}
+  if(!r.go){if(S.rp&&S.rp.wait(r))return;if(!(ready&&r.t>(r.type==='throw'?.6:1.2))&&r.t<9)return;const n=(r.type==='throw'?20:17)*TICK;r.go=S.T+n-1e-6;if(r.type==='throw')T.an={clip:'throw',T:S.T+n-TICK,lead:n};else{const k=footFor(T,Math.atan2(b.x-T.x,b.z-T.z));T.an={clip:(r.type==='kick'?'pass':'shot')+(k?'':'L'),T:S.T+n-TICK,lead:n,k}}}
   if(S.T<r.go)return;
   // take it
   b.hold=false;S.phase='play';S.own=null;S.last=T;S.shot=null;S.pn=0;players.forEach(o=>{o.tc=0});
   if(r.type==='kick'){MATCH.msg='';passBall(T,mates(r.tm)[10])}
   else if(r.type==='throw'){let m=null,q=1e9;mates(r.tm).forEach(o=>{if(o===T||o.i===0)return;const L=hyp(o.x-r.x,o.z-r.z);if(L>3&&L<24){const s=L*.5-Math.min(8,openAt(o.x,o.z,r.tm));if(s<q){q=s;m=o}}});const to=m?[m.x+m.vx*.4,.7,m.z+m.vz*.4]:[r.x+d*8,.5,r.z*.75],L=hyp(to[0]-r.x,to[2]-r.z);kickBall(T,...aimBall(b,to,.4+L*.045,[0,0,0]));T.kt=0;T.hit=null;S.passTo=m}
   else if(r.type==='corner')crossBall(T);
-  else if(r.type==='free'&&hyp(d*HW-r.x,r.z)<31)shootBall(T,true);
+  else if(r.type==='pen'||(r.type==='free'&&hyp(d*HW-r.x,r.z)<31))shootBall(T,true);
   else{const p=pickPass(T,true);if(p)passBall(T,p.m,p.loft||hyp(p.m.x-T.x,p.m.z-T.z)>22);else kickBall(T,d*19,9,0)}
   T.kc=.7}
 function simTick(){const b=SIM.b,dt=TICK;SIM.T+=dt;b.ox=b.x;b.oy=b.y;b.oz=b.z;
   players.forEach(o=>{o.ox=o.x;o.oz=o.z;o.kc-=dt;o.kt-=dt;o.stun-=dt});
   brain(dt);keeperBody(players[0],dt);keeperBody(players[1],dt);
   players.forEach(o=>{o.x+=o.vx*dt;o.z+=o.vz*dt});playerContacts();
-  for(let k=0;k<SUB;k++){ballStep(b,dt/SUB);if(SIM.phase!=='dead'||SIM.rs.t<0){ballBodies();keeperTouch(players[0]);keeperTouch(players[1])}}}
+  for(let k=0;k<SUB;k++){ballStep(b,dt/SUB);if(SIM.phase!=='dead'||SIM.rs.t<0){ballBodies();keeperTouch(players[0]);keeperTouch(players[1])}}
+  if(SIM.rp)SIM.rp.tick(dt)}
+// the match clock as text; the second half and stoppage time as on television
+function matchClock(){const f=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60|0).padStart(2,'0'),R=MATCH.rp,e=R?R.over():0;return e?f(e)+' +'+((MATCH.t-e)/60+1|0):f(R?MATCH.t:Math.min(5400,MATCH.t))}
 function posePlayers(dt){const b=SIM.b,al=SIM.al;
   players.forEach(o=>{const x=o.ox+(o.x-o.ox)*al,z=o.oz+(o.z-o.oz)*al,v=o.dive?0:Math.hypot(o.vx,o.vz),face=Math.atan2(b.x-x,b.z-z),run=Math.atan2(o.vx,o.vz),threat=o.i===0&&(o.want||o.k&&o.k.e);
     // fast runs face where they go; slower ones without the ball keep an eye on it, stepping sideways or backwards
@@ -1312,9 +1340,9 @@ function posePlayers(dt){const b=SIM.b,al=SIM.al;
     o.g.position.set(x,.05+o.hy+.2*Math.abs(Math.sin(o.roll)),z);o.g.rotation.set(0,o.ry,o.roll);
   })}
 const _bq=new THREE.Quaternion(),_ba=new THREE.Vector3();
-function animateGame(now,dt){
+function animateGame(now,dt){dt*=SIM.sp||1;
   ball.visible=players[0].g.visible;
-  if(ball.visible){SIM.acc=Math.min(SIM.acc+dt,.1);while(SIM.acc>=TICK){SIM.acc-=TICK;simTick()}SIM.al=SIM.acc/TICK;
+  if(ball.visible){SIM.acc=Math.min(SIM.acc+dt,.1*(SIM.sp||1));while(SIM.acc>=TICK){SIM.acc-=TICK;simTick()}SIM.al=SIM.acc/TICK;
     const b=SIM.b,a=SIM.al,w=Math.hypot(b.wx,b.wy,b.wz);ball.position.set(b.ox+(b.x-b.ox)*a,b.oy+(b.y-b.oy)*a,b.oz+(b.z-b.oz)*a);
     if(w>.01){_ba.set(b.wx/w,b.wy/w,b.wz/w);ball.quaternion.premultiply(_bq.setFromAxisAngle(_ba,w*dt))}
     posePlayers(dt)}
@@ -1494,7 +1522,7 @@ const flagStep=now=>{
   flags.forEach(f=>{let tgt=1;
     if(seat&&f.c){_fa.copy(seatPos);for(const P of FPTS){_fb.copy(P).sub(_fa);const L=_fb.length();_fb.multiplyScalar(1/L);_fv.copy(f.c).sub(_fa);const tt=_fv.dot(_fb);
       if(tt>0&&tt<L&&_fv.addScaledVector(_fb,-tt).length()<f.r+1.4){tgt=.07;break}}}
-    f.op+=(tgt-f.op)*.12;if(Math.abs(f.mat.opacity-f.op)>.004)f.mat.opacity=f.op});
+    f.op+=(tgt-f.op)*.12;if(Math.abs(f.mat.opacity-f.op)>.004)f.mat.opacity=f.op;if(f.g)f.g.children[0].visible=f.op>.45});
   (window.BANN||[]).forEach(b=>{let tgt=1;
     if(seat){_fa.copy(seatPos);out:for(const P of FPTS){_fb.copy(P).sub(_fa);const L=_fb.length();_fb.multiplyScalar(1/L);
       for(const c of b.cs){_fv.copy(c).sub(_fa);const tt=_fv.dot(_fb);if(tt>0&&tt<L&&_fv.addScaledVector(_fb,-tt).length()<b.r){tgt=.06;break out}}}}
@@ -2386,13 +2414,13 @@ function frame(){
   else{wantPos.copy(seatPos);wantLook.set(seatPos.x+Math.sin(sy)*Math.cos(sp)*10,seatPos.y+Math.sin(sp)*10,seatPos.z+Math.cos(sy)*Math.cos(sp)*10)}
   labG.visible=markP.visible=markM.visible=curView!=='tix';
   if(snapCam){snapCam=false;camera.position.copy(wantPos);look.copy(wantLook)}   // jump (no fly-through) into and out of the concourse
-  if(mode==='tv'){snapCam=false;tvStep(dtt)}else{
+  if(mode==='tv'){snapCam=false;tvStep(dtt*(entr.on?1:SIM.sp||1))}else{
   $('tvbug').hidden=true;camera.position.lerp(wantPos,1-Math.exp(-dtt*6));look.lerp(wantLook,1-Math.exp(-dtt*(mode==='seat'?15:6)));camera.lookAt(look);
   // near plane follows the camera distance: the further out, the further the near plane, so the depth buffer keeps
   // enough precision for the roof rings and the paved layers outside (no grey/white flicker from the overview)
   const nr=mode==='seat'?.25:clamp(camera.position.distanceTo(look)*.012,.25,2);
   const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}}
-  menStep(dtt);grassStep(now);contactStep();
+  menStep(dtt*(entr.on?1:SIM.sp||1));grassStep(now);contactStep();
   MOD.update(camera,grassQ);crowdLod();WX.frame(dtt,camera,wxDist(),wxLight(),curView==='tix');FOUNTAIN.step(dtt,camera,wxLight(),nightE,Math.tan(camera.fov*Math.PI/360)/renderer.domElement.height);LIT.shadows(renderer,camera,look.z>EXT-26||Math.abs(look.x)>EXT);GFX.render(scene,camera);PERF.end();requestAnimationFrame(frame);
 }
 camera.position.set(0,EXT*1.5,EXT*1.5);
@@ -2473,10 +2501,10 @@ function tvStep(dt){
   tvBug(play)}
 // score bug: teams, score and clock in the top-left corner, under the Back button (and under the top bar where that wraps)
 function tvBug(play){const b=$('tvbug'),show=mode==='tv'&&(play||entr.on);if(b.hidden===show)b.hidden=!show;if(!show)return;
-  const s=entr.on?0:Math.min(5400,MATCH.t),hs=entr.on?0:MATCH.h,as=entr.on?0:MATCH.a,mg=entr.on?'':MATCH.msg,key=[lang,mg,MATCH.opp,MATCH.h,MATCH.a,s|0,innerWidth,camera.aspect.toFixed(3)].join();if(key===TV.ui)return;TV.ui=key;
-  $('tvh').textContent=t('tvHome');$('tva').textContent=MATCH.opp||t('tvAway');$('tvs').textContent=hs+'–'+as;$('tvm').hidden=!mg;if(mg)$('tvm').textContent=t('mt_'+mg);$('tvc').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60|0).padStart(2,'0');
+  const s=entr.on?0:MATCH.t,hs=entr.on?0:MATCH.h,as=entr.on?0:MATCH.a,mg=entr.on?'':MATCH.msg,key=[lang,mg,MATCH.opp,MATCH.crv,SIM.rp?SIM.rp.said:'',MATCH.h,MATCH.a,s|0,innerWidth,camera.aspect.toFixed(3)].join();if(key===TV.ui)return;TV.ui=key;
+  $('tvh').textContent=KITS.name(0)||t('tvHome');$('tva').textContent=KITS.name(1)||MATCH.opp||t('tvAway');$('tvs').textContent=hs+'–'+as;$('tvm').hidden=!mg;if(mg)$('tvm').textContent=t('mt_'+mg)+(mg==='goal'&&SIM.rp?' '+SIM.rp.said:'');$('tvc').textContent=entr.on?'00:00':matchClock();
   tvPlace()}
-if(D.crestImg)$('tvcr').src=D.crestImg;else $('tvcr').remove();
+if(D.crestImg)$('tvcr').src=D.crestImg;
 $('tvbug').style.setProperty('--tva','#'+D.kits.away.shirt.toString(16).padStart(6,'0'));
 function tvPlace(){const b=$('tvbug'),v=$('view').getBoundingClientRect(),B=$('back').getBoundingClientRect(),r=b.getBoundingClientRect();let y=B.bottom-v.top+10;
   [...$('hud').children].forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.left<v.left+14+r.width+8&&q.bottom-v.top+8>y)y=q.bottom-v.top+8});b.style.top=y+'px'}
@@ -2662,6 +2690,7 @@ $('lang').onclick=()=>{lang=lang==='bg'?'en':'bg';applyLang()};
 .gb.W{background:#1B9A5A}.gb.D{background:#6B7280}.gb.L{background:#C0392B}
 .gtag{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 6px;font-size:12px;font-weight:700;margin-left:6px}
 </style>
+<script src="js/replay.js?v=1"></script>
 <script type="application/json" id="games-fallback">
 {"team": "CSKA Sofia", "season": "2026-27", "source": "Wikipedia, “2026–27 PFC CSKA Sofia season” (CC BY-SA 4.0)", "updated": "2026-12-28", "sourceUrl": "https://en.wikipedia.org/wiki/2026%E2%80%9327_PFC_CSKA_Sofia_season", "games": [{"date": "2026-07-09", "comp": "Europa League Q1", "home": "CSKA Sofia", "away": "Derry City", "score": "3-2", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "home", "m": 20}, {"t": "away", "m": 31}, {"t": "home", "m": 42}, {"t": "home", "m": 53}, {"t": "away", "m": 89}]}, {"date": "2026-07-16", "comp": "Europa League Q1", "home": "Derry City", "away": "CSKA Sofia", "score": "1-2", "venue": "Ryan McBride Brandywell Stadium", "goals": [{"t": "home", "m": 47}, {"t": "away", "m": 76}, {"t": "away", "m": 90, "x": 18, "og": true}]}, {"date": "2026-07-20", "comp": "efbet League MD1", "home": "Slavia Sofia", "away": "CSKA Sofia", "score": "0-0", "venue": "Stadion Aleksandar Shalamanov", "goals": []}, {"date": "2026-07-23", "comp": "Europa League Q2", "home": "Qarabag", "away": "CSKA Sofia", "score": "0-0", "venue": "Tofiq Bahramov Republican Stadium", "goals": []}, {"date": "2026-07-27", "comp": "efbet League MD2", "home": "CSKA Sofia", "away": "Botev Plovdiv", "score": "3-2", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 38}, {"t": "home", "m": 41}, {"t": "home", "m": 89}, {"t": "home", "m": 90, "x": 1}, {"t": "away", "m": 90, "x": 3}]}, {"date": "2026-07-30", "comp": "Europa League Q2", "home": "CSKA Sofia", "away": "Qarabag", "score": "0-0", "note": "5-4 pens", "venue": "Natsionalen stadion Vasil Levski", "goals": []}, {"date": "2026-08-02", "comp": "efbet League MD3", "home": "CSKA Sofia", "away": "Dunav Ruse", "score": "2-1", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 10}, {"t": "home", "m": 17}, {"t": "home", "m": 79}]}, {"date": "2026-08-06", "comp": "Europa League Q3", "home": "Maccabi Tel Aviv", "away": "CSKA Sofia", "score": "0-3", "venue": "Adjarabet Arena", "goals": [{"t": "away", "m": 9}, {"t": "away", "m": 29}, {"t": "away", "m": 90}]}, {"date": "2026-08-09", "comp": "efbet League MD4", "home": "Septemvri Sofia", "away": "CSKA Sofia", "score": "0-3", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 45, "pen": true}, {"t": "away", "m": 72}, {"t": "away", "m": 81}]}, {"date": "2026-08-13", "comp": "Europa League Q3", "home": "CSKA Sofia", "away": "Maccabi Tel Aviv", "score": "1-3", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 12}, {"t": "away", "m": 61}, {"t": "home", "m": 66}, {"t": "away", "m": 69}]}, {"date": "2026-08-16", "comp": "efbet League MD5", "home": "CSKA Sofia", "away": "Botev Vratsa", "score": "5-0", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "home", "m": 12}, {"t": "home", "m": 38}, {"t": "home", "m": 65}, {"t": "home", "m": 72}, {"t": "home", "m": 79}]}, {"date": "2026-08-20", "comp": "Europa League play-off", "home": "OFI Crete", "away": "CSKA Sofia", "score": "3-0", "venue": "Pankritio Stadium", "goals": [{"t": "home", "m": 19}, {"t": "home", "m": 51, "pen": true}, {"t": "home", "m": 90, "x": 5}]}, {"date": "2026-08-27", "comp": "Europa League play-off", "home": "CSKA Sofia", "away": "OFI Crete", "score": "0-2", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 36}, {"t": "away", "m": 78}]}, {"date": "2026-08-30", "comp": "efbet League MD7", "home": "CSKA Sofia", "away": "Cherno More Varna", "score": "3-1", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "home", "m": 20}, {"t": "home", "m": 30}, {"t": "away", "m": 39}, {"t": "home", "m": 86}]}, {"date": "2026-09-05", "comp": "efbet League MD8", "home": "Spartak Varna", "away": "CSKA Sofia", "score": "1-1", "venue": "Stadion Spartak", "goals": [{"t": "away", "m": 18}, {"t": "home", "m": 33}]}, {"date": "2026-09-09", "comp": "Bulgarian Super Cup final", "home": "Levski Sofia", "away": "CSKA Sofia", "score": "2-4", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "home", "m": 40}, {"t": "away", "m": 49}, {"t": "away", "m": 65, "pen": true}, {"t": "away", "m": 70}, {"t": "away", "m": 89, "og": true}, {"t": "home", "m": 90, "x": 4, "pen": true}]}, {"date": "2026-09-12", "comp": "efbet League MD9", "home": "CSKA Sofia", "away": "Arda Kardzhali", "score": "4-1", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 2}, {"t": "home", "m": 41, "pen": true}, {"t": "home", "m": 48}, {"t": "home", "m": 53}, {"t": "home", "m": 72, "pen": true}]}, {"date": "2026-09-16", "comp": "efbet League MD6", "home": "Lokomotiv Sofia", "away": "CSKA Sofia", "score": "0-2", "venue": "Stadion Lokomotiv", "goals": [{"t": "away", "m": 37}, {"t": "away", "m": 84}]}, {"date": "2026-09-20", "comp": "efbet League MD10", "home": "Lokomotiv Plovdiv", "away": "CSKA Sofia", "score": "1-1", "venue": "Stadion Hristo Bonev", "goals": [{"t": "home", "m": 10}, {"t": "away", "m": 18}]}, {"date": "2026-10-11", "comp": "efbet League MD11", "home": "CSKA 1948", "away": "CSKA Sofia", "score": "2-3", "venue": "Stadion Bistritsa", "goals": [{"t": "away", "m": 19}, {"t": "away", "m": 28}, {"t": "home", "m": 55}, {"t": "home", "m": 68}, {"t": "away", "m": 90}]}, {"date": "2026-10-15", "comp": "Conference League MD1", "home": "CSKA Sofia", "away": "Monaco", "score": "1-2", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 3}, {"t": "away", "m": 44}, {"t": "home", "m": 76}]}, {"date": "2026-10-18", "comp": "Bulgarian Cup R1", "home": "Nessebar", "away": "CSKA Sofia", "score": "0-2", "venue": "Stadion Nesebar", "goals": [{"t": "away", "m": 89, "pen": true}, {"t": "away", "m": 90, "x": 6}]}, {"date": "2026-10-22", "comp": "Conference League MD2", "home": "Nordsjaelland", "away": "CSKA Sofia", "score": "2-2", "venue": "Right to Dream Park", "goals": [{"t": "away", "m": 8}, {"t": "home", "m": 55}, {"t": "home", "m": 68}, {"t": "away", "m": 88}]}, {"date": "2026-10-26", "comp": "efbet League MD12", "home": "CSKA Sofia", "away": "Ludogorets Razgrad", "score": "2-0", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "home", "m": 26}, {"t": "home", "m": 88}]}, {"date": "2026-10-31", "comp": "efbet League MD14", "home": "CSKA Sofia", "away": "Slavia Sofia", "score": "0-0", "venue": "Stadion Balgarska Armia", "goals": []}, {"date": "2026-11-05", "comp": "Conference League MD3", "home": "Panathinaikos", "away": "CSKA Sofia", "score": "2-1", "venue": "Olympic Stadium", "goals": [{"t": "home", "m": 41}, {"t": "away", "m": 44}, {"t": "home", "m": 68}]}, {"date": "2026-11-08", "comp": "efbet League MD13", "home": "Levski Sofia", "away": "CSKA Sofia", "score": "0-3", "venue": "Natsionalen stadion Vasil Levski", "goals": [{"t": "away", "m": 9}, {"t": "away", "m": 15}, {"t": "away", "m": 57}]}, {"date": "2026-11-22", "comp": "efbet League MD15", "home": "Botev Plovdiv", "away": "CSKA Sofia", "score": "3-3", "venue": "Stadion Hristo Botev", "goals": [{"t": "home", "m": 31}, {"t": "home", "m": 36}, {"t": "away", "m": 51}, {"t": "away", "m": 57}, {"t": "away", "m": 80}, {"t": "home", "m": 81}]}, {"date": "2026-11-26", "comp": "Conference League MD4", "home": "CSKA Sofia", "away": "Trabzonspor", "score": "1-2", "venue": "Stadion Balgarska Armia", "goals": [{"t": "home", "m": 32, "og": true}, {"t": "away", "m": 69}, {"t": "away", "m": 90, "x": 3}]}, {"date": "2026-12-05", "comp": "efbet League MD17", "home": "CSKA Sofia", "away": "Septemvri Sofia", "score": "1-0", "venue": "Stadion Balgarska Armia", "goals": [{"t": "home", "m": 2}]}, {"date": "2026-12-10", "comp": "Conference League MD5", "home": "KuPS", "away": "CSKA Sofia", "score": "0-1", "venue": "Tammelan Stadion", "goals": [{"t": "away", "m": 15}]}, {"date": "2026-12-14", "comp": "Bulgarian Cup R16", "home": "Slavia Sofia", "away": "CSKA Sofia", "score": "0-4", "venue": "Stadion Aleksandar Shalamanov", "goals": [{"t": "away", "m": 30}, {"t": "away", "m": 59}, {"t": "away", "m": 75}, {"t": "away", "m": 80}]}, {"date": "2026-12-17", "comp": "Conference League MD6", "home": "CSKA Sofia", "away": "FC Thun", "score": "4-1", "venue": "Stadion Balgarska Armia", "goals": [{"t": "home", "m": 30}, {"t": "home", "m": 54}, {"t": "home", "m": 62}, {"t": "away", "m": 76}, {"t": "home", "m": 86}]}, {"date": "2027-02-07", "comp": "Bulgarian Elite Cup QF", "home": "CSKA Sofia", "away": "CSKA 1948", "score": null, "venue": "Stadion Balgarska Armia"}, {"date": null, "comp": "efbet League MD16", "home": "Dunav Ruse", "away": "CSKA Sofia", "score": null, "note": "postponed, date TBC", "venue": "Gradski stadion"}, {"date": "2027-02-13", "comp": "efbet League MD18", "home": "Botev Vratsa", "away": "CSKA Sofia", "score": null, "venue": "Stadion Hristo Botev"}, {"date": "2027-02-18", "comp": "Conference League KO play-off", "home": "CSKA Sofia", "away": "Red Star Belgrade / Gent", "score": null, "venue": "Stadion Balgarska Armia"}, {"date": "2027-02-20", "comp": "efbet League MD19", "home": "CSKA Sofia", "away": "Lokomotiv Sofia", "score": null, "venue": "Stadion Balgarska Armia"}, {"date": "2027-02-25", "comp": "Conference League KO play-off", "home": "Red Star Belgrade / Gent", "away": "CSKA Sofia", "score": null, "venue": "Red Star Stadium or Planet Group Arena"}, {"date": "2027-02-27", "comp": "efbet League MD20", "home": "Cherno More Varna", "away": "CSKA Sofia", "score": null, "venue": "Stadion Ticha"}, {"date": "2027-03-06", "comp": "efbet League MD21", "home": "CSKA Sofia", "away": "Spartak Varna", "score": null, "venue": "Stadion Balgarska Armia"}, {"date": "2027-03-13", "comp": "efbet League MD22", "home": "Arda Kardzhali", "away": "CSKA Sofia", "score": null, "venue": "Arena Arda"}, {"date": "2027-03-20", "comp": "efbet League MD23", "home": "CSKA Sofia", "away": "Lokomotiv Plovdiv", "score": null, "venue": "Stadion Balgarska Armia"}, {"date": "2027-04-03", "comp": "efbet League MD24", "home": "CSKA Sofia", "away": "CSKA 1948", "score": null, "venue": "Stadion Balgarska Armia"}, {"date": "2027-04-10", "comp": "efbet League MD25", "home": "Ludogorets Razgrad", "away": "CSKA Sofia", "score": null, "venue": "Huvepharma Arena"}, {"date": "2027-04-17", "comp": "efbet League MD26", "home": "CSKA Sofia", "away": "Levski Sofia", "score": null, "venue": "Natsionalen stadion Vasil Levski"}]}
 </script>
@@ -2692,13 +2721,16 @@ function split(){
   up.sort((a,b)=>a.date.localeCompare(b.date));past.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return{up:up.concat(tbc),past,td};
 }
-const team=n=>n===US?`<span class="us">${esc(n)}</span>`:esc(n);
+const team=n=>n===US?`<span class="us">${esc(KITS.bg(n))}</span>`:esc(KITS.bg(n));
+// a match with a known minute for every goal can be watched
+function watch(g){const l=REPLAY.goals(g);if(!REPLAY.can(g))return g.score?`<span class="gg">${esc(REPLAY.text('nogoals'))}</span>`:'';const by=k=>g.goals.map((q,i)=>q.t===k?l[i]:'').filter(Boolean).join(', ');
+  return `<span class="gg">${l.length?['home','away'].filter(by).map(k=>`${esc(KITS.bg(g[k]))}: ${esc(by(k))}`).join('<br>')+'<br>':''}<button type="button" class="gw" data-w="${G.games.indexOf(g)}">▶ ${esc(REPLAY.text('watch'))}</button></span>`}
 function row(g,i,td,kind){
   const r=kind==='past'?result(g):null,isNext=kind==='up'&&i===0&&g.date,tag=g.date===td?gt('gToday'):isNext?gt('gNext'):'';
   const sc=g.score!=null?esc(g.score):(g.date&&g.date<td?'–':'vs');
   return `<li class="game${isNext?' next':''}"><span class="gd">${g.date?esc(fmtDate(g.date)):gt('gTbc')}${tag?`<span class="gtag">${tag}</span>`:''}</span>`+
     `<span class="gs">${sc}${r?`<span class="gb ${r}" title="${r}">${gt(r)}</span>`:''}${g.note?`<br><span class="gn">${esc(g.note.replace(/pens/i,gt('gPens')))}</span>`:''}</span>`+
-    `<span class="gt">${team(g.home)} – ${team(g.away)}</span><span class="gc">${esc(g.comp||'')}${g.home===US?' · '+gt('gHome'):''}</span></li>`;
+    `<span class="gt">${team(g.home)} – ${team(g.away)}</span><span class="gc">${esc(g.comp||'')}${g.home===US?' · '+gt('gHome'):''}</span>${kind==='past'?watch(g):''}</li>`;
 }
 function renderGames(){
   const el=document.getElementById('gamesbody');if(!el)return;
@@ -2706,7 +2738,8 @@ function renderGames(){
   const s=split(),list=tab==='up'?s.up:s.past;
   el.innerHTML=`<div class="gtabs" role="tablist"><button type="button" role="tab" data-g="up" aria-selected="${tab==='up'}">${gt('gUp')} (${s.up.length})</button><button type="button" role="tab" data-g="past" aria-selected="${tab==='past'}">${gt('gPast')} (${s.past.length})</button></div>`+
     (list.length?`<ul class="glist" role="tabpanel">${list.map((g,i)=>row(g,i,s.td,tab)).join('')}</ul>`:`<p class="muted small">${gt('gNone')}</p>`)+
-    `<p class="small muted" style="margin-top:8px">${esc(gt('gSrc',G.source||'?',G.updated||'?'))}</p>`;
+    `<p class="small muted" style="margin-top:8px">${esc(gt('gSrc',G.source||'?',G.updated||'?'))}${/^https:/.test(G.sourceUrl||'')?` · <a href="${esc(G.sourceUrl)}" target="_blank" rel="noopener">wikipedia.org</a>`:''}</p>`;
+  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>REPLAY.play(G.games[+b.dataset.w]));
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{tab=b.dataset.g;renderGames()});
 }
 window.renderGames=renderGames;
@@ -2727,7 +2760,7 @@ const fmtD=d=>new Date(d+'T12:00:00Z').toLocaleDateString(lang==='bg'?'bg-BG':'e
 const fmtT=s=>{try{return new Date(s).toLocaleString(lang==='bg'?'bg-BG':'en-GB',{timeZone:'Europe/Sofia',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return s}};
 function label(){
   const box=$('feedbox');if(!box)return;
-  MATCH.opp=cur?(/CSKA Sofia/.test(cur.home)?cur.away:cur.home):'';
+  MATCH.opp=cur?(/CSKA Sofia/.test(cur.home)?cur.away:cur.home):'';if(!SIM.rp)KITS.set('CSKA Sofia',MATCH.opp);
   $('evpickl').textContent=ft('evPick');
   if(!cur){box.hidden=!EV.length;$('feedst').textContent=ft('feedOff');return}
   box.hidden=false;

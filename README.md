@@ -16,11 +16,14 @@ This is an unofficial fan and learning project. It sells no tickets and takes no
 | `js/models.js` | Loads the cars, bus, trees, bushes, grass and flowers and draws them instanced, with simpler versions further away. If they cannot be loaded, the page shows simple shapes |
 | `js/fountain.js` | The fountain on the square: basin, water, jets and the club crest cut out of the page's own crest picture. Fewer drops on **Low**, still water on **Very low**, frozen in the snow |
 | `js/perf.js` | Keeps weak computers smooth. **Automatic** (the default) measures the frame time and moves along a ladder of quality levels and drawing resolutions; a level chosen by hand is kept. Also joins still objects to save draw calls, and shows a message when 3D is missing or lost while the seat list keeps working |
+| `js/teams.js` | The clubs of the 2026-27 season: Bulgarian names, badge initials, crest where a free one exists, and shirts (colours and patterns from the clubs' Wikipedia articles, CC BY-SA 4.0) |
+| `js/replay.js` | Dresses both teams, and **Watch** for a played match: a simulation that keeps to the real score and the minute of every goal. No other ball goes in |
+| `assets/crests/` | The crests that are free to use, with their sources in `SOURCES.md`. Other clubs get a plain badge drawn by the page |
 | `assets/models/` | Those models (GLB) and their textures. All of it is original work made by the scripts in `tools/models/`; run them with Blender's Python (`pip install bpy==5.1.2` from https://download.blender.org/pypi/), for example `python tools/models/vehicles.py`. After the vehicles, also run `python tools/models/car_lod.py` (plain Python): it makes the far-away versions of the cars. The bus is always drawn in full, and its livery is painted in `busLivery()` in `index.html` |
 | `assets/vendor/GLTFLoader.js` | Model loader of three.js r128, unchanged (MIT licence, https://github.com/mrdoob/three.js) |
 | `songs/` | Crowd song recordings and `songs.json`, the list the page loads them from (see [Songs](#songs)) |
 | `scripts/build_songs_manifest.py` | Rebuilds `songs/songs.json` from the audio files in `songs/`. The **Update song list** workflow runs it on every push that touches `songs/` |
-| `data/games.json` | CSKA Sofia games for the 2026-27 season: past results and upcoming fixtures. The page also has a copy built in, so it works from `file://` |
+| `data/games.json` | CSKA Sofia games for the 2026-27 season: results with goal minutes, and upcoming fixtures, from Wikipedia (CC BY-SA 4.0). `scripts/update_results.py` refreshes it, every morning through `.github/workflows/results.yml`. The page also has a copy built in, so it works from `file://` |
 | `mock-ticket-site/` | A small **mock** ticket site (Python standard library only) that serves seat maps as HTML |
 | `mock-ticket-site/layout.json` | The seat layout of the 3D model: sections, rows and seats per row. The mock site uses the same IDs as `index.html` |
 | `scraper/scrape.py` | Crawls the site's index and event pages, reads every seat's status, and writes the static API |

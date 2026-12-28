@@ -355,7 +355,7 @@ def main(argv=None):
     if a.inline:
         html = Path(a.inline)
         raw = html.read_bytes().decode("utf-8")
-        new = re.sub(r'(<script type="application/json" id="games-fallback">\n).*?(\n</script>)',
+        new = re.sub(r'(<script type="application/json" id="games-fallback">\r?\n).*?(\r?\n</script>)',
                      lambda m: m[1] + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + m[2], raw, count=1, flags=re.S)
         html.write_bytes(new.encode("utf-8"))
     return 0

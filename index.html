@@ -39,6 +39,14 @@ canvas{position:relative;display:block;width:100%;height:100%;touch-action:none;
 #ptog:hover{opacity:1;width:22px}
 #ptog svg{transition:transform .32s ease}
 #app.pc #ptog svg{transform:rotate(180deg)}
+#tvbug{position:absolute;left:14px;top:66px;display:flex;align-items:stretch;height:36px;max-width:calc(100% - 28px);font-size:18px;font-weight:700;line-height:36px;color:#fff;border-radius:5px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4);pointer-events:none;font-variant-numeric:tabular-nums}
+#tvbug[hidden]{display:none}
+#tvbug span{padding:0 11px;background:#141a26;white-space:nowrap}
+#tvbug img{height:36px;padding:4px 0 4px 8px;background:#C8102E}
+#tvbug #tvh{background:#C8102E}
+#tvbug #tvs{background:#fff;color:#141a26;font-size:20px}
+#tvbug #tva{overflow:hidden;text-overflow:ellipsis;border-right:4px solid var(--tva,#2A5C9A)}
+#tvbug #tvc{background:#0a0e16;min-width:68px;text-align:center}
 .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 h1{font-size:27px;line-height:1.05;margin:0 0 4px}
 h2{font-size:19px;margin:0 0 2px}
@@ -86,6 +94,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
     <canvas id="cv" aria-label="3D stadium. Use the section list to pick seats with a keyboard."></canvas>
     <div id="tip" hidden></div>
     <button id="back" class="ghost" hidden></button>
+    <div id="tvbug" hidden aria-hidden="true"><img id="tvcr" alt=""><span id="tvh"></span><span id="tvs"></span><span id="tva"></span><span id="tvc"></span></div>
     <div id="hud">
       <button id="hudanth" type="button"></button>
       <select id="views"></select>
@@ -169,7 +178,7 @@ order:'Your order',none:'No tickets yet.',fee:'Service fee (12%)',total:'Total',
 maxSeats:'You can pick up to 8 seats.',holdMsg:'Seats held for {0}. Confirm to reserve (demo, no payment).',holdExpired:'The hold expired. Pick the seats again.',confirmed:'Reserved (demo). These seats now show as taken.',conflict:'Just taken by someone else: {0}. Pick other seats.',apiErr:'API error: {0}',locked:'Release the held seats first.',mineTitle:'Reserved by you',
 viewOpts:'View options',grassQ:'Grass quality',gq_low:'Low (flat turf)',gq_med:'Medium',gq_high:'High',roof:'Show roof',facade:'Show facade',crowd:'Show spectators',sound:'Crowd ambience (synthesized)',byprice:'Color sections by price',players:'Show players',bench:'Show people on the benches',fans:'Show flags, banners and seat badges',cover:'Close the roof over the pitch',
 ch_off:'Choreography: off',ch_auto:'Choreography: auto show',ch_wave:'Wave',ch_star:'Stars',ch_text:'Lettering',ch_crest:'Crest',ch_tifo:'Tifo',ch_pyro:'Flares',
-songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',songNone:'This song\'s recording could not be loaded. Upload the file to songs/ again.',songEmpty:'No songs in the songs/ folder yet.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub.',anthemHud:'Anthem and kick-off',anthemStop:'Stop anthem',anthemChant:'No anthem recording in songs/: a 45-second chant stands in for it.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',day:'Day',night:'Night',panelHide:'Hide the side panel: 3D view on the whole screen (M)',panelShow:'Show the side panel (M)',fs:'Full screen',fsExit:'Exit full screen',tunnel:'TUNNEL',bus:'Parking and team bus',views:'Views',vw_ov:'View: overview',vw_pitch:'View: from the pitch',vw_tix:'View: ticket office',vw_seat:'View: from my seat',vw_seatNo:'View from my seat (pick a seat first)',vw_bus:'View: parking and team bus',hintPitch:'You are on the pitch by the touchline, facing the main stand. Drag to look around.',hintTix:'You are in the concourse under the stands, by the ticket office. Drag to look around.',
+songSum:'Crowd songs',songBuilt:'Built-in recording, played clean.',songOpen:'Open the real song',songPick:'Song',songPlay:'Play',songStop:'Stop',songUp:'Add your own recording',songVol:'Volume',songNone:'This song\'s recording could not be loaded. Upload the file to songs/ again.',songEmpty:'No songs in the songs/ folder yet.',songLoaded:'Recording loaded: {0}. It plays from the stands.',songErr:'That file could not be read as audio.',songPickSong:'Pick a song in the list first.',songMine:'Your recording: {0}',songNote:'Add your own recording and it plays from the stands. It stays only in this browser. To keep a song on the live site, upload it to the songs/ folder on GitHub.',anthemHud:'Anthem and kick-off',anthemStop:'Stop anthem',anthemChant:'No anthem recording in songs/: a 45-second chant stands in for it.',cerWalk:'The teams are walking out for the anthem.',cerLine:'Anthem: the teams are lined up.',cerJog:'The anthem is over: players are taking their kick-off positions.',cerWait:'Ready for kick-off: waiting for the referee\'s whistle.',cerGo:'Whistle! The match has started.',day:'Day',night:'Night',panelHide:'Hide the side panel: 3D view on the whole screen (M)',panelShow:'Show the side panel (M)',fs:'Full screen',fsExit:'Exit full screen',tunnel:'TUNNEL',bus:'Parking and team bus',views:'Views',vw_ov:'View: overview',vw_tv:'TV camera',tvHome:'CSKA',tvAway:'Visitors',hintTV:'TV camera: it follows the ball and cuts behind the goal by itself. Esc or Back to leave.',vw_pitch:'View: from the pitch',vw_tix:'View: ticket office',vw_seat:'View: from my seat',vw_seatNo:'View from my seat (pick a seat first)',vw_bus:'View: parking and team bus',hintPitch:'You are on the pitch by the touchline, facing the main stand. Drag to look around.',hintTix:'You are in the concourse under the stands, by the ticket office. Drag to look around.',
 apiSum:'Seat availability API',apiLocal:'Availability: demo data kept in this browser. Reserved seats survive a reload.',apiRemote:'Availability: live API at {0}.',apiUrl:'API address',apiConnect:'Connect',apiDisc:'Use demo data',apiOk:'Connected.',apiBlocked:'Could not reach the API ({0}). Using demo data. Pages opened inside claude.ai cannot call outside servers; open the downloaded HTML file instead.',
 aboutSum:'What is real and what is estimated',aboutReal:'From public sources',aboutEst:'Estimated by me',aboutSample:'Made-up sample data'},
 bg:{back:'Обратно към общия изглед',hint:'Влачи за въртене, скрол или щипване за мащаб, натисни сектор. Махни покрива и фасадата, за да видиш всички сектори.',hintSeat:'Влачи, за да се огледаш. Намираш се на {0}.',
@@ -182,7 +191,7 @@ order:'Твоята поръчка',none:'Още няма билети.',fee:'Т
 maxSeats:'Можеш да избереш до 8 места.',holdMsg:'Местата са задържани за {0}. Потвърди за резервация (демо, без плащане).',holdExpired:'Задържането изтече. Избери местата отново.',confirmed:'Резервирано (демо). Тези места вече са заети.',conflict:'Току-що заети от друг: {0}. Избери други места.',apiErr:'Грешка в API: {0}',locked:'Първо освободи задържаните места.',mineTitle:'Резервирани от теб',
 viewOpts:'Настройки на изгледа',grassQ:'Качество на тревата',gq_low:'Ниско (без стръкчета)',gq_med:'Средно',gq_high:'Високо',roof:'Покажи покрива',facade:'Покажи фасадата',crowd:'Покажи зрителите',sound:'Фонов шум на публиката (синтезиран)',byprice:'Оцвети секторите по цена',players:'Покажи играчите',bench:'Покажи хората на скамейките',fans:'Покажи знамена, банери и емблеми на седалките',cover:'Затвори покрива над терена',
 ch_off:'Хореография: изключена',ch_auto:'Хореография: автоматично шоу',ch_wave:'Вълна',ch_star:'Звезди',ch_text:'Надпис',ch_crest:'Емблема',ch_tifo:'Тифо',ch_pyro:'Факли',
-songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',songNone:'Записът на тази песен не може да се зареди. Качи файла отново в папката songs/.',songEmpty:'Все още няма песни в папката songs/.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub.',anthemHud:'Химн и започване на мача',anthemStop:'Спри химна',anthemChant:'Няма запис на химна в songs/: вместо него звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',day:'Ден',night:'Нощ',panelHide:'Скрий менюто: 3D моделът на целия екран (M)',panelShow:'Покажи менюто (M)',fs:'Цял екран',fsExit:'Изход от цял екран',bus:'Паркинг и автобус',views:'Гледки',vw_ov:'Гледка: общ изглед',vw_pitch:'Гледка: от терена',vw_tix:'Гледка: от касите',vw_seat:'Гледка: от моето място',vw_seatNo:'Гледка от моето място (първо избери място)',vw_bus:'Гледка: паркинг и автобус',hintPitch:'На терена си, до страничната линия, с лице към главната трибуна. Влачи, за да се огледаш.',hintTix:'В коридора под трибуните си, до касите. Влачи, за да се огледаш.',
+songSum:'Песни на публиката',songBuilt:'Вграден запис, пуска се чисто, без ефекти.',songOpen:'Отвори истинската песен',songPick:'Песен',songPlay:'Пусни',songStop:'Спри',songUp:'Качи свой запис',songVol:'Сила на звука',songNone:'Записът на тази песен не може да се зареди. Качи файла отново в папката songs/.',songEmpty:'Все още няма песни в папката songs/.',songLoaded:'Зареден запис: {0}. Публиката го пее от трибуните.',songErr:'Файлът не може да се прочете като аудио.',songPickSong:'Първо избери песен от списъка.',songMine:'Твой запис: {0}',songNote:'Качи свой запис и той свири от трибуните. Остава само в този браузър. За да остане песента на сайта, качи я в папката songs/ в GitHub.',anthemHud:'Химн и започване на мача',anthemStop:'Спри химна',anthemChant:'Няма запис на химна в songs/: вместо него звучи 45-секундно скандиране.',cerWalk:'Отборите излизат за химна.',cerLine:'Химн: отборите са наредени в линия.',cerJog:'Химнът свърши: играчите заемат позиции за началния удар.',cerWait:'Готови за начален удар: чакат сигнала на съдията.',cerGo:'Свирка! Мачът започна.',day:'Ден',night:'Нощ',panelHide:'Скрий менюто: 3D моделът на целия екран (M)',panelShow:'Покажи менюто (M)',fs:'Цял екран',fsExit:'Изход от цял екран',bus:'Паркинг и автобус',views:'Гледки',vw_ov:'Гледка: общ изглед',vw_tv:'ТВ камера',tvHome:'ЦСКА',tvAway:'Гости',hintTV:'ТВ камера: следи топката и сама превключва зад вратата. Esc или „Обратно“ за изход.',vw_pitch:'Гледка: от терена',vw_tix:'Гледка: от касите',vw_seat:'Гледка: от моето място',vw_seatNo:'Гледка от моето място (първо избери място)',vw_bus:'Гледка: паркинг и автобус',hintPitch:'На терена си, до страничната линия, с лице към главната трибуна. Влачи, за да се огледаш.',hintTix:'В коридора под трибуните си, до касите. Влачи, за да се огледаш.',
 apiSum:'API за свободни места',apiLocal:'Наличност: демо данни, пазени в този браузър. Резервираните места се пазят при презареждане.',apiRemote:'Наличност: API на живо на {0}.',apiUrl:'Адрес на API',apiConnect:'Свържи',apiDisc:'Ползвай демо данни',apiOk:'Свързано.',apiBlocked:'API не се достига ({0}). Ползвам демо данни. Страници, отворени в claude.ai, не могат да викат външни сървъри; отвори изтегления HTML файл.',
 aboutSum:'Кое е реално и кое е оценка',aboutReal:'От публични източници',aboutEst:'Оценка от мен',aboutSample:'Примерни данни'}};
 let lang=D.lang||'en';
@@ -737,6 +746,7 @@ function animateGame(now,dt){
     p.g.position.set(p.x,.05,p.z);p.g.rotation.y=v>.4?Math.atan2(vx,vz):Math.atan2(bx-p.x,bz-p.z);
     const sw=Math.sin(now*9+p.ph)*Math.min(.9,v*.35);
     p.legs[0].rotation.x=sw;p.legs[1].rotation.x=-sw;p.arms[0].rotation.x=-sw*.8;p.arms[1].rotation.x=sw*.8});
+  if(ball.visible)MATCH.t+=dt;
   flagStep(now);
 }
 $('players').onchange=e=>players.forEach(p=>p.g.visible=e.target.checked);
@@ -905,11 +915,11 @@ const tunnelG=new THREE.Group();
 // ---- match start: players walk out of the tunnel and line up on the pitch ----
 const entr={on:false,t:0,done:false,walk:[],ref:null,prevCho:'off'};
 const SPD=2.4,LROW=5;
-const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fv=new THREE.Vector3(),FPTS=[[0,.5,0],[22,.5,0],[-22,.5,0],[0,.5,14],[0,.5,-14]].map(p=>new THREE.Vector3(...p));
+const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fv=new THREE.Vector3(),FPTS=[[0,.5,0],[22,.5,0],[-22,.5,0],[0,.5,14],[0,.5,-14]].map(p=>new THREE.Vector3(...p)),TV_LOS=new THREE.Vector3(0,.5,0);FPTS.push(TV_LOS);   // TV_LOS: what the TV camera looks at
 const flagStep=now=>{
   gateStep(now);
   FU.t.value=now;FU.wind.value=clamp(.55+.3*Math.sin(now*.23)+.15*Math.sin(now*.71+1),.15,1);
-  const seat=mode==='seat';
+  const seat=mode==='seat'||(mode==='tv'&&TV.shot!=='orbit');
   flags.forEach(f=>{let tgt=1;
     if(seat&&f.c){_fa.copy(seatPos);for(const P of FPTS){_fb.copy(P).sub(_fa);const L=_fb.length();_fb.multiplyScalar(1/L);_fv.copy(f.c).sub(_fa);const tt=_fv.dot(_fb);
       if(tt>0&&tt<L&&_fv.addScaledVector(_fb,-tt).length()<f.r+1.4){tgt=.07;break}}}
@@ -949,7 +959,8 @@ function entrStart(anth){
   entr.walk.forEach(w=>{w.o.g.visible=false;still(w.o)});
   ball.visible=false;
   if(anth){th=0;ph=.88;wantRad=EXT*.62;wantFocus.set(0,1,ANTH_Z-2)}else{th=0;ph=.92;wantRad=EXT*1.15;wantFocus.set(0,2,12)}
-  leaveView('ov');focusBus=false;RMIN=EXT*.6;if(snapCam){focus.copy(wantFocus);rad=wantRad}mode='orbit';$('back').hidden=true;$('hint').textContent=t('hint');
+  focusBus=false;RMIN=EXT*.6;
+  if(mode!=='tv'){leaveView('ov');if(snapCam){focus.copy(wantFocus);rad=wantRad}mode='orbit';$('back').hidden=true;$('hint').textContent=t('hint')}
   entr.prevCho=choSel;const c=$('choreo');c.value='auto';c.dispatchEvent(new Event('change'));
   if(anth)cerMsg('cerWalk');
   anthLabel()}
@@ -995,7 +1006,7 @@ function cerStep(now,dt){const C=entr.cer;C.t+=dt;
     if(arr===C.jog.length){C.phase='wait';C.t=0;cerMsg('cerWait')}}
   else if(C.phase==='wait'){if(C.t>2.2){C.phase='whistle';C.t=0;entr.ref.arms[1].rotation.x=Math.PI*.96;whistle();cerMsg('cerGo')}}
   else if(C.phase==='whistle'&&C.t>1.1)cerGo()}
-function cerGo(){bx=0;bz=0;bt=12;entrEnd();cerMsg('cerGo')}   // play starts exactly as with Kick off: a pass back from the centre spot
+function cerGo(){MATCH.t=0;MATCH.h=MATCH.a=0;bx=0;bz=0;bt=12;entrEnd();cerMsg('cerGo')}   // play starts exactly as with Kick off: a pass back from the centre spot
 // referee's whistle: a short and a longer pea-whistle trill
 function whistle(){if(!audInit())return;const c=AUD.ctx,t0=c.currentTime+.03,out=c.createGain();out.gain.value=AUD.vol*1.3;out.connect(c.destination);
   const blast=(t,len)=>{const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();lfo.type='square';lfo.frequency.value=27;lg.gain.value=170;lfo.connect(lg);
@@ -1564,11 +1575,12 @@ function frame(){
   else{wantPos.copy(seatPos);wantLook.set(seatPos.x+Math.sin(sy)*Math.cos(sp)*10,seatPos.y+Math.sin(sp)*10,seatPos.z+Math.cos(sy)*Math.cos(sp)*10)}
   labG.visible=markP.visible=markM.visible=curView!=='tix';
   if(snapCam){snapCam=false;camera.position.copy(wantPos);look.copy(wantLook)}   // jump (no fly-through) into and out of the concourse
-  camera.position.lerp(wantPos,1-Math.exp(-dtt*6));look.lerp(wantLook,1-Math.exp(-dtt*(mode==='seat'?15:6)));camera.lookAt(look);
+  if(mode==='tv'){snapCam=false;tvStep(dtt)}else{
+  $('tvbug').hidden=true;camera.position.lerp(wantPos,1-Math.exp(-dtt*6));look.lerp(wantLook,1-Math.exp(-dtt*(mode==='seat'?15:6)));camera.lookAt(look);
   // near plane follows the camera distance: the further out, the further the near plane, so the depth buffer keeps
   // enough precision for the roof rings and the paved layers outside (no grey/white flicker from the overview)
   const nr=mode==='seat'?.25:clamp(camera.position.distanceTo(look)*.012,.25,2);
-  const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}
+  const fv=mode==='seat'?68:45;if(Math.abs(camera.fov-fv)>.1||Math.abs(camera.near-nr)>.01){camera.fov+=(fv-camera.fov)*(1-Math.exp(-dtt*6));camera.near=nr;camera.updateProjectionMatrix()}}
   grassStep(now);contactStep();
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
@@ -1609,13 +1621,57 @@ cv.addEventListener('pointermove',e=>{
   if(!ptr.has(e.pointerId)){hover(e);return}
   const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];
   ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
-  if(ptr.size===2){const [a,b]=[...ptr.values()];wantRad=clamp(rad0*pinch0/Math.hypot(a[0]-b[0],a[1]-b[1]),RMIN,RMAX)}
+  if(ptr.size===2){const [a,b]=[...ptr.values()];if(mode!=='tv')wantRad=clamp(rad0*pinch0/Math.hypot(a[0]-b[0],a[1]-b[1]),RMIN,RMAX)}
   else if(mode==='orbit'){th-=dx*.006;ph=clamp(ph-dy*.005,.25,1.45)}
   else if(mode==='seat'){sy-=dx*.004;sp=clamp(sp-dy*.004,-.9,.5)}
 });
 cv.addEventListener('pointerup',e=>{const had=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(had&&moved<6&&ptr.size===0)choose(hit(e))});
 cv.addEventListener('pointerleave',()=>{$('tip').hidden=true});
-cv.addEventListener('wheel',e=>{e.preventDefault();auto=false;wantRad=clamp(wantRad*(1+e.deltaY*.001),RMIN,RMAX)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(mode==='tv')return;auto=false;wantRad=clamp(wantRad*(1+e.deltaY*.001),RMIN,RMAX)},{passive:false});
+// ---- TV camera: a director that follows the play from the main stand, with cuts to the cameras behind the goals ----
+const MATCH={t:0,h:0,a:0,opp:''};                       // match clock (seconds since play started) and score, shown in the score bug
+const TV={on:false,shot:'',cut:0,near:0,far:0,orb:0,f:0,pan:new THREE.Vector3(),pv:new THREE.Vector3(),rail:0,rv:0,fov:24,fv:0,bv:new THREE.Vector3(),bl:new THREE.Vector3(),want:new THREE.Vector3(),pos:new THREE.Vector3(),ui:''};
+// critically damped spring: reaches the target smoothly without overshooting; returns [value, velocity]
+function damp(x,v,to,T,dt){const w=2/T,q=w*dt,e=1/(1+q+.48*q*q+.235*q*q*q),c=x-to,m=(v+w*c)*dt;return[to+(c+m)*e,(v-w*m)*e]}
+const TV_MIN=4,TV_MAX=14,TV_SPOT=new THREE.Vector3(0,12.6,HH+16.4);
+function tvCut(shot){TV.shot=shot;TV.cut=0;TV.near=TV.far=0;TV.f=1}
+function tvStep(dt){
+  const play=!entr.on&&ball.visible,cer=entr.on&&!!entr.cer,phs=cer?entr.cer.phase:'';
+  // ball velocity, smoothed, for leading the shot in the direction of play
+  if(dt>0){const k=1-Math.exp(-dt*5),jump=ball.position.distanceTo(TV.bl)>4;TV.want.copy(ball.position).sub(TV.bl).divideScalar(dt);if(jump||!play)TV.want.set(0,0,0);TV.want.y=0;TV.bv.lerp(TV.want,k)}
+  TV.bl.copy(ball.position);TV.cut+=dt;
+  const bp=ball.position,inBox=play&&Math.abs(bp.x)>HW-19&&Math.abs(bp.z)<23;
+  TV.near=inBox?TV.near+dt:0;TV.far=inBox?0:TV.far+dt;
+  if(!play&&!entr.on){if(TV.shot!=='orbit')tvCut('orbit')}
+  else if(entr.on||TV.shot===''||TV.shot==='orbit'){if(TV.shot!=='main')tvCut('main')}
+  else if(TV.shot==='main'){if(TV.near>.25&&TV.cut>=TV_MIN)tvCut(bp.x>0?'goalE':'goalW')}
+  else if(TV.cut>=TV_MIN&&(TV.far>.4||TV.cut>TV_MAX||(bp.x>0)!==(TV.shot==='goalE')))tvCut('main');
+  const asp=camera.aspect,snap=TV.f;TV.f=0;let wf,P=TV.pos;
+  if(TV.shot==='orbit'){TV.orb+=dt*.055;const R=EXT*1.75;P.set(Math.sin(TV.orb)*R,EXT*.95,Math.cos(TV.orb)*R);TV.pan.set(0,2,0);wf=asp<1?52:40;TV.fov=wf}
+  else{
+    let sm=.8,half=17;
+    if(entr.on){TV.want.set(0,1.2,phs==='jog'||phs==='wait'||phs==='whistle'?0:cer?ANTH_Z+4:HH-12);half=phs==='walk'||phs==='line'?15:24;sm=1.4}
+    else{TV.want.copy(TV.bv).multiplyScalar(.55).clampLength(0,8).add(bp);TV.want.y=1;TV.want.x=clamp(TV.want.x,-HW+3,HW-3);TV.want.z=clamp(TV.want.z,-HH+6,HH-9);half=16+Math.min(5,TV.bv.length()*.3)}
+    if(TV.shot==='main'){const rx=clamp(TV.want.x*.42,-20,20);if(snap){TV.rail=rx;TV.rv=0}else[TV.rail,TV.rv]=damp(TV.rail,TV.rv,rx,1.5,dt);P.copy(TV_SPOT);P.x=TV.rail}
+    else{const s=TV.shot==='goalE'?1:-1;P.set(s*(HW+9.5),6.6,clamp(TV.want.z*.12,-3,3));if(!snap)P.z=TV.pos.z;TV.want.x-=s*3;half=11;sm=.45}
+    if(snap){TV.pan.copy(TV.want);TV.pv.set(0,0,0)}else['x','y','z'].forEach(a=>{[TV.pan[a],TV.pv[a]]=damp(TV.pan[a],TV.pv[a],TV.want[a],sm,dt)});
+    // zoom: keep about the same width of pitch in the frame, however far away the play is
+    const dist=P.distanceTo(TV.pan);wf=clamp(2*Math.atan(half/Math.max(asp,.75)/dist)*180/Math.PI,13,TV.shot==='main'?46:58);
+    if(snap){TV.fov=wf;TV.fv=0}else[TV.fov,TV.fv]=damp(TV.fov,TV.fv,wf,1.1,dt)}
+  camera.position.copy(P);look.copy(TV.pan);camera.lookAt(look);seatPos.copy(P);TV_LOS.set(TV.pan.x,.8,TV.pan.z);
+  const nr=clamp(P.distanceTo(look)*.012,.25,2);if(Math.abs(camera.fov-TV.fov)>.005||Math.abs(camera.near-nr)>.01){camera.fov=TV.fov;camera.near=nr;camera.updateProjectionMatrix()}
+  tvBug(play)}
+// score bug: teams, score and clock in the top-left corner, under the Back button (and under the top bar where that wraps)
+function tvBug(play){const b=$('tvbug'),show=mode==='tv'&&(play||entr.on);if(b.hidden===show)b.hidden=!show;if(!show)return;
+  const s=entr.on?0:Math.min(5400,MATCH.t),key=[lang,MATCH.opp,MATCH.h,MATCH.a,s|0,innerWidth,camera.aspect.toFixed(3)].join();if(key===TV.ui)return;TV.ui=key;
+  $('tvh').textContent=t('tvHome');$('tva').textContent=MATCH.opp||t('tvAway');$('tvs').textContent=MATCH.h+'–'+MATCH.a;$('tvc').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60|0).padStart(2,'0');
+  tvPlace()}
+if(D.crestImg)$('tvcr').src=D.crestImg;else $('tvcr').remove();
+$('tvbug').style.setProperty('--tva','#'+D.kits.away.shirt.toString(16).padStart(6,'0'));
+function tvPlace(){const b=$('tvbug'),v=$('view').getBoundingClientRect(),B=$('back').getBoundingClientRect(),r=b.getBoundingClientRect();let y=B.bottom-v.top+10;
+  [...$('hud').children].forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.left<v.left+14+r.width+8&&q.bottom-v.top+8>y)y=q.bottom-v.top+8});b.style.top=y+'px'}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='tv'&&!document.fullscreenElement)setView('ov')});
+
 // UI
 const money=v=>CUR+v;
 const tierN=tt=>((D.tx&&D.tx[lang]&&D.tx[lang].tier)||tt.n);
@@ -1698,12 +1754,13 @@ $('back').onclick=()=>setView('ov');
 // ---- views (top-right bar): overview, from the pitch, from the ticket office, from my seat, parking and bus ----
 const EYE={pitch:{p:[0,1.7,-(HH+2.5)],at:[0,6,HH+14]},tix:TIX?{p:[TIX.x0-3.5,1.7,TIX.zb-4.4],at:[TIX.x1+12,1.5,TIX.zb-8.5]}:null};
 const mySeat=()=>{const p=picks[0];if(p)return p;const k=[...Seats.mine][0];if(!k)return null;const [id,r,q]=k.split('|'),s=secById[id];return s&&seatAt(s,+r,+q)?{s,r:+r,q:+q}:null};
-function viewsUI(){const el=$('views');if(!el)return;const ok=!!mySeat(),o=[['ov','vw_ov'],['pitch','vw_pitch'],...(EYE.tix?[['tix','vw_tix']]:[]),['seat',ok?'vw_seat':'vw_seatNo'],...(BUSP?[['bus','vw_bus']]:[])];
+function viewsUI(){const el=$('views');if(!el)return;const ok=!!mySeat(),o=[['ov','vw_ov'],['tv','vw_tv'],['pitch','vw_pitch'],...(EYE.tix?[['tix','vw_tix']]:[]),['seat',ok?'vw_seat':'vw_seatNo'],...(BUSP?[['bus','vw_bus']]:[])];
   el.innerHTML=o.map(([v,k])=>`<option value="${v}"${v==='seat'&&!ok?' disabled':''}>${esc(t(k))}</option>`).join('');el.value=curView;el.setAttribute('aria-label',t('views'))}
-function leaveView(v){if(curView==='tix'||v==='tix')snapCam=true;curView=v;viewsUI()}
+function leaveView(v){if(curView==='tix'||v==='tix'||(curView==='tv')!==(v==='tv'))snapCam=true;if(v!=='tv')TV_LOS.set(0,.5,0);curView=v;viewsUI()}
 function setView(v){
   if(v==='seat'){const p=mySeat();if(p){viewFrom(p);return}v='ov'}
   leaveView(v);auto=false;focusBus=v==='bus';
+  if(v==='tv'){mode='tv';TV.shot='';TV.ui='';$('back').hidden=false;$('hint').textContent=t('hintTV');return}
   if(v==='pitch'||v==='tix'){const E=EYE[v];seatPos.set(...E.p);const dx=E.at[0]-E.p[0],dz=E.at[2]-E.p[2];sy=Math.atan2(dx,dz);sp=Math.atan2(E.at[1]-E.p[1],Math.hypot(dx,dz));mode='seat';
     $('back').hidden=false;$('hint').textContent=t(v==='pitch'?'hintPitch':'hintTix');return}
   mode='orbit';$('back').hidden=true;$('hint').textContent=t('hint');
@@ -1739,7 +1796,7 @@ function applyLang(){
   const sv=$('secsel').value;$('secsel').innerHTML='<option value="">'+t('chooseSection')+'</option>'+secs.map(s=>`<option value="${s.id}">${esc(s.st.name)}, ${s.id}, ${s.sold?t('soldOut'):money(s.pmin)+'–'+money(s.pmax)}</option>`).join('');$('secsel').value=sv;
   $('legend').innerHTML=D.tiers.map(tt=>{const p=Math.min(...secs.filter(s=>s.t===tt).map(s=>s.pmin));return `<span class="chip"><i style="background:#${tt.col.toString(16).padStart(6,'0')}"></i>${esc(tierN(tt))} ${lang==='bg'?'от':'from'} ${money(p)}</span>`}).join('')+`<span class="chip"><i style="background:#6B7280"></i>${t('soldOut')}</span>`;
   const ab=(tx.real?tx:D);$('about').innerHTML=[[t('aboutReal'),ab.real],[t('aboutEst'),ab.est],[t('aboutSample'),ab.sample]].map(([h,l])=>`<p><b>${h}</b></p><ul>${(Array.isArray(l)?l:[l]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('');
-  dnLabel();grassUI();anthLabel();songLabels();panelLabel();fsLabel();$('songgo').textContent=AUD.playing?t('songStop'):t('songPlay');viewsUI();apiStatus();showSel();showOrder();updateMarkers();
+  TV.ui='';if(mode==='tv')$('hint').textContent=t('hintTV');dnLabel();grassUI();anthLabel();songLabels();panelLabel();fsLabel();$('songgo').textContent=AUD.playing?t('songStop'):t('songPlay');viewsUI();apiStatus();showSel();showOrder();updateMarkers();
 }
 $('aq').onchange=e=>{e.target.dataset.v=e.target.value};
 // side panel: the handle on its edge (or M) folds it away so the 3D view takes the whole window; remembered in localStorage
@@ -1844,6 +1901,7 @@ const fmtD=d=>new Date(d+'T12:00:00Z').toLocaleDateString(lang==='bg'?'bg-BG':'e
 const fmtT=s=>{try{return new Date(s).toLocaleString(lang==='bg'?'bg-BG':'en-GB',{timeZone:'Europe/Sofia',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return s}};
 function label(){
   const box=$('feedbox');if(!box)return;
+  MATCH.opp=cur?(/CSKA Sofia/.test(cur.home)?cur.away:cur.home):'';
   $('evpickl').textContent=ft('evPick');
   if(!cur){box.hidden=!EV.length;$('feedst').textContent=ft('feedOff');return}
   box.hidden=false;

@@ -102,7 +102,7 @@ function director(game){const n=/(\d+)\D+(\d+)/.exec(game.score),extra=game.goal
       if((passed||r.gt<.12)&&close<2.7&&b.y<2.6){parry(o,sx);return}bend(sx,r)}};
   // straight to the next goal: both teams in their places, a throw-in for the side that scores
   R.skip=()=>{const g=goals[R.k];if(!g||R.act&&S.half===g.half&&MATCH.t>=g.a-30)return;if(S.half!==g.half||S.phase==='ht'){S.half=g.half;S.dir=g.half===2?[-1,1]:[1,-1]}
-    MATCH.msg='';R.ghost=null;R.act=false;MATCH.t=Math.max(S.half===2?HALF:0,g.a-LEAD-15,MATCH.t<g.b&&S.half===g.half?MATCH.t:0);S.phase='play';S.own=S.passTo=S.shot=null;const d=S.dir[g.s],z=(rr()<.5?-1:1)*(HH+.25);
+    MATCH.msg='';MATCH.stop=false;R.ghost=null;R.act=false;MATCH.t=Math.max(S.half===2?HALF:0,g.a-LEAD-15,MATCH.t<g.b&&S.half===g.half?MATCH.t:0);S.phase='play';S.own=S.passTo=S.shot=null;const d=S.dir[g.s],z=(rr()<.5?-1:1)*(HH+.25);
     S.poss=g.s;S.b.hold=false;placeBall(d*8,z);players.forEach(o=>{o.dive=o.kk=o.an=o.k=null;o.tk=o.stun=o.hy=o.roll=0;o.vx=o.vz=0;const p=shape(o);o.x=o.ox=p[0];o.z=o.oz=p[1]});setRestart('throw',g.s,d*8,z,.05);S.rs.t=.0;ui()};
   return R}
 
@@ -125,7 +125,7 @@ function ui(){const R=SIM.rp;bar.hidden=!R;$('view').classList.toggle('rpon',!!R
 bar.addEventListener('click',e=>{const q=e.target.closest('button');if(!q)return;const a=q.dataset.a;if(q.dataset.s)SIM.sp=+q.dataset.s;else if(a==='next'&&SIM.rp)SIM.rp.skip();else if(a==='stop'){W.stop();return}else if(a==='again')newMatch();ui()});
 const W=window.REPLAY={text:tx,note:noteText,can:g=>{const m=/^\s*(\d+)\s*-\s*(\d+)/.exec(g.score||'');return!!m&&Array.isArray(g.goals)&&[['home',1],['away',2]].every(([t,i])=>g.goals.filter(q=>q.t===t).length===+m[i])},
   goals:g=>(g.goals||[]).map(q=>`${q.m}${q.x?'+'+q.x:''}'`+(q.pen?` (${tx('pen')})`:q.og?` (${tx('og')})`:'')),
-  play(g){if(AUD.playing)songStop();if(entr.on)entrEnd();SIM.rp=MATCH.rp=director(g);SIM.sp=1;K.set(g.home,g.away);if(!$('players').checked)$('players').click();newMatch();setView('tv');$('views').value='tv';ui();PERF.settle();const v=$('view').getBoundingClientRect();if(v.top<0||v.bottom>innerHeight*1.4)$('view').scrollIntoView({block:'start'})},
+  play(g){audInit();if(AUD.playing)songStop();if(entr.on)entrEnd();SIM.rp=MATCH.rp=director(g);SIM.sp=1;K.set(g.home,g.away);if(!$('players').checked)$('players').click();newMatch();setView('tv');$('views').value='tv';ui();PERF.settle();const v=$('view').getBoundingClientRect();if(v.top<0||v.bottom>innerHeight*1.4)$('view').scrollIntoView({block:'start'})},
   stop(){SIM.rp=MATCH.rp=null;SIM.sp=1;K.set(US,MATCH.opp);newMatch();ui();setView('ov');$('views').value='ov'},ui,director};
 const al=applyLang;applyLang=function(){al.apply(this,arguments);ui();TV.ui=''};
 K.set(US,MATCH.opp||'');

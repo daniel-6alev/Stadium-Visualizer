@@ -248,9 +248,9 @@ const sun=new THREE.DirectionalLight(0xfff4e0,.95);scene.add(sun);
 const HW=D.pitch[0]/2,HH=D.pitch[1]/2,maxD=Math.max(...D.tiers.map(t=>t.d1));
 const EXT=Math.max(HW,HH)+Math.max(maxD,D.roof.d1)+8;
 // players' tunnel: an open passage through the first three rows of the south stand (from TUN_Z0), then a tunnel under the seats
-// from TUN_ZM to TUN_Z1. Everything in front of the seats stays below the line from their eyes to the touchline.
-// TUN_F: the front end of the walkway, and of the canopy when it is out, 2.2 m behind the touchline
-const FENCE_H=2.8,TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=2.75,TUN_Z0=HH+D.tiers[0].d0,TUN_ZM=TUN_Z0+3*(D.tiers[0].d1-D.tiers[0].d0)/D.tiers[0].rows,TUN_Z1=TUN_Z0+6,TUN_F=HH+2.2;
+// from TUN_ZM to TUN_Z1. A canopy covers the passage and ends at TUN_F, as does the walkway: 1.4 m in front of the stand and
+// 3.6 m behind the touchline. It is only as wide (CAN_W) and high (CAN_H) as two files of players need, for the seats beside it
+const FENCE_H=2.8,TUN_W=2.5,TUN_X=TUN_W+.4,TUN_H=2.75,TUN_Z0=HH+D.tiers[0].d0,TUN_ZM=TUN_Z0+3*(D.tiers[0].d1-D.tiers[0].d0)/D.tiers[0].rows,TUN_Z1=TUN_Z0+6,TUN_F=HH+3.6,CAN_W=1.7,CAN_H=2.1;
 const inTun=(x,y,z)=>Math.abs(x)<TUN_X+.3&&z>TUN_Z0-1&&z<TUN_Z1+.3&&y<3.4;   // no seats in rows 1 to 4 here
 // clip the stand out of the tunnel's box (planes intersect: only the inside of the box is cut)
 const TUNCLIP=[new THREE.Plane(new THREE.Vector3(1,0,0),-TUN_X),new THREE.Plane(new THREE.Vector3(-1,0,0),-TUN_X),
@@ -1517,21 +1517,23 @@ const tunnelG=new THREE.Group();
   add(TUN_X*2,TUN_H-IH,len,0,(TUN_H+IH)/2,z0+len/2,wall);
   // soft ceiling lights, dimmer deeper in
   for(let i=0;i<2;i++){const m=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xFFF1C9,emissiveIntensity:.2*(1-i*.3)});busLights.push(m);add(TUN_W*2-1.2,.04,.3,0,IH-.03,z0+.6+i*1.2,m)}
-  // the open part in front: walls as high as the rows beside it, with a red coping
-  for(let k=0;k<3;k++){const st=(z0-TUN_Z0)/3,h=RISE*(k+1)+.03,zc=TUN_Z0+st*(k+.5);[-1,1].forEach(q=>{add(.4,h,st,q*(TUN_W+.2),h/2,zc,wall);add(.44,.05,st+.02,q*(TUN_W+.2),h+.025,zc,red)})}
+  // the part in front: walls beside the canopy as high as the rows there, with a red coping
+  for(let k=0;k<3;k++){const st=(z0-TUN_Z0)/3,h=RISE*(k+1)+.03,zc=TUN_Z0+st*(k+.5);[-1,1].forEach(q=>{const x0=CAN_W+.2,w=TUN_X-x0;add(w,h,st,q*(x0+w/2),h/2,zc,wall);add(w+.04,.05,st+.02,q*(x0+w/2),h+.025,zc,red)})}
   // portal: red frame round the mouth; the sign and the crests are on the fascia in front of the empty fourth row
   [-1,1].forEach(s=>add(.42,IH,.3,s*(TUN_W+.2),IH/2,z0-.12,red));
   add(TUN_X*2+.3,.98,.3,0,IH+.47,z0-.12,red);
-  // telescopic canopy: three nested arches that come out for the teams (CANOPY.to=1) and slide back under the stand before the match
-  const sL=2.3,parts=[],shell=new THREE.MeshLambertMaterial({color:0xF4F5F6,side:THREE.DoubleSide}),redD=new THREE.MeshLambertMaterial({color:0xC8102E,side:THREE.DoubleSide});
-  const arch=(w,h,L,m)=>{const v=[],ix=[],n=28;for(let i=0;i<=n;i++){const a=Math.PI*i/n,c=Math.cos(a),q=Math.sin(a),x=Math.sign(c)*w*Math.pow(Math.abs(c),.4),y=h*Math.pow(q,.4);v.push(x,y,-L/2,x,y,L/2);if(i<n){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;return q};
-  for(let k=0;k<3;k++){const g=new THREE.Group(),w=2.4-k*.09,h=2.4-k*.09;g.add(arch(w,h,sL,shell));[-1,1].forEach(q=>{const r=arch(w+.035,h+.035,.1,redD);r.position.z=q*(sL/2-.05);g.add(r)});tunnelG.add(g);
-    parts.push([g,z0+.12+sL/2,z0-.3-sL/2-(z0-.3-sL-TUN_F)*k/2])}
-  const C=window.CANOPY={e:0,to:0,groups:parts.map(q=>q[0]),place(){const f=C.e*C.e*(3-2*C.e);parts.forEach(([g,a,b])=>{g.position.z=a+(b-a)*f})},
-    step(dt){if(C.e===C.to)return;C.e=C.to>C.e?Math.min(C.to,C.e+dt/1.6):Math.max(C.to,C.e-dt/3);C.place();LIT.shadowDirty()}};C.place();
-  // rubber walkway from the grass into the tunnel
-  [[TUN_W*2-.4,TUN_F,TUN_Z0-.1],[TUN_W*2,TUN_Z0-.1,z0]].forEach(([w,a,b])=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,b-a),rub);q.rotation.x=-Math.PI/2;q.position.set(0,.03,(a+b)/2);q.receiveShadow=true;tunnelG.add(q)});
+  // telescopic canopy: three nested arches, white with red bands, the crest on the roof and on both sides
+  const cL=z0-.27-TUN_F,sL=cL*.37,shell=new THREE.MeshLambertMaterial({color:0xF4F5F6,side:THREE.DoubleSide}),redD=new THREE.MeshLambertMaterial({color:0xC8102E,side:THREE.DoubleSide}),crM=new THREE.MeshBasicMaterial({map:crestTex,transparent:true});
+  const arch=(w,h,L,m,z)=>{const v=[],ix=[],n=28;for(let i=0;i<=n;i++){const a=Math.PI*i/n,c=Math.cos(a),q=Math.sin(a),X=Math.sign(c)*w*Math.pow(Math.abs(c),.4),y=h*Math.pow(q,.4);v.push(X,y,-L/2,X,y,L/2);if(i<n){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const q=new THREE.Mesh(g,m);q.position.z=z;q.castShadow=true;tunnelG.add(q)};   // takes no shadows: a thin curved shell would only shadow itself
+  for(let k=0;k<3;k++){const w=CAN_W+k*.07,h=CAN_H+k*.07,zc=TUN_F+sL/2+(cL-sL)*k/2;arch(w,h,sL,shell,zc);arch(w+.03,h+.03,k?.1:.2,redD,zc-sL/2+(k?.05:.1));if(k===2)arch(w+.03,h+.03,.1,redD,zc+sL/2-.05)}
+  if(D.crestImg){const cr=(w,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*466/358),crM);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');tunnelG.add(m)};cr(.95,0,CAN_H+.02,TUN_F+.92,-Math.PI/2,0);[-1,1].forEach(q=>cr(.72,q*(CAN_W+.012),1.05,TUN_F+.72,0,q*Math.PI/2))}
+  // from a seat whose view of the pitch it covers, the canopy turns clear like glass (its red bands stay)
+  const covers=()=>{if(mode!=='seat'||seatPos.z<TUN_F||seatPos.z>TUN_F+40)return false;for(let i=-6;i<=6;i++)for(let j=-4;j<=4;j++)if(canHit(seatPos.x,seatPos.y,seatPos.z,i*HW/6,j*HH/4))return true;return false};
+  let op=1,key='',cov=false;window.CANOPY={step(dt){const k=mode+seatPos.x.toFixed(1)+seatPos.y.toFixed(1)+seatPos.z.toFixed(1);if(k!==key){key=k;cov=covers()}const to=cov?.2:1;if(op===to)return;op=to>op?Math.min(to,op+dt*2.5):Math.max(to,op-dt*2.5);
+    const t=op<1;if(shell.transparent!==t){shell.transparent=t;shell.depthWrite=!t;shell.needsUpdate=true}shell.opacity=op;crM.opacity=op}};
+  // rubber walkway from the canopy's end into the tunnel; the passage beside the canopy is filled up to the height of the rows
+  [[CAN_W*2,TUN_F,TUN_Z0],[TUN_W*2,TUN_Z0,z0]].forEach(([w,a,b])=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,b-a),rub);q.rotation.x=-Math.PI/2;q.position.set(0,.03,(a+b)/2);q.receiveShadow=true;tunnelG.add(q)});
   const stc2=document.createElement('canvas');stc2.width=512;stc2.height=104;{const x=stc2.getContext('2d');x.fillStyle='#C8102E';x.fillRect(0,0,512,104);x.fillStyle='#fff';x.font='bold 64px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(D.tunnelText||'TUNNEL',256,56,480)}
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.7,.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stc2)}));sg.position.set(0,IH+.48,z0-.28);sg.rotation.y=Math.PI;tunnelG.add(sg);
   if(D.crestImg)[-1,1].forEach(q=>{const cr=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62*466/358),new THREE.MeshBasicMaterial({map:crestTex,transparent:true}));cr.position.set(q*2.3,IH+.48,z0-.28);cr.rotation.y=Math.PI;tunnelG.add(cr)});
@@ -1541,6 +1543,8 @@ const tunnelG=new THREE.Group();
 // ---- match start: players walk out of the tunnel and line up on the pitch ----
 const entr={on:false,t:0,done:false,walk:[],ref:null,prevCho:'off'};
 const SPD=2.4,LROW=5;
+// does the canopy cover the line from an eye at x,y,z to a point on the pitch?
+function canHit(X,Y,Z,tx,tz){const d=[tx-X,.1-Y,tz-Z],o=[X,Y,Z],lo=[-CAN_W-.1,0,TUN_F],hi=[CAN_W+.1,CAN_H+.05,TUN_ZM];let a=0,c=1;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(o[i]<lo[i]||o[i]>hi[i])return false;continue}let u=(lo[i]-o[i])/d[i],w=(hi[i]-o[i])/d[i];if(u>w)[u,w]=[w,u];a=Math.max(a,u);c=Math.min(c,w)}return a<c}
 const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fv=new THREE.Vector3(),FPTS=[[0,.5,0],[22,.5,0],[-22,.5,0],[0,.5,14],[0,.5,-14]].map(p=>new THREE.Vector3(...p)),TV_LOS=new THREE.Vector3(0,.5,0);FPTS.push(TV_LOS);   // TV_LOS: what the TV camera looks at
 const flagStep=now=>{
   gateStep(now);
@@ -1574,7 +1578,7 @@ const NOTE_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stro
 function anthLabel(){const C=entr.cer,on=!!C&&(C.phase==='walk'||C.phase==='line');
   $('hudanth').innerHTML=(on?STOP_SVG:NOTE_SVG)+t(on?'anthemStop':'anthemHud');$('hudanth').setAttribute('aria-pressed',on)}
 function entrStart(anth){
-  CANOPY.to=1;entr.on=true;entr.t=0;entr.done=false;entr.cer=anth?{phase:'walk',t:0}:null;
+  entr.on=true;entr.t=0;entr.done=false;entr.cer=anth?{phase:'walk',t:0}:null;
   if(!entr.ref){entr.ref=mkPlayer(REFKIT,0x111214,2,0,0x111214);entr.refRoute=mkRoute(0,0,LROW)}
   if(anth&&!entr.ars)entr.ars=[mkPlayer(REFKIT,0x111214,1,0,0x111214),mkPlayer(REFKIT,0x111214,3,0,0x111214)];
   const sz=anth?ANTH_Z:LROW,x0=anth?2:1.1,gap=anth?1:1.4;
@@ -1590,7 +1594,7 @@ function entrStart(anth){
   entr.prevCho=choSel;const c=$('choreo');c.value='auto';c.dispatchEvent(new Event('change'));
   if(anth)cerMsg('cerWalk');
   anthLabel()}
-function entrEnd(){CANOPY.to=0;
+function entrEnd(){
   entr.on=false;entr.done=false;entr.cer=null;[entr.ref,...(entr.ars||[])].forEach(o=>{if(o){o.g.visible=false;still(o)}});
   players.forEach(p=>{p.g.visible=$('players').checked;p.g.rotation.z=0});wantFocus.set(0,2,0);wantRad=EXT*1.7;
   const c=$('choreo');c.value=entr.prevCho||'off';c.dispatchEvent(new Event('change'));anthLabel()}
@@ -1625,7 +1629,7 @@ function cerStep(now,dt){const C=entr.cer;C.t+=dt;
         if(d<AVOID&&d>1e-4){const f=JOG*2.6*(AVOID-d)/(AVOID-.55);push+=f;vx+=(ex-ez*.6)/d*f;vz+=(ez+ex*.6)/d*f}});
       const v=Math.hypot(vx,vz),vm=JOG*1.25;if(v>vm){vx*=vm/v;vz*=vm/v}
       if(L<=JOG*dt*1.5&&push<JOG*.5){j.x=w[0];j.z=w[1];if(++j.k>=j.pts.length)j.done=true;else j.k=Math.min(j.k,j.pts.length-1)}
-      else{j.x+=vx*dt;j.z+=vz*dt;j.a=Math.atan2(vx,vz)}});
+      else{j.x+=vx*dt;j.z+=vz*dt;if(j.z>TUN_F-.6)j.x=clamp(j.x,-CAN_W+.55,CAN_W-.55);j.a=Math.atan2(vx,vz)}});
     C.jog.forEach(j=>{const o=j.o,on=C.t>=j.wait;o.x=j.x;o.z=j.z;o.g.position.set(j.x,.02,j.z);o.g.rotation.z=0;o.g.visible=on&&(isRef(o)||$('players').checked);
       if(j.done){o.g.rotation.y=j.ry;still(o);arr++}
       else if(on){o.g.rotation.y=j.a??o.g.rotation.y;const sw=Math.sin(now*11+o.ph)*.85;o.legs[0].rotation.x=sw;o.legs[1].rotation.x=-sw;o.arms[0].rotation.x=-sw;o.arms[1].rotation.x=sw}});
@@ -2114,7 +2118,7 @@ function grassMat(i){const U={uGC:{value:new THREE.Vector2()},uGS:{value:new THR
         float keep=1.;
       #endif
       vec2 aq=abs(gp)/vec2(${f3(HW+D.tiers[0].d0-.35)},${f3(HH+D.tiers[0].d0-.35)});
-      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),2.9)*step(${f3(TUN_F-.05)},gp.y))*(1.-step(abs(abs(gp.x)-12.),4.7)*step(${f3(HH+2.8)},gp.y));   // not under the stands, on the tunnel walkway or in the benches' pits
+      keep*=step(pow(aq.x,12.)+pow(aq.y,12.),1.)*(1.-step(abs(gp.x),${f3(CAN_W+.05)})*step(${f3(TUN_F-.05)},gp.y))*(1.-step(abs(abs(gp.x)-12.),4.7)*step(${f3(HH+2.8)},gp.y));   // not under the stands, on the tunnel walkway or in the benches' pits
       float hgt=length(instanceMatrix[1].xyz)*keep,f=position.y;
       vec3 lp=mat3(instanceMatrix)*vec3(position.x,0.,position.z)*step(.001,keep);
       lp.xz*=max(1.,min(px/.012,3.));                                   // far blades get wider so they do not break up into sparkle
@@ -2377,7 +2381,7 @@ if(D.env.type==='forest'){
    .then(([c,p])=>{failed[0]=!c;failed[1]=!p;swap()})};lean=grassQ==='vlow';swap();loadModels()}
 {const poles=new THREE.Group(),tops=o=>{const l=[];for(;o&&o!==scene;o=o.parent)l.push(o);return l};
  if(fanG.length){scene.add(poles);poles.visible=fanG[0].visible}
- PERF.join(scene,[...LIT.movers(),...meshes,...SIMPLE.cars,...SIMPLE.bus,...SIMPLE.trees,cover,roof,truss,beam,concCeil,CONC_OUT],[roof,roofTop,cover,facade,CONC_OUT,truss,beam,concCeil,crowdG,benchG,bowl,...CANOPY.groups,...players.flatMap(p=>tops(p.g))],new Map(flags.filter(f=>fanG.includes(f.g)).map(f=>[f.g,poles])));
+ PERF.join(scene,[...LIT.movers(),...meshes,...SIMPLE.cars,...SIMPLE.bus,...SIMPLE.trees,cover,roof,truss,beam,concCeil,CONC_OUT],[roof,roofTop,cover,facade,CONC_OUT,truss,beam,concCeil,crowdG,benchG,bowl,...players.flatMap(p=>tops(p.g))],new Map(flags.filter(f=>fanG.includes(f.g)).map(f=>[f.g,poles])));
  if(fanG.length)fanG.push(poles)}
 ['roof','facade','cover'].forEach(k=>$(k).addEventListener('change',()=>{LIT.shadowDirty();WX.dirty()}));LIT.stand();LIT.quality(grassQ);
 
@@ -2592,13 +2596,13 @@ async function doRelease(expired){await Seats.release();await refreshAll().catch
 setInterval(()=>{if(Seats.held)tickHold()},1000);
 // auto pick
 const MAXSEATS=8;
-// how much of the pitch a seat cannot see well: 1 for a sight line through a banner behind the goals (the benches
-// and the tunnel lie below every sight line), 0.35 for one through the fence's mesh. Worked out once per seat, when first asked for
+// how much of the pitch a seat cannot see well: 1 for a sight line through a banner behind the goals or the tunnel's canopy
+// (the benches lie below every sight line), 0.35 for one through the fence's mesh. Worked out once per seat, when first asked for
 const seatBad=(()=>{const memo=new Map();
   const dF=D.tiers[0].d0-.4,out=(x,z,d)=>{const n=seN(d);return Math.pow(Math.abs(x)/(HW+d),n)+Math.pow(Math.abs(z)/(HH+d),n)>1};
   const T=[];for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++)T.push([i*HW/3.05,j*HH/2.05]);
   return(s,r,q)=>{const k=s.id+'|'+r+'|'+q;let v=memo.get(k);if(v!==undefined)return v;const p=s.rows[r].seats[q],X=p[0],Y=p[1]+1.2,Z=p[2];v=0;
-    if(Y<7)for(const[tx,tz]of T){const dx=tx-X,dy=.1-Y,dz=tz-Z;let hit=0;
+    if(Y<7)for(const[tx,tz]of T){const dx=tx-X,dy=.1-Y,dz=tz-Z;let hit=Z>TUN_F&&Math.abs(X)<30&&canHit(X,Y,Z,tx,tz)?1:0;
       if(!hit){let a=0,c=1;for(let i=0;i<12;i++){const m=(a+c)/2;if(out(X+dx*m,Z+dz*m,dF))a=m;else c=m}if(Y+dy*c<FENCE_H)hit=.35;
         if((window.BANN||[]).length&&Math.abs(X)>HW&&Math.abs(Z+dz*c)<16&&Y+dy*c<1.35)hit=1}
       v+=hit}
